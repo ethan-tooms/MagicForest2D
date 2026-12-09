@@ -142,6 +142,11 @@ func _ready() -> void:
 		cap6.name = "FS6Capture"
 		cap6.clearing = self
 		add_child(cap6)
+	elif "--fs8" in OS.get_cmdline_user_args() or "--fs8-sweep" in OS.get_cmdline_user_args() or "--fs8-movie" in OS.get_cmdline_user_args():
+		var cap8 := preload("res://scripts/forest/fs8_capture.gd").new()
+		cap8.name = "FS8Capture"
+		cap8.clearing = self
+		add_child(cap8)
 	elif "--fs7" in OS.get_cmdline_user_args() or "--fs7-clip" in OS.get_cmdline_user_args():
 		var cap7 := preload("res://scripts/forest/fs7_capture.gd").new()
 		cap7.name = "FS7Capture"

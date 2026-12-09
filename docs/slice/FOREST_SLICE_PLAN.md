@@ -1025,7 +1025,7 @@ No new tools.
 - **Four-legged walk at 75 px:** may read as shuffling. The walk is distance-driven with planted feet, and the flee is a bound, which reads at any size.
 - **3/4 views of an approved design:** SE and NE are new paintings of it. I'll show them as a sheet with the still before animating, inside the bucket. If they drift from the design I'll fix them, not restyle.
 
-## FS-8 — Performance validation & slice capture (PROPOSED 2026-12-09, awaiting approval)
+## FS-8 — Performance validation & slice capture (BUILT 2026-12-09, checkpoint awaiting review: slice/FS8_CHECKPOINT.md)
 
 **Objective:** Prove the whole slice holds 60 FPS with headroom on the dev laptop with every system running together, fix only what measurement shows, and capture the slice as the standard for production.
 

@@ -124,6 +124,7 @@ fx/frame.png, fx/vignette_grain.png                 →   CanvasLayer 1 (frame),
     4. FS-4 and later: `python tools/checks/check_sort.py` (seconds) and `godot --path game -- --fs4 --quick` (30 s).
     5. FS-5 and later: `godot --path game -- --fs5 --quick` (about 25 s).
     6. FS-6 and later: `godot --path game -- --fs6 --quick` (about 30 s). Older captures that need a still scene take `--no-motion`.
+    8. Whole slice: `godot --path game -- --fs8` (about 75 s), then `python tools/fs8_report.py <tag>`.
     7. FS-7 and later: `python tools/art/paintkit/export_snoutroot.py` (cached; about 50 s for everything) and `godot --path game -- --fs7 --quick` (about 35 s).
   - **Token/time budget (owner, 2026-12-09):** each probe once per change set; at the checkpoint one normal and one stress run, no A/B duplicates; older probes only when a change touches their systems.
   - **Checkpoints only:** the full probe, normal and `--stress` (30 s benchmark each), and the route movie (`--fs3b3-route` with `--write-movie`), cut into GIFs with `tools/cut_route_gifs.py`.
@@ -163,12 +164,25 @@ fx/frame.png, fx/vignette_grain.png                 →   CanvasLayer 1 (frame),
 
 | Item | Limit |
 |---|---|
-| Visible 2D lights (each light redraws the lit items it touches) | ≤ 16 |
+| Lights in the light data texture (T-3 shader loop; FS-8 revised from "≤ 16 Light2D") | ≤ 32 |
 | Shadow-casting lights | ≤ 2 |
 | Live particles | ≤ 400 |
 | Full-screen fog/overlay layers | ≤ 3 |
 | Texture memory for one clearing | ≤ 400 MB (VRAM-compressed where it does not hurt the brushwork) |
 | Script time per frame | ≤ 2 ms |
+
+**Measured (FS-8, 2026-12-09, typical play, plugged in):**
+
+| Measure | Result |
+|---|---|
+| Frame rate | 163 fps average; 2× stress 111; slowest view 121 |
+| Script time | 0.8 ms per frame |
+| Particles | ≤ 148 |
+| Lights | about 9 uploaded per frame |
+| Textures | 371 MB |
+
+- **1% low 56:** set by a periodic ~19 ms engine/driver frame every 128 frames, which the owner called minimal (slice/FS8_CHECKPOINT.md).
+- **Lights limit, revised:** our lights are a shader loop over a data texture (T-3), not `Light2D`. The limit is now 32 in the data texture (`MAX_LIGHTS`); the stress tier's 19 per frame costs about 3 ms of GPU.
 
 **Known risks on Intel UHD:**
 - overdraw from large translucent sprites (mist, canopy frame, foliage)
