@@ -306,3 +306,8 @@ Each area is a variation inside VF-B, not a new style:
 - They are applied first to the Gloamjaw (v2) and Moonroot Deep (v2).
 - Once the owner approves that pair, the rules become the style for every remaining area and creature.
 - The Fen, Thornwood, Glasswader, Brambleback and moths will then be redone to match.
+
+**Note 2026-12-09 (owner): every area is several clearings, not one room.** The Moonroot Deep colour concepts (`docs/run/r1/concepts/deep_concepts_sheet.png`) are not competing options to pick one from:
+- B (arch gate), C (hall under the roots) and D (two lights) each become a different clearing type within the Deep, so the area has variety.
+- The same approach applies to the other areas: each needs a few composition plans (focal landmark, light plan, where the creature is foreshadowed) for its different clearings.
+- Not scheduled yet. This belongs in the R-2 onward clearing work, after the style is approved.
