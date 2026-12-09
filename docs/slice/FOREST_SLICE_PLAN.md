@@ -692,7 +692,7 @@ No new tools.
 - benchmarks
 - the recording
 
-## FS-5 — Ingredient interaction & gathering (APPROVED 2026-12-08; built, checkpoint `FS5_CHECKPOINT.md`, awaiting review)
+## FS-5 — Ingredient interaction & gathering (COMPLETE — accepted 2026-12-08, `FS5_CHECKPOINT.md`)
 
 **Objective:** The glowcaps read clearly as something she can pick (and the decorative cyan glow doesn't), and picking one feels good: she steps in, crouches, tugs, the cap pops free, it goes in the basket and the count ticks up.
 
@@ -805,20 +805,107 @@ No new tools.
 - **The reach won't touch every cap exactly:** the stand point lines her hand up with the cap she picks; small caps at the back may need a slightly longer reach (the `bhand` offset), which the rig supports.
 - **Cyan overlap with decoration:** this is why the signal is warm (rim, motes, prompt) and not more cyan.
 
-## FS-6 — Environmental animation & lighting
+## FS-6 — Environmental animation & lighting (PROPOSED 2026-12-08, awaiting approval)
 
-- **Objective:** Bring the clearing to life without losing VF-B's mood.
-- **Depends on:** FS-1 (scheduled after FS-5).
-- **Scope:**
-  - Desynchronised sway (shader vertex wobble on foliage) and glow pulses.
-  - Fireflies, drifting mist and moon-shaft shimmer.
-  - Lantern flicker and the dim toggle.
-  - A final light tuning pass against VF-B; T-3 confirmed.
-- **Acceptance:**
-  - The motion is subtle and loops without visible repetition.
-  - The VF-B value checks still pass.
-  - The 2× stress headroom is kept.
-- **Risks:** shader cost on many sprites; the scene could become busy and pull attention from the lantern.
+**Objective:** Bring the clearing to life (plants breathing in a light wind, glows pulsing, fireflies wandering, mist drifting, the lantern flickering) without losing VF-B's mood, and give the lantern its dim setting.
+
+**Depends on:** FS-1, scheduled after FS-5 so the light is tuned with the interactive glow present. Uses the FS-1 lighting (T-3), the FS-4/FS-5 world shader and the existing clearing data. No new tools, no new painted art.
+
+### What exists now
+- **Everything in the clearing is still.**
+  - 91 plants, 38 trees with crowns, the willow curtain, 3 glowcap clusters.
+  - 142 sparkles: 38 fireflies and 104 spores, as fixed sprites.
+  - A mist texture and moon shafts.
+- **10 lights** with fixed power (lantern, its spill, 3 glowcaps, 2 lantern-pods, the mushroom tree, the shrine candle, the willow tips).
+- **The L key** (`toggle_lantern`) is bound but does nothing in the forest yet.
+- **FS-1's value checks** at VF-B's framing: outside-pool mean 0.144, pool / outside ratio 2.58 (target ≥ 2.3).
+
+### What will be implemented
+
+**1. Foliage sway** (world shader, vertex stage)
+- **What sways:** plants, ferns, bushes, tree crowns and the willow curtain. Trunks, rocks, the log, the stump, landmarks, the forager and the snoutroot stay still.
+- **How it moves:** the offset is 0 at the sprite's foot and grows with height, so the base stays planted. Sorting, occlusion and lighting don't change because the sort point never moves.
+- **Amounts:**
+
+  | Kind | Sway |
+  |---|---|
+  | Ferns and small plants | 1–2 px |
+  | Bushes | about 1 px |
+  | Crowns | 1.5–3 px at the top, slower |
+  | Willow strands | the most (3–4 px at the tips), with a lag down each strand |
+
+- **Never in step:** each sprite gets its own phase and speed from its position. A slow wind field (two incommensurate sines across the clearing) adds a gentle gust every 8–15 s that travels across the scene, so neighbours move together a little but never in lockstep, and the pattern doesn't repeat in any time you'd notice.
+- **Cost:** a per-material switch, so sprites that don't sway pay nothing. No new draws.
+
+**2. Glow pulses**
+- **Glowcaps:** emission and light pulse ±12% on a slow 3–4.5 s breath, each cluster out of step. The FS-5 states and dimming multiply on top.
+- **Others:**
+  - willow tips: a faint twinkle, per strand
+  - lantern-pods: a slow warm breath, ±8%
+  - mushroom tree: very slow, ±5%
+  - shrine candle: a small flame flicker
+- **Done in the shader** (emission) and in `FsLighting` (light power), both from the same clock, so the glow and the light it casts stay in sync.
+
+**3. Fireflies and spores**
+- **Fireflies:** the 38 wander on slow looping paths (Lissajous, 20–40 px, each with its own speed) and blink: about 2–5 s lit, a soft fade, about 1–3 s dark.
+- **Spores:** the 104 above the glowcaps rise slowly, drift sideways and fade, then start again at their cluster. Empty clusters stop making spores.
+- **Counts stay the same** (stress doubles them as now). They're moved from one script, with no new sprites.
+
+**4. Mist and moon shafts**
+- **Mist:** the mist banks drift slowly (±20–30 px over about 40 s) and breathe in density (±10%), staying where VF-B placed them.
+- **Shafts:** the moon shafts shimmer in brightness (±15%, slow noise), with a few dust motes drifting in them (reusing the spore texture, cool tinted, about 20).
+
+**5. Lantern flicker and dim toggle**
+- **Flicker:** the lantern's light gets a subtle flicker: power ±4% from layered noise, so it's never a visible loop. The light position wobbles about 0.5 px. The painted glass glow flickers with it.
+- **Dim (L / gamepad Y):** an eased switch (0.3 s) between bright (today's) and dim:
+  - the light at about 35% power and 60% radius
+  - the spill light off
+  - the glass glow lowered (the forager's sprites get their own material so only her lantern dims)
+- **Bright stays the default.** It's what the ≥ 2.3 rule applies to. For dim I'll report the ratio but not enforce it: dim is meant to be dark.
+- What dimming *does* in play (stealth, oil) is B5 / FS-7. This is the visual and the toggle.
+
+**6. Tuning and switches**
+- An `EnvTuning` resource with sliders in the F6 panel: sway, pulse, flicker, firefly speed, mist drift, and one **motion on/off** switch for comparisons.
+- `--no-motion` on the command line gives the still clearing (FS-1 to FS-5 captures keep working).
+
+**7. Light tuning pass against VF-B (T-3 re-check)**
+- The FS-1 value checks re-run at VF-B's framing with all motion on, averaged over 4 s of samples.
+- **Targets:** outside-pool mean within ±5% of FS-1's 0.144, pool / outside ratio ≥ 2.3, and the frame-to-frame swing small (the pulses mustn't make the scene breathe as a whole).
+- If anything drifts, I tune the pulse and flicker amounts, not the approved grade.
+- T-3 is marked re-checked in the architecture doc.
+
+**8. Testing** (fast while building, full at the checkpoint)
+- **Quick probe** (`--fs6 --quick`, about 30 s):
+  - **sway:** sampled sway offsets stay within the per-kind maximum, and roots never move
+  - **out of step:** neighbouring plants aren't in lockstep (low phase correlation)
+  - **lights:** pulses stay within their ranges
+  - **lantern:** the dim toggle round trip lands back exactly on bright
+  - **value checks:** at VF-B framing (the ratio and mean above)
+  - **fps**
+- **Checkpoint only:**
+  - normal and stress benchmarks on the FS-4 route against the FS-5 build
+  - a 12 s still-camera recording at VF-B framing (the overall motion) and a close-up of the willow and glowcaps
+  - a lantern bright → dim → bright clip
+  - GIFs from these
+
+### Acceptance criteria
+1. **Subtle, no visible repetition:** your call, from the still-camera clip and playing. By construction, no motion repeats within a minute.
+2. **VF-B value checks still pass** with motion on: outside-pool mean within ±5% of FS-1, ratio ≥ 2.3 (bright lantern).
+3. **Roots stay planted and sorting is unchanged:** 0 errors in the FS-4 probe, and the FS-5 probe still passes.
+4. **The dim toggle** reads clearly and eases without a pop. Bright is restored exactly.
+5. **Performance:** the 2× stress tier keeps its headroom (well above 60 fps). Normal and stress are within a few percent of FS-5 on the same route.
+6. **Your approval.**
+
+### Not in FS-6
+- Lantern oil and the gameplay effect of dimming (B5 / FS-7).
+- Plants parting as she walks through them (a possible later polish item).
+- Weather, day/night, sound.
+- New painted art.
+
+### Risks
+- **A busy scene:** too much motion pulls the eye from the lantern and her. Amounts start low, and every kind has its own slider.
+- **Shader cost:** the vertex sway is cheap, but I'll measure stress against FS-5.
+- **Willow strands** are one painted sprite, not separate strands, so their sway is a height-weighted bend with per-column phase. If that looks rubbery I'll drop it to a gentler sway rather than repaint.
 
 ## FS-7 — Snoutroot movement & behaviour
 

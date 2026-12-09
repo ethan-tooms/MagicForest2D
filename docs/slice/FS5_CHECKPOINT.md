@@ -1,6 +1,6 @@
 # FS-5 checkpoint: ingredient interaction & gathering
 
-**Status:** built 2026-12-08, **waiting for your review**.
+**Status:** **Accepted** (owner, 2026-12-08).
 
 ## Run it
 
@@ -108,7 +108,7 @@ The gathering route itself: normal 177.6 fps average, stress 133.5.
 
 **Texture memory:** about 25 MB more. The harvest sheets are 22.9 MB, the glowcap states 1.8 MB.
 
-**7. Your approval:** pending.
+**7. Your approval:** accepted 2026-12-08.
 
 ## Known issue (you said to leave it)
 
