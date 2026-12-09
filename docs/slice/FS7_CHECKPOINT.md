@@ -1,6 +1,6 @@
 # FS-7 checkpoint: snoutroot movement & behaviour
 
-**Status:** awaiting owner review (2026-12-09).
+**Status:** **Accepted** (owner, 2026-12-09).
 
 ## Run it
 

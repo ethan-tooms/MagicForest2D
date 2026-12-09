@@ -907,7 +907,7 @@ No new tools.
 - **Shader cost:** the vertex sway is cheap, but I'll measure stress against FS-5.
 - **Willow strands** are one painted sprite, not separate strands, so their sway is a height-weighted bend with per-column phase. If that looks rubbery I'll drop it to a gentler sway rather than repaint.
 
-## FS-7 — Snoutroot movement & behaviour (BUILT 2026-12-09, checkpoint awaiting review: slice/FS7_CHECKPOINT.md)
+## FS-7 — Snoutroot movement & behaviour (ACCEPTED 2026-12-09: slice/FS7_CHECKPOINT.md)
 
 **Objective:** The snoutroot feels alive and readable. It wanders, sniffs, notices you (more readily when your lantern is bright), freezes, then flees and burrows, and comes back once you've gone. All of this reads without UI.
 
@@ -1025,14 +1025,128 @@ No new tools.
 - **Four-legged walk at 75 px:** may read as shuffling. The walk is distance-driven with planted feet, and the flee is a bound, which reads at any size.
 - **3/4 views of an approved design:** SE and NE are new paintings of it. I'll show them as a sheet with the still before animating, inside the bucket. If they drift from the design I'll fix them, not restyle.
 
-## FS-8 — Performance validation & slice capture
+## FS-8 — Performance validation & slice capture (PROPOSED 2026-12-09, awaiting approval)
 
-- **Objective:** Prove the whole slice holds 60 FPS with headroom, and capture it.
-- **Depends on:** FS-1…FS-7.
-- **Scope:**
-  - Profiling runs (typical play, worst-case viewpoint, 2× stress, battery).
-  - Fixes for any measured bottleneck.
-  - Texture memory report.
-  - A recorded 2–3 minute playthrough, plus screenshots.
-- **Acceptance:** budget targets met (Tech Architecture §6); the owner approves the slice as the standard for production.
-- **Risks:** problems that only appear when every system runs together.
+**Objective:** Prove the whole slice holds 60 FPS with headroom on the dev laptop with every system running together, fix only what measurement shows, and capture the slice as the standard for production.
+
+**Depends on:** FS-1…FS-7 (all accepted).
+
+### What exists now
+- **Per-bucket benchmarks:** each bucket measured its own system on its own route, mostly the FS-4 sorting route.
+  - FS-7 numbers: 166.8 fps normal, 124.6 fps at 2× stress. 1% lows were 108 / 88.
+- **No full run yet** with all systems together for a few minutes: walking, gathering, the snoutroot reacting, motion on, lantern toggles.
+- **Open from FS-5:** a few one-off 30–45 ms frame spikes during gathering and just after load. You said to leave them then and look again here.
+- **Day-to-day variation:** the laptop varies by up to about 15% between days (the FS-6 and FS-7 runs). So every comparison in FS-8 runs back-to-back in one session, plugged in.
+- **Budget** (Tech Architecture §6):
+
+  | Measure | Target |
+  |---|---|
+  | Unlocked average | ≥ 100 fps |
+  | 1% low | ≥ 75 fps |
+  | Script time | ≤ 2 ms per frame |
+  | Live particles | ≤ 400 |
+  | Texture memory for one clearing | ≤ 400 MB |
+  | Lights | ≤ 16 visible Light2D |
+
+  The lights limit was written for Godot `Light2D`; our lights are a shader loop (T-3), so it gets revised with measured numbers.
+
+### What will be implemented
+
+**1. A "typical play" route** (`--fs8`, scripted autopilot, about 2.5 min)
+- **The path** goes through the whole slice:
+  - start at the lantern
+  - walk and run round the clearing past the shrine, the willow and the log (occlusion)
+  - pick all 3 glowcap clusters empty, with queued picks
+  - approach the snoutroot with the lantern bright (it freezes) and back off (it calms)
+  - dim the lantern and creep closer
+  - press on until it flees and burrows
+  - walk away until it comes back up
+  - finish at the mushroom tree
+- **Everything is on:** motion, the full HUD, F-debug off.
+- **One script drives it:** the same route serves the benchmark, the movie and the screenshots.
+
+**2. Measurements** (one report: `benchmarks/fs8_<tag>.json` plus a frame-time graph PNG)
+- **Frame rate:** average fps, 1% and 0.1% low, worst frame, and every frame over 25 ms, with what was happening at that moment (route leg, player state, snoutroot state, harvest frame).
+- **Godot's monitors:**
+  - script time (process)
+  - draw calls and objects drawn
+  - GPU and CPU render ms
+  - texture memory and video memory
+  - live particles
+  - lights uploaded per frame
+- **Worst-case viewpoint:** a camera sweep over a grid of every framing the player can reach (camera limits), with the snoutroot and the forager in shot. It reports the slowest framing, and that framing gets its own 30 s run.
+- **2× stress:** the same route with the stress tier.
+- **Battery** (needs you):
+  - When I reach that step, I'll ask you to unplug the laptop and I'll run the route once.
+  - This one is informational: the §6 targets are for plugged in. It tells us how far we are from a battery target.
+  - If unplugging isn't convenient, it's skipped and noted.
+
+**3. The FS-5 spikes, looked at again**
+- **Method:** the route's spike log shows where they still happen. One hypothesis at a time:
+  - shader compile on first use of a material: warm up all materials at load, off screen
+  - first-draw upload of large sheets: preload or upload at load
+  - GC / allocation in the gathering or snoutroot scripts
+- **Fix only what's found.** If it's a cause like the first two, the fix is a load-time warm-up with no visual change.
+- **Target:** no frame over 50 ms after the first 2 s of load. If one remains with no cause found, I report it with its timing and you decide.
+
+**4. Fixes for measured bottlenecks only**
+- If a target is missed, the fix comes from the profile, cheapest first (script hot spots, overdraw, upload).
+- Any fix that changes how something looks is put to you first, with a before/after.
+- I don't expect visual compromises from the numbers so far, but FS-8 is where we'd find out.
+
+**5. Texture memory report**
+- **Per asset group:** world sprites (colour / normal / emission / bloom), ground plate, forager sheets per state, harvest, snoutroot, FX, UI.
+- **Sources:** file sizes and Godot's texture-memory monitor in game, against the 400 MB limit.
+- **No compression changes:** you said size doesn't matter, so this is a report, with any easy savings listed for later.
+
+**6. Slice capture**
+- **A recorded playthrough:** the typical-play route at 1080p, 30 fps, Godot's movie writer (AVI). It stays local and out of git, like earlier route movies.
+- **GIFs** of 3–4 highlight moments:
+  - the first view of the clearing
+  - a pick
+  - the snoutroot's alert and flee
+  - the dim lantern
+- **8 screenshots** at full resolution: the VF-B framing, the willow, the shrine, a pick, the snoutroot alert, the dim lantern, the mushroom tree, and a wide view.
+
+**7. Slice summary**
+- **`docs/slice/FS8_CHECKPOINT.md`:** the measured results against §6, the spike findings, the memory report and the capture.
+- **`docs/slice/SLICE_STANDARD.md`:** a short summary of what the slice establishes as the production standard.
+  - the look: VF-A, VF-B and the live lighting
+  - the art method: Paintkit and the posable painters
+  - animation standards
+  - sorting and occlusion
+  - interaction and creature behaviour
+  - performance numbers
+  - the workflow
+- **Tech Architecture §6:** gets the measured numbers and the revised lights limit.
+- **Roadmap:** marks the slice done and lists the candidate next buckets for you to choose from (B5 lantern oil, B9b snares, the market, more creatures). I won't plan them until you pick.
+
+**8. Testing** (lean, per your 2026-12-09 note)
+- **Once each, back-to-back in one session:**
+  - one typical-play run, normal
+  - one at 2× stress
+  - the viewpoint sweep and its 30 s worst-case run
+  - battery if you're available
+  - one movie and screenshot pass
+- **After any fix:** one re-run of the affected measurement only.
+- **Older probes:** re-run only if a fix touches their systems.
+
+### Acceptance criteria
+1. **Typical play, plugged in, normal tier:** average ≥ 100 fps and 1% low ≥ 75 fps, at the route's average and at the worst-case viewpoint.
+2. **Script time and particles:** script ≤ 2 ms per frame; live particles ≤ 400.
+3. **Texture memory:** ≤ 400 MB for the clearing.
+4. **No frame over 50 ms** after load, or each remaining one explained, with your OK.
+5. **The 2× stress tier** stays above 60 fps average.
+6. **The capture** (movie, GIFs, screenshots) shows the slice as it plays.
+7. **Your approval** of the slice as the standard for production.
+
+### Not in FS-8
+- New features or art.
+- Visual changes that aren't fixes for a measured problem (those come to you first).
+- Planning the next phase (listed only, for you to choose).
+
+### Risks
+- **Day-to-day variation on the laptop:** handled by back-to-back runs. If a target sits right at the line, I'll say so rather than re-run until it passes.
+- **Spikes with no clear cause:** reported honestly with their timing; you decide.
+- **The scripted route depends on the snoutroot's random wander:** the route waits for its states rather than fixed times, and the RNG is seeded so runs repeat.
+
