@@ -11,6 +11,10 @@ extends Resource
 @export_range(0.4, 1.0) var vertical_factor := 0.5        # screen-vertical speed / horizontal (0.5 = true dimetric)
 @export var step_bob := true                              # FS-2 placeholder; off once the FS-3b walk frames are present
 @export_range(0.0, 20.0) var turn_hysteresis_deg := 10.0  # FS-3b-2: degrees past a 45-degree sector edge before she turns
+@export_range(150.0, 450.0) var run_on_speed := 300.0     # FS-3b-3: ground speed above which the run cycle plays
+@export_range(150.0, 450.0) var run_off_speed := 260.0    # FS-3b-3: ...and below which it returns to the walk (hysteresis)
+@export_range(1.0, 10.0) var blink_min_s := 2.5           # FS-3b-3: random interval between idle blinks
+@export_range(1.0, 12.0) var blink_max_s := 6.0
 @export_range(0.0, 6.0) var step_bob_px := 2.0
 @export_range(10.0, 80.0) var step_length_px := 34.0      # distance per bob step
 

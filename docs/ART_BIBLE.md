@@ -228,7 +228,10 @@ Eyes are warm brown `#6a3e22` with an amber glaze.
 
 - **Method (D-034, approved 2026-12-08): frames rendered from the posable Paintkit painter** (`tools/art/paintkit/forager_rig.py`). Every frame is a complete painting with colour, normal, emission and bloom maps; 5 views (S, SE, E, NE, N) mirrored to 8.
   - The rest pose must reproduce the approved sprite exactly; parts are moved and bent rather than rotated where possible, so brush texture stays put.
-  - Locomotion frames are driven by distance walked, not time. Use enough frames that the planted foot slides ≤ 2 px within a frame hold. That slide is the screen distance covered during one frame, so it depends on the view: at the FS-2 walk speed, 16 frames per cycle for S/N, 24 for the diagonals (SE/NE) and 32 for the profile (E) (FS-3b-2).
+  - Locomotion frames are driven by distance walked, not time. Use enough frames that the planted foot slides ≤ 2 px within a frame hold. That slide is the screen distance covered during one frame, so it depends on the view: at the FS-2 walk speed, 16 frames per cycle for S/N, 24 for the diagonals (SE/NE) and 32 for the profile (E) (FS-3b-2). The run (90 ground px per cycle) needs 24 / 36 / 48 (FS-3b-3).
+  - **One canvas for every frame** (`R.ANIM_SIZE`, with headroom above and room below for the forward boot): Paintkit's brush noise depends on the canvas size, so stills, idle, walk, run and settle must all be painted on the same canvas or the grain changes between states.
+  - **States (FS-3b-3):** idle is a 12-frame breathing loop (2.4 s) whose frame 0 is the still. Blinks (S/SE/E) have half and closed eyes for every idle frame, at random 2.5–6 s. Stopping plays a 6-frame settle (0.3 s) from the nearest of 4 walk phases, ending on the still. Walk ↔ run switches at a heel strike.
+  - **Run lean:** shear the upper body forward (0 at the hem, most at the hood top) rather than rotating it, so the brushwork stays put.
   - Each non-front view has its own posable painter (`forager_views.py`) whose rest pose is the accepted still, pixel for pixel. Legs and boots are painted far-to-near by ground depth in each frame.
 - **Playback:** 12–24 fps, with holds on key poses. Principles: anticipation, follow-through, cartoon-strength squash and stretch, and secondary motion on the hood tip, bell, basket and lantern.
 - **First set (forest slice):**

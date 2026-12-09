@@ -1,7 +1,7 @@
 {
  "foot": [
   60.17,
-  136.45
+  149.45
  ],
  "glow_pad": 120,
  "glow_scale": 2,
@@ -11,61 +11,61 @@
    "key": "char_forager_s",
    "size": [
     127,
-    143
+    174
    ],
    "lantern": [
     42.98,
     -90.52
    ],
-   "paint_seconds": 3.1
+   "paint_seconds": 6.1
   },
   "se": {
    "key": "char_forager_se",
    "size": [
     127,
-    143
+    174
    ],
    "lantern": [
     46.2,
     -90.52
    ],
-   "paint_seconds": 2.7
+   "paint_seconds": 6.1
   },
   "e": {
    "key": "char_forager_e",
    "size": [
     127,
-    143
+    174
    ],
    "lantern": [
     32.77,
     -91.59
    ],
-   "paint_seconds": 2.1
+   "paint_seconds": 4.7
   },
   "ne": {
    "key": "char_forager_ne",
    "size": [
     127,
-    143
+    174
    ],
    "lantern": [
     42.44,
     -90.52
    ],
-   "paint_seconds": 1.8
+   "paint_seconds": 4.0
   },
   "n": {
    "key": "char_forager_n",
    "size": [
     127,
-    143
+    174
    ],
    "lantern": [
     -42.98,
     -90.52
    ],
-   "paint_seconds": 1.8
+   "paint_seconds": 3.9
   }
  },
  "directions": {

@@ -1,0 +1,383 @@
+{
+ "fps": 0,
+ "legs": [
+  {
+   "frames": [
+    90,
+    168
+   ],
+   "leg": "walk_s"
+  },
+  {
+   "frames": [
+    168,
+    196
+   ],
+   "leg": "walk_s_stop"
+  },
+  {
+   "frames": [
+    196,
+    274
+   ],
+   "leg": "walk_n"
+  },
+  {
+   "frames": [
+    274,
+    302
+   ],
+   "leg": "walk_n_stop"
+  },
+  {
+   "frames": [
+    302,
+    380
+   ],
+   "leg": "walk_e"
+  },
+  {
+   "frames": [
+    380,
+    408
+   ],
+   "leg": "walk_e_stop"
+  },
+  {
+   "frames": [
+    408,
+    486
+   ],
+   "leg": "walk_w"
+  },
+  {
+   "frames": [
+    486,
+    514
+   ],
+   "leg": "walk_w_stop"
+  },
+  {
+   "frames": [
+    514,
+    592
+   ],
+   "leg": "walk_se"
+  },
+  {
+   "frames": [
+    592,
+    620
+   ],
+   "leg": "walk_se_stop"
+  },
+  {
+   "frames": [
+    620,
+    698
+   ],
+   "leg": "walk_nw"
+  },
+  {
+   "frames": [
+    698,
+    726
+   ],
+   "leg": "walk_nw_stop"
+  },
+  {
+   "frames": [
+    726,
+    804
+   ],
+   "leg": "walk_ne"
+  },
+  {
+   "frames": [
+    804,
+    832
+   ],
+   "leg": "walk_ne_stop"
+  },
+  {
+   "frames": [
+    832,
+    910
+   ],
+   "leg": "walk_sw"
+  },
+  {
+   "frames": [
+    910,
+    938
+   ],
+   "leg": "walk_sw_stop"
+  },
+  {
+   "frames": [
+    938,
+    1004
+   ],
+   "leg": "run_s"
+  },
+  {
+   "frames": [
+    1004,
+    1046
+   ],
+   "leg": "run_s_stop"
+  },
+  {
+   "frames": [
+    1046,
+    1112
+   ],
+   "leg": "run_n"
+  },
+  {
+   "frames": [
+    1112,
+    1154
+   ],
+   "leg": "run_n_stop"
+  },
+  {
+   "frames": [
+    1154,
+    1220
+   ],
+   "leg": "run_e"
+  },
+  {
+   "frames": [
+    1220,
+    1262
+   ],
+   "leg": "run_e_stop"
+  },
+  {
+   "frames": [
+    1262,
+    1328
+   ],
+   "leg": "run_w"
+  },
+  {
+   "frames": [
+    1328,
+    1370
+   ],
+   "leg": "run_w_stop"
+  },
+  {
+   "frames": [
+    1370,
+    1436
+   ],
+   "leg": "run_se"
+  },
+  {
+   "frames": [
+    1436,
+    1478
+   ],
+   "leg": "run_se_stop"
+  },
+  {
+   "frames": [
+    1478,
+    1544
+   ],
+   "leg": "run_nw"
+  },
+  {
+   "frames": [
+    1544,
+    1586
+   ],
+   "leg": "run_nw_stop"
+  },
+  {
+   "frames": [
+    1586,
+    1652
+   ],
+   "leg": "run_ne"
+  },
+  {
+   "frames": [
+    1652,
+    1694
+   ],
+   "leg": "run_ne_stop"
+  },
+  {
+   "frames": [
+    1694,
+    1760
+   ],
+   "leg": "run_sw"
+  },
+  {
+   "frames": [
+    1760,
+    1802
+   ],
+   "leg": "run_sw_stop"
+  },
+  {
+   "frames": [
+    1802,
+    1959
+   ],
+   "leg": "ramp_s"
+  },
+  {
+   "frames": [
+    1959,
+    1995
+   ],
+   "leg": "ramp_s_stop"
+  },
+  {
+   "frames": [
+    1995,
+    2152
+   ],
+   "leg": "ramp_n"
+  },
+  {
+   "frames": [
+    2152,
+    2188
+   ],
+   "leg": "ramp_n_stop"
+  },
+  {
+   "frames": [
+    2188,
+    2429
+   ],
+   "leg": "hover_out"
+  },
+  {
+   "frames": [
+    2429,
+    2460
+   ],
+   "leg": "hover_out_stop"
+  },
+  {
+   "frames": [
+    2460,
+    2701
+   ],
+   "leg": "hover_back"
+  },
+  {
+   "frames": [
+    2701,
+    2732
+   ],
+   "leg": "hover_back_stop"
+  },
+  {
+   "frames": [
+    2732,
+    2973
+   ],
+   "leg": "hover_out_nohyst"
+  },
+  {
+   "frames": [
+    2973,
+    3004
+   ],
+   "leg": "hover_out_nohyst_stop"
+  },
+  {
+   "frames": [
+    3004,
+    3245
+   ],
+   "leg": "hover_back_nohyst"
+  },
+  {
+   "frames": [
+    3245,
+    3276
+   ],
+   "leg": "hover_back_nohyst_stop"
+  },
+  {
+   "frames": [
+    3276,
+    3330
+   ],
+   "leg": "stop_walk_se"
+  },
+  {
+   "frames": [
+    3330,
+    3631
+   ],
+   "leg": "stop_walk_se_stop"
+  },
+  {
+   "frames": [
+    3631,
+    3685
+   ],
+   "leg": "stop_run_nw"
+  },
+  {
+   "frames": [
+    3685,
+    3836
+   ],
+   "leg": "stop_run_nw_stop"
+  },
+  {
+   "frames": [
+    3836,
+    3890
+   ],
+   "leg": "stop_run_e"
+  },
+  {
+   "frames": [
+    3890,
+    4191
+   ],
+   "leg": "stop_run_e_stop"
+  },
+  {
+   "frames": [
+    4191,
+    4245
+   ],
+   "leg": "stop_walk_n"
+  },
+  {
+   "frames": [
+    4245,
+    4426
+   ],
+   "leg": "stop_walk_n_stop"
+  },
+  {
+   "frames": [
+    4426,
+    4480
+   ],
+   "leg": "stop_walk_s"
+  },
+  {
+   "frames": [
+    4480,
+    5440
+   ],
+   "leg": "stop_walk_s_stop"
+  }
+ ]
+}

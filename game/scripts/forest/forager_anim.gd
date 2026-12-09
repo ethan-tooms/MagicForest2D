@@ -1,33 +1,49 @@
 class_name ForagerAnim
 extends Node2D
-## FS-3b-2: the forager walks in 8 directions with rendered frames (D-034 = A).
+## FS-3b-2/3: the forager's rendered-frame animation (D-034 = A) in 8 directions.
 ##   5 painted views (S, SE, E, NE, N); W / SW / NW are E / SE / NE mirrored with scale.x = -1 (D-037).
-##   Standing: the view's accepted still (anim/views/).  Walking: the view's walk sheet (anim/walk/): 16 frames for S/N,
-##   24 for SE/NE, 32 for E (more where she crosses the screen faster, so a frame hold never slides the boot > 2 px).
+##   States:
+##     idle    12-frame breathing loop on a clock (frame 0 = the still), random blinks in S / SE / E over any loop frame
+##     walk    walk sheet, phase driven by ground distance (one cycle = 60 ground px)
+##     run     run sheet, the same phase, one cycle = 90 ground px
+##     settle  6-frame settle when she stops, from the walk phase nearest the stop, ending on the still -> idle
+##   Walk <-> run follows ground speed with hysteresis (run_on_speed / run_off_speed) and switches only at a heel strike
+##   (phase 0 or 0.5 in both cycles), so the feet don't pop.  Frames per cycle keep a frame hold under 2 px of foot slide.
 ## Facing comes from the ground velocity in 45-degree sectors, with hysteresis so she doesn't flicker on a diagonal.
-## The walk phase is driven by distance along the ground (one cycle = cycle_ground_px), so the planted boot stays on the
-## ground at any speed; the phase carries over when she turns.  The lantern light follows the painted lantern of the
-## current direction (player.lantern_offset, eased over ~0.1 s).
-## Origin = the foot point.  Sheets: tools/art/paintkit/export_forager_views.py (--walk).
+## The lantern light follows the painted lantern of the current direction and frame (player.lantern_offset, eased).
+## Origin = the foot point.  Sheets: tools/art/paintkit/export_forager_views.py (--walk, --run, --idle, --settle).
 
 # sector order, counter-clockwise from east in ground space (+y = toward the camera)
 const DIRS := ["e", "se", "s", "sw", "w", "nw", "n", "ne"]
+const KINDS := ["walk", "run", "idle", "settle"]
 const WALK_SPEED_MIN := 8.0          # ground px/s: below this she is standing
 const LANTERN_TAU := 0.035           # s: lantern light easing (≈ 0.1 s to settle)
+const BLINK_FRAME_S := 0.06          # s per blink frame (half, closed, half)
 
 var player: ForestPlayer
 var direction := "s"
-var phase := 0.0
-var walking := false
+var state := "idle"                  # idle / walk / run / settle
+var phase := 0.0                     # gait phase, shared by walk and run (0 = her right heel strike)
+var walking := false                 # walk or run on screen (FS-3b-2 captures read this)
 var turns := 0                       # direction changes since start (captures count flicker)
+var gait_switches := 0               # walk <-> run changes since start
+var switch_phases: Array[float] = []  # gait phase on the first frame after each switch (heel strike = 0 / 0.5)
+var blinks := 0
+var blink_times: Array[float] = []   # seconds since start at each blink (captures check the interval)
 
-var _walk_meta: Dictionary
+var _meta := {}                      # kind -> view -> Dictionary (frames, foot, boots, contact, lantern, ...)
+var _sheets := {}                    # kind -> view -> Sprite2D (hframes)
 var _views_meta: Dictionary
-var _stills := {}                    # view -> Sprite2D
-var _walks := {}                     # view -> Sprite2D (hframes)
-var _cycle_px := 60.0
+var _want_run := false
 var _last_pos := Vector2.ZERO
 var _lantern := Vector2.ZERO
+var _clock := 0.0                    # seconds since setup
+var _idle_t := 0.0
+var _settle_t := 0.0
+var _settle_entry := 0
+var _blink_at := 0.0
+var _blink_t := -1.0                 # >= 0 while a blink plays
+var _frame := 0
 
 
 func setup(p: ForestPlayer, forager_sprite: Sprite2D, anim_dir: String, world_mat: ShaderMaterial,
@@ -36,19 +52,30 @@ func setup(p: ForestPlayer, forager_sprite: Sprite2D, anim_dir: String, world_ma
 	player.bob_enabled = false       # FS-2 step-bob retired: the frames carry the motion
 	player.auto_facing = false       # this node decides which way she faces
 	process_priority = -5            # after the player (-10), before the camera (0) and the lights (10)
-	forager_sprite.visible = false   # the FS-1/FS-2 static sprite; the S still replaces it
+	forager_sprite.visible = false   # the FS-1/FS-2 static sprite
 	_views_meta = _json(anim_dir.path_join("views/views.json"))
-	_walk_meta = _json(anim_dir.path_join("walk/walk.json"))
-	_cycle_px = float(_walk_meta["cycle_ground_px"])
-	for v: String in _walk_meta["views"]:
-		var vm: Dictionary = _views_meta["views"][v]
-		_stills[v] = _sprite(anim_dir.path_join("views").path_join(vm["key"]), 1,
-			Vector2(_views_meta["foot"][0], _views_meta["foot"][1]), Vector2.ZERO, _views_meta, world_mat, glow_mat)
-		var wm: Dictionary = _walk_meta["views"][v]
-		var go: Array = wm.get("glow_origin", [0, 0])
-		_walks[v] = _sprite(anim_dir.path_join("walk").path_join(wm["key"]), int(wm["frames"]),
-			Vector2(wm["foot"][0], wm["foot"][1]), Vector2(go[0], go[1]), _walk_meta, world_mat, glow_mat)
+	var walk_meta := _json(anim_dir.path_join("walk/walk.json"))
+	for kind: String in KINDS:
+		_meta[kind] = {}
+		_sheets[kind] = {}
+	for v: String in walk_meta["views"]:
+		var wm: Dictionary = walk_meta["views"][v]
+		wm["cycle_ground_px"] = walk_meta["cycle_ground_px"]
+		wm["glow_pad"] = walk_meta["glow_pad"]
+		wm["glow_scale"] = walk_meta["glow_scale"]
+		_meta["walk"][v] = wm
+		for kind: String in ["run", "idle", "settle"]:
+			var m := _json(anim_dir.path_join(kind).path_join(v + ".json"))
+			if kind == "run":
+				m["contact"] = m["contacts"]
+			_meta[kind][v] = m
+		for kind: String in KINDS:
+			var m: Dictionary = _meta[kind][v]
+			var go: Array = m.get("glow_origin", [0, 0])
+			_sheets[kind][v] = _sprite(anim_dir.path_join(kind).path_join(m["key"]), int(m["frames"]),
+				Vector2(m["foot"][0], m["foot"][1]), Vector2(go[0], go[1]), m, world_mat, glow_mat)
 	_last_pos = player.global_position
+	_blink_at = _next_blink()
 	_lantern = _lantern_target()
 	_apply()
 
@@ -87,23 +114,111 @@ func _sprite(base: String, hframes: int, foot: Vector2, glow_origin: Vector2, me
 	return s
 
 
+func _next_blink() -> float:
+	return _clock + randf_range(player.tuning.blink_min_s, maxf(player.tuning.blink_min_s, player.tuning.blink_max_s))
+
+
 # ------------------------------------------------------------------------------------------- per frame
 func _process(delta: float) -> void:
+	_clock += delta
 	var pos := player.global_position
 	var d := pos - _last_pos
 	_last_pos = pos
-	var g := Vector2(d.x, d.y / player.tuning.vertical_factor)
-	var dist := g.length()
-	walking = player.ground_speed() > WALK_SPEED_MIN
-	if walking:
-		var vg := Vector2(player.velocity.x, player.velocity.y / player.tuning.vertical_factor)
+	var t := player.tuning
+	var dist := Vector2(d.x, d.y / t.vertical_factor).length()
+	var speed := player.ground_speed()
+	var moving := speed > WALK_SPEED_MIN
+	if moving:
+		var vg := Vector2(player.velocity.x, player.velocity.y / t.vertical_factor)
 		_update_direction(vg)
-		phase = fposmod(phase + dist / _cycle_px, 1.0)
-	else:
-		phase = 0.0
+		if speed > t.run_on_speed:
+			_want_run = true
+		elif speed < t.run_off_speed:
+			_want_run = false
+		if state == "idle" or state == "settle":
+			state = "run" if _want_run else "walk"
+			_settle_t = 0.0
+			_blink_t = -1.0
+		var before := phase
+		phase = fposmod(phase + dist / cycle_px(), 1.0)
+		var want := "run" if _want_run else "walk"
+		if want != state and _crossed_heel_strike(before, phase):
+			state = want
+			gait_switches += 1
+			switch_phases.append(phase)
+	elif state == "walk" or state == "run":
+		state = "settle"
+		_settle_t = 0.0
+		_settle_entry = _nearest_entry(phase)
+	if state == "settle":
+		_settle_t += delta
+		if _settle_t >= float(_m()["seconds"]):
+			state = "idle"
+			_idle_t = 0.0
+			phase = 0.0
+			if _blink_at < _clock + 0.4:          # a blink that came due while she moved waits until she has settled
+				_blink_at = _clock + randf_range(0.4, 1.5)
+	elif state == "idle":
+		_tick_idle(delta)
+	walking = state == "walk" or state == "run"
+	_frame = _compute_frame()
 	var target := _lantern_target()
 	_lantern = target + (_lantern - target) * exp(-delta / LANTERN_TAU)
 	_apply()
+
+
+func _crossed_heel_strike(a: float, b: float) -> bool:
+	## true when the phase passed 0 or 0.5 between a and b (moving forward)
+	if b < a:
+		return true                               # wrapped past 0
+	return a < 0.5 and b >= 0.5
+
+
+func _nearest_entry(ph: float) -> int:
+	var entries: Array = _meta["settle"][view_name()]["entries"]
+	var best := 0
+	var bd := 9.0
+	for i in entries.size():
+		var dd := absf(wrapf(ph - float(entries[i]), -0.5, 0.5))
+		if dd < bd:
+			bd = dd
+			best = i
+	return best
+
+
+func _tick_idle(delta: float) -> void:
+	## breathing runs on; a blink (half, closed, half) overlays whichever loop frame is showing
+	_idle_t += delta
+	if _blink_t >= 0.0:
+		_blink_t += delta
+		if _blink_t >= BLINK_FRAME_S * 3.0:
+			_blink_t = -1.0
+	elif _clock >= _blink_at:
+		if (_m()["blink"] as Array).is_empty():
+			_blink_at = _next_blink()             # NE / N don't show her eyes
+		else:
+			_blink_t = 0.0
+			_blink_at = _next_blink()             # interval measured start to start
+			blinks += 1
+			blink_times.append(_clock)
+
+
+func _compute_frame() -> int:
+	var m := _m()
+	match state:
+		"walk", "run":
+			return int(phase * int(m["frames"])) % int(m["frames"])
+		"settle":
+			var per := int(m["frames_per_entry"])
+			var k := mini(int(_settle_t / (float(m["seconds"]) / per)), per - 1)
+			return _settle_entry * per + k
+		_:
+			var hold := float(m["loop_seconds"]) / float(m["loop_frames"])
+			var f := int(_idle_t / hold) % int(m["loop_frames"])
+			if _blink_t >= 0.0 and not (m["blink"] as Array).is_empty():
+				var b: Array = m["blink"][f]
+				return int(b[1]) if int(_blink_t / BLINK_FRAME_S) == 1 else int(b[0])
+			return f
 
 
 func _update_direction(vg: Vector2) -> void:
@@ -124,9 +239,18 @@ func _info() -> Dictionary:
 	return _views_meta["directions"][direction]
 
 
+func _m() -> Dictionary:
+	return _meta[state][view_name()]
+
+
 func _lantern_target() -> Vector2:
 	var l: Array = _info()["lantern"]
-	return Vector2(l[0], l[1])
+	var base := Vector2(l[0], l[1])
+	var m := _m()
+	if m.has("lantern"):
+		var f: Array = m["lantern"][_frame]
+		base += Vector2(float(f[0]) * (-1.0 if _info()["mirror"] else 1.0), float(f[1]))
+	return base
 
 
 func _apply() -> void:
@@ -136,23 +260,25 @@ func _apply() -> void:
 	scale.x = mirror
 	player.facing = mirror
 	player.lantern_offset = _lantern
-	for v in _stills:
-		(_stills[v] as Sprite2D).visible = (v == view) and not walking
-		(_walks[v] as Sprite2D).visible = (v == view) and walking
-	if walking:
-		(_walks[view] as Sprite2D).frame = shown_frame()
+	for kind: String in KINDS:
+		for v: String in _sheets[kind]:
+			(_sheets[kind][v] as Sprite2D).visible = kind == state and v == view
+	var s := _sheets[state][view] as Sprite2D
+	s.frame = _frame
+	(s.get_node("Glow") as Sprite2D).frame = _frame
 
 
+# ------------------------------------------------------------------------------------------- API (captures, stats)
 func frames() -> int:
-	return (_walks[view_name()] as Sprite2D).hframes
+	return int(_m()["frames"]) if walking else int(_meta["walk"][view_name()]["frames"])
 
 
 func shown_frame() -> int:
-	return int(phase * frames()) % frames()
+	return _frame
 
 
 func shown_phase() -> float:
-	return float(shown_frame()) / frames()
+	return float(_frame) / frames() if walking else 0.0
 
 
 func view_name() -> String:
@@ -160,18 +286,18 @@ func view_name() -> String:
 
 
 func cycle_px() -> float:
-	return _cycle_px
+	var kind := "run" if state == "run" else "walk"
+	return float(_meta[kind][view_name()]["cycle_ground_px"])
 
 
 func planted_boot_world() -> Array:
-	"""[boot index in contact (or -1), world position of its sole] for the frame on screen (from walk.json)."""
+	"""[boot index in contact (or -1), world position of its sole] for the frame on screen (walk / run only)."""
 	if not walking:
 		return [-1, Vector2.ZERO]
-	var vm: Dictionary = _walk_meta["views"][view_name()]
-	var f := shown_frame()
-	var contact: Array = vm["contact"][f]
+	var vm := _m()
+	var contact: Array = vm["contact"][_frame]
 	var i := 0 if contact[0] and not contact[1] else (1 if contact[1] and not contact[0] else -1)
 	if i < 0:
-		return [-1, Vector2.ZERO]       # double support: not a clean single-boot sample
-	var b: Array = vm["boots"][f][i]
+		return [-1, Vector2.ZERO]       # double support / flight: not a clean single-boot sample
+	var b: Array = vm["boots"][_frame][i]
 	return [i, global_position + Vector2(float(b[0]) * scale.x, float(b[1]))]

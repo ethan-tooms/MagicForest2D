@@ -42,6 +42,8 @@ REST = dict(
     moth=(0.0, 0.0),
     yaw=0.0,                       # head turn toward image-right (rad): features rotate on a sphere, hood outline stays
     shift=None,                    # {part: (cx, kx, dx, dy)} view offsets: x' = cx + (x - cx) * kx + dx, y' = y + dy
+    lean=(0.0, 0.0),               # FS-3b-3: upper-body shear (units at the hood top; 0 at the hem; legs/boots unaffected)
+    blink=0.0,                     # FS-3b-3: 0 open, 0.5 half, 1 closed (views that show the eyes)
 )
 
 
@@ -69,6 +71,7 @@ class PosedCanvas(Canvas):
 
     xf = None
     enabled = True
+    oy = 0.0                       # FS-3b-3: whole-figure vertical offset (units): headroom on the animation canvas
 
     def setup(self, P, v, only):
         self.P, self.v, self.only = P, v, only
@@ -79,6 +82,7 @@ class PosedCanvas(Canvas):
     # -- part transforms ------------------------------------------------------------------------
     def part(self, name):
         self.enabled = self.only is None or name in self.only
+        self.cur = name
         P, sh, hem = self.P, self.sh, self.hem
         bob = P["bob"]
         if name is None:
@@ -169,19 +173,35 @@ class PosedCanvas(Canvas):
             cx_, kx_, dx_, dy_ = sh_
             self.xf = lambda p: (lambda q: (cx_ + (q[0] - cx_) * kx_ + dx_, q[1] + dy_))(base(p))
 
+    # -- lean (FS-3b-3): the upper body shears forward, scaled by height above the hem -----------
+    def _lean(self, pts):
+        lx, ly = self.P.get("lean", (0.0, 0.0))
+        if (lx == 0.0 and ly == 0.0) or getattr(self, "cur", None) in (None, "leg0", "leg1", "boot0", "boot1"):
+            return pts
+        y0, y1 = self.hem + 12.0, self.sh - 70.0          # 0 at the hem line, 1 at the top of the hood
+        out = []
+        for x, y in pts:
+            w = _clamp01((y0 - y) / (y0 - y1))
+            out.append((x + lx * w, y + ly * w))
+        return out
+
     # -- drawing hooks --------------------------------------------------------------------------
     def mask(self, pts, ss=3):
         if not self.enabled:
             return np.zeros((self.H, self.W), np.float32)
         if self.xf is not None:
-            pts = [self.xf(p) for p in pts]
+            pts = self._lean([self.xf(p) for p in pts])
+        if self.oy:
+            pts = [(x, y + self.oy) for x, y in pts]
         return super().mask(pts, ss)
 
     def stroke(self, pts_units, width_units, color, alpha=1.0, taper=(0.2, 1.0, 0.25), clip=None):
         if not self.enabled:
             return
         if self.xf is not None:
-            pts_units = [self.xf(p) for p in pts_units]
+            pts_units = self._lean([self.xf(p) for p in pts_units])
+        if self.oy:
+            pts_units = [(x, y + self.oy) for x, y in pts_units]
         super().stroke(pts_units, width_units, color, alpha, taper, clip)
 
 
@@ -219,9 +239,9 @@ def _build_painter():
             ln = ('def _posed(P, variant="B", scale=2.0, expression="neutral", seed=11, head_fn=None, only=None, '
                   'size=FORAGER_SIZE) -> Canvas:')
         elif s.startswith("c = Canvas(*FORAGER_SIZE"):
-            ln = ind + "c = PosedCanvas(*size, scale, seed=seed)\n" + ind + "c.setup(P, V[variant], only)"
+            ln = ind + "c = PosedCanvas(*size, scale, seed=seed)\n" + ind + "c.oy = _anim_pad(size)\n" + ind + "c.setup(P, V[variant], only)"
         elif "(hem - 12) * c.s" in s:
-            ln = ln.replace("(hem - 12) * c.s", '(hem - 12 + c.P["bob"]) * c.s')
+            ln = ln.replace("(hem - 12) * c.s", '(hem - 12 + c.P["bob"] + c.oy) * c.s')
         out.append(ln)
         if s.startswith("for i, (top, bot, bx) in enumerate(legs):"):
             out.append(ind + '    c.part("leg%d" % i)')
@@ -232,6 +252,7 @@ def _build_painter():
         raise RuntimeError("forager_front changed; markers not found: %s" % missing)
     ns = dict(vars(D2))
     ns["PosedCanvas"] = PosedCanvas
+    ns["_anim_pad"] = lambda size: anim_pad(size)
     exec(compile("\n".join(out), "<forager_rig:_posed>", "exec"), ns)
     return ns["_posed"]
 
@@ -239,7 +260,15 @@ def _build_painter():
 _POSED = _build_painter()
 
 
-ANIM_SIZE = (D2.FORAGER_SIZE[0], D2.FORAGER_SIZE[1] + 34)   # animation frames: room below for the forward boot
+# Animation canvas (FS-3b-3): 34 units of room below for the forward boot, and ANIM_PAD units of headroom above (the
+# figure is drawn ANIM_PAD lower) so the hood curl isn't clipped when she rises in the run.  24.2 units = 26 px at the
+# export scale (PX_PER_UNIT x 2) = 13 px in game, so the shift lands on whole pixels.
+ANIM_PAD = 24.2
+ANIM_SIZE = (D2.FORAGER_SIZE[0], D2.FORAGER_SIZE[1] + 34 + 25)
+
+
+def anim_pad(size):
+    return ANIM_PAD if tuple(size) == ANIM_SIZE else 0.0
 
 
 def forager_posed(P, scale, expression="neutral", seed=11, blink=0.0, only=None, size=D2.FORAGER_SIZE):
@@ -251,5 +280,6 @@ def forager_posed(P, scale, expression="neutral", seed=11, blink=0.0, only=None,
         e["sway"] = e.get("sway", 0.0) + P["sway"]
         ex = "_fs3_pose"
         face.EX[ex] = e
+    blink = blink or P.get("blink", 0.0)
     return _POSED(P, "B", scale, ex, seed, head_fn=face.make_head("A", blink), only=only,
                   size=size)

@@ -10,7 +10,7 @@ extends Node2D
 ##
 ## Keys: WASD/arrows/left stick move · Shift/B/RT run · F3 stats · F4 compare with VF-B (stand at the start)
 ##       F6 tuning panel · F7 colliders · F8 free camera (arrows pan) · Home snap camera · F10 VX-1 archive · Esc quit
-## Command line:  godot --path game -- --fs1-capture | --fs2-capture | --fs2-route | --fs3b-views | --fs3b-walk | --fs3b-route  [--stress] [--bench-seconds=60] [--tag=name]
+## Command line:  godot --path game -- --fs1-capture | --fs2-capture | --fs2-route | --fs3b-views | --fs3b-walk | --fs3b-route | --fs3b3 | --fs3b3-route  [--stress] [--bench-seconds=60] [--tag=name]
 
 @export_file("*.json") var clearing_json := "res://assets/forest/clearing_01/clearing_01.json"
 @export var reference_image := "res://assets/forest/clearing_01/debug/vfb_reference.png"
@@ -80,6 +80,11 @@ func _ready() -> void:
 		var cap3 := preload("res://scripts/forest/fs3_capture.gd").new()
 		cap3.clearing = self
 		add_child(cap3)
+	elif "--fs3b3" in OS.get_cmdline_user_args() or "--fs3b3-route" in OS.get_cmdline_user_args():
+		var cap3b3 := preload("res://scripts/forest/fs3b3_capture.gd").new()
+		cap3b3.name = "FS3b3Capture"
+		cap3b3.clearing = self
+		add_child(cap3b3)
 	elif "--fs3b-walk" in OS.get_cmdline_user_args() or "--fs3b-route" in OS.get_cmdline_user_args():
 		var cap3b2 := preload("res://scripts/forest/fs3b2_capture.gd").new()
 		cap3b2.clearing = self
@@ -409,7 +414,7 @@ func stats_text() -> String:
 		camera.position, "\nplayer %s  speed %.0f px/s%s%s" % [player.position.round(), player.ground_speed(),
 			"  RUN" if player.is_running() else "", "\nF8 FREE CAMERA" if not camera.follow else ""]
 			+ (("
-facing %s  %s  frame %d  turns %d" % [anim.direction.to_upper(), "walk" if anim.walking else "stand",
+facing %s  %s  frame %d  turns %d" % [anim.direction.to_upper(), anim.state,
 				anim.shown_frame(), anim.turns]) if anim else "")
 			+ ("\nF4: showing VF-B reference" if _compare and _compare.visible else ""),
 	]

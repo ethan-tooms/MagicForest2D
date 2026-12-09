@@ -72,15 +72,17 @@ fx/frame.png, fx/vignette_grain.png                 →   CanvasLayer 1 (frame),
   5. light upload 10
 
   This gives no jitter at any frame rate and no input lag (FS-2 recording analysis).
-- **Forager animation (FS-3b-2, `scripts/forest/forager_anim.gd`):**
+- **Forager animation (FS-3b-2/3, `scripts/forest/forager_anim.gd`):**
+  - **States (FS-3b-3):** idle (clock loop + random blinks) / walk / run (both distance-driven, one shared phase) / settle (clock, then idle). Walk ↔ run by ground speed with hysteresis (`run_on_speed` 300 / `run_off_speed` 260), switched only at a heel strike.
   - **Facing:** 8 directions from the ground velocity, in 45° sectors. She only turns once the movement is `turn_hysteresis_deg` (PlayerTuning, default 10°) past a sector edge.
   - **Views:** W/SW/NW are E/SE/NE with `scale.x = -1`; the world shader flips the normals.
   - **Phase:** driven by ground distance (one cycle = 60 ground px) and kept through turns.
-  - **Standing:** shows the direction's still.
+  - **Standing:** the idle loop (frame 0 = the still).
   - **Lantern light:** the light attached to the player reads `player.lantern_offset`, the painted lantern position of the current direction from `anim/views/views.json`, eased over ≈0.1 s.
   - **Assets:**
     - `anim/views/`: the stills
     - `anim/walk/`: one sheet set per painted view (colour, normal, emission, cropped glow) plus `walk.json` (frames per view, foot point, per-frame boot offsets and contact flags, used by the slide probe)
+    - `anim/run/`, `anim/idle/`, `anim/settle/`: the same per view, with one `<view>.json` each (adds per-frame lantern offsets; idle: blink frame table; settle: entry phases)
 - **Benchmark timing:** under vsync Godot smooths `delta`, so benchmarks time frames with `Time.get_ticks_usec()`.
 
 ## 4. Project structure

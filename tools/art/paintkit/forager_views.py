@@ -58,6 +58,12 @@ GEO = {
 }
 
 
+def _pv(c, key):
+    """A pose value for the head painters (tip, sway, blink); 0 for a plain canvas or a pose without it."""
+    P = getattr(c, "P", None)
+    return float(P.get(key, 0.0)) if P else 0.0
+
+
 def _bob(c):
     P = getattr(c, "P", None)
     return P["bob"] if P else 0.0
@@ -74,6 +80,7 @@ class ViewCanvas(R.PosedCanvas):
         if name not in ("barm", "farm", "pole", "lantern", "moth"):
             return super().part(name)
         self.enabled = self.only is None or name in self.only
+        self.cur = name
         P, g = self.P, self.geo
         bob = P["bob"]
         if name in ("barm", "farm"):
@@ -112,6 +119,7 @@ def _legs(c, groups):
 
 def _canvas(size, scale, P, only, view):
     c = ViewCanvas(*size, scale, seed=SEED)
+    c.oy = R.anim_pad(size)
     c.setup_view(R.REST if P is None else P, view, only)
     return c
 
@@ -188,7 +196,7 @@ def cloak_paint(c, pts, seed_off=9, folds=(), patches=()):
     M = c.mask
     cloak = M(rough(catmull(pts, True, 8), V["rough"] * 0.9, 9, freq=9, dents=3))
     P2(c, cloak, "cloak", "cloth", thickness=26, flow="angle", flow_angle=90, bounce="#e09a6a", seed=SEED + seed_off)
-    c.scumble(cloak * (np.arange(c.H)[:, None] > (HEM - 12 + _bob(c)) * c.s), "#1a2a34", 0.45, 2.2, 4, 1.2, seed=3)
+    c.scumble(cloak * (np.arange(c.H)[:, None] > (HEM - 12 + _bob(c) + c.oy) * c.s), "#1a2a34", 0.45, 2.2, 4, 1.2, seed=3)
     for path in folds:
         c.line(path, 1.0, color="#101a2a", alpha=0.55, clip=cloak)
         c.stroke([(x + 2.2, y) for x, y in path], 1.8, "#5a96a0", alpha=0.3, clip=cloak)
@@ -298,7 +306,7 @@ def hood_back(c, tip_angle=-0.10, mirror=True, dx=0.0, seam_dx=0.0):
             (hx + hrx * 0.55, hy - hry * 0.86), (hx + hrx * 0.98, hy - hry * 0.1), (hx + hrx * 0.9, hy + hry * 0.62),
             (hx + hrx * 0.4, hy + hry * 0.86), (hx - hrx * 0.5, hy + hry * 0.84), (hx - hrx * 0.96, hy + hry * 0.5)]
     tip = [(x + dx, y) for x, y in V["tip"]]
-    tp = F._tip_pose(tip, tip_angle, 0)
+    tp = F._tip_pose(tip, tip_angle + _pv(c, "tip"), _pv(c, "sway"))
     hood = c.union(M(MX(rough(catmull(body, True, 10), V["rough"], 8, freq=4))), M(MX(tube_pts(tp, V["tipw"]))))
     c.paint2(hood, "cloth", base=PAL["hood"][0], shadow=PAL["hood"][1], light=PAL["hood"][2], thickness=28,
              bounce="#e09a6a", seed=SEED + 50)
@@ -402,13 +410,13 @@ def head_profile(c, dx=0.0, look=1.2):
     opening, forehead / brow ridge / one heavy-lidded almond eye / lit button nose / gap-tooth mouth corner / chin."""
     M = c.mask
     hx, hy, hrx, hry = HX + dx - 6, HY, HRX * 0.94, HRY
-    e = EX_PROFILE
+    e = F.with_blink(EX_PROFILE, _pv(c, "blink"))
     # hood: rounder at the back, the front edge more upright where the opening is
     body = [(hx - hrx * 1.0, hy + 8), (hx - hrx * 0.9, hy - hry * 0.62), (hx - hrx * 0.25, hy - hry * 1.02),
             (hx + hrx * 0.55, hy - hry * 0.9), (hx + hrx * 0.92, hy - hry * 0.35), (hx + hrx * 0.98, hy + hry * 0.25),
             (hx + hrx * 0.8, hy + hry * 0.8), (hx + hrx * 0.1, hy + hry * 0.98), (hx - hrx * 0.6, hy + hry * 0.9)]
     tip = [(x + dx - 6, y) for x, y in V["tip"]]
-    tp = F._tip_pose(tip, e.get("tip", -0.1), 0)
+    tp = F._tip_pose(tip, e.get("tip", -0.1) + _pv(c, "tip"), _pv(c, "sway"))
     hood = c.union(M(rough(catmull(body, True, 10), V["rough"], 8, freq=4)), M(tube_pts(tp, V["tipw"])))
     c.paint2(hood, "cloth", base=PAL["hood"][0], shadow=PAL["hood"][1], light=PAL["hood"][2], thickness=26,
              bounce="#e09a6a", seed=SEED + 50)
@@ -557,7 +565,7 @@ def head_3q(c, k=0.85, look=(1.4, 0.5)):
     toward the far edge and the button nose breaks the far cheek line.  k = how far round (0 front .. 1 profile)."""
     M = c.mask
     d = F.DIRS["A"]
-    e = dict(F.EX["neutral"])
+    e = dict(F.with_blink(F.EX["neutral"], _pv(c, "blink")))
     e["gaze"] = look
     hx, hy, hrx, hry = HX, HY, HRX, HRY
     R = lambda x, y: (x, y)
@@ -566,7 +574,7 @@ def head_3q(c, k=0.85, look=(1.4, 0.5)):
     body = [(hx - hrx * 1.04, hy + 6), (hx - hrx * 0.88, hy - hry * 0.68), (hx - hrx * 0.22, hy - hry * 1.02),
             (hx + hrx * 0.55, hy - hry * 0.88), (hx + hrx * 0.98, hy - hry * 0.12), (hx + hrx * 0.94, hy + hry * 0.6),
             (hx + hrx * 0.35, hy + hry * 0.98), (hx - hrx * 0.5, hy + hry * 0.96), (hx - hrx * 0.98, hy + hry * 0.55)]
-    tp = F._tip_pose(V["tip"], e.get("tip", -0.1) - k * 0.12, 0)
+    tp = F._tip_pose(V["tip"], e.get("tip", -0.1) - k * 0.12 + _pv(c, "tip"), _pv(c, "sway"))
     tp = [(x - k * 4, y) for x, y in tp]
     hood = c.union(M(rough(catmull(body, True, 10), V["rough"], 8, freq=4)), M(tube_pts(tp, V["tipw"])))
     c.paint2(hood, "cloth", base=PAL["hood"][0], shadow=PAL["hood"][1], light=PAL["hood"][2], thickness=26,

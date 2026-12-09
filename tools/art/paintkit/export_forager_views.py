@@ -12,6 +12,7 @@ FS-3b-2 walk sheets: game/assets/forest/clearing_01/anim/walk/char_forager_walk_
 
 Run:    python tools/art/paintkit/export_forager_views.py            (stills + sheets, FS-3b-1)
         python tools/art/paintkit/export_forager_views.py --walk [--views=s,e] [--strips]
+        python tools/art/paintkit/export_forager_views.py --run|--idle|--settle [--views=s,e]   (FS-3b-3)
 """
 from __future__ import annotations
 
@@ -41,10 +42,13 @@ ORDER = [("s", "s", 1), ("se", "se", 1), ("e", "e", 1), ("ne", "ne", 1), ("n", "
 BG = (34, 38, 50, 255)
 
 
-def paint(view, scale):
+def paint(view, scale, size=None):
+    """size=None: the review canvas.  The Godot stills use R.ANIM_SIZE (FS-3b-3) so their brush noise matches every
+    animation frame exactly (value noise and streak normalisation depend on the canvas height)."""
+    size = size or D2.FORAGER_SIZE
     if view == "s":
-        return R.forager_posed(R.REST, scale)
-    return FV.paint_view(view, scale)
+        return R.forager_posed(R.REST, scale, size=size)
+    return FV.paint_view(view, scale, size=size)
 
 
 def lantern_units(view):
@@ -56,7 +60,7 @@ def export_godot():
     meta = {"foot": None, "glow_pad": GLOW_PAD, "glow_scale": 2, "px_per_unit": W.PX_PER_UNIT, "views": {}, "directions": {}}
     for v in VIEWS:
         t0 = time.time()
-        c = paint(v, SCALE)
+        c = paint(v, SCALE, R.ANIM_SIZE)
         rgb, a, e, n = maps(c)
         key = "char_forager_" + v
         Image.fromarray(np.dstack([u8(rgb), u8(a)]), "RGBA").save(os.path.join(OUT, key + ".png"))
@@ -64,7 +68,7 @@ def export_godot():
         Image.fromarray(u8(e), "RGB").save(os.path.join(OUT, key + "_e.png"))
         glow(e).save(os.path.join(OUT, key + "_g.png"))
         lx, ly = lantern_units(v)
-        meta["foot"] = [round(FOOT[0] * W.PX_PER_UNIT, 2), round(FOOT[1] * W.PX_PER_UNIT, 2)]
+        meta["foot"] = [round(FOOT[0] * W.PX_PER_UNIT, 2), round((FOOT[1] + R.ANIM_PAD) * W.PX_PER_UNIT, 2)]
         meta["views"][v] = {"key": key, "size": [int(a.shape[1]), int(a.shape[0])],
                             "lantern": [round((lx - FOOT[0]) * W.PX_PER_UNIT, 2), round((ly - FOOT[1]) * W.PX_PER_UNIT, 2)],
                             "paint_seconds": round(time.time() - t0, 1)}
@@ -138,6 +142,25 @@ def _posed(view, P, scale):
     return FV.paint_view(view, scale, size=R.ANIM_SIZE, P=P)
 
 
+def _locked_merge(path, meta, v):
+    """Write walk.json with this view's entry merged into whatever other (parallel) exports wrote."""
+    lock = path + ".lock"
+    while True:
+        try:
+            fd = os.open(lock, os.O_CREAT | os.O_EXCL)
+            break
+        except FileExistsError:
+            time.sleep(0.1)
+    try:
+        cur = json.load(open(path)) if os.path.exists(path) else {}
+        cur.update({k: x for k, x in meta.items() if k != "views"})
+        cur.setdefault("views", {})[v] = meta["views"][v]
+        json.dump(cur, open(path, "w"), indent=1)
+    finally:
+        os.close(fd)
+        os.remove(lock)
+
+
 def export_walk(views=VIEWS):
     """FS-3b-2: 16-frame walk sheets per painted view (colour, _n, _e, _g) + walk.json.
     Frame 0 is heel strike of her right foot; per-frame boot offsets (1x px from the foot point) are stored so the game
@@ -188,10 +211,10 @@ def export_walk(views=VIEWS):
         contact = [[(i / n) % 1.0 < W.CONTACT, (i / n + 0.5) % 1.0 < W.CONTACT] for i in range(n)]
         meta["views"][v] = {"key": key, "frames": n, "frame_size": [int(fw), int(fh)],
                             "glow_origin": [int(gx0), int(gy0)],
-                            "foot": [round(FOOT[0] * k - x0, 2), round(FOOT[1] * k - y0, 2)],
+                            "foot": [round(FOOT[0] * k - x0, 2), round((FOOT[1] + R.ANIM_PAD) * k - y0, 2)],
                             "boots": boots, "contact": contact,
                             "paint_seconds_per_frame": round((time.time() - t0) / n, 2)}
-        json.dump(meta, open(meta_path, "w"), indent=1)
+        _locked_merge(meta_path, meta, v)
         print("walk %s: %d frames %dx%d, %.1f s/frame" % (v, n, fw, fh, (time.time() - t0) / n), flush=True)
     return meta
 
@@ -216,7 +239,99 @@ def walk_strips(views=VIEWS):
     sheet.save(os.path.join(DOCS, "fs3b2_walk_frames.png"))
 
 
+BLINK_VIEWS = ("s", "se", "e")       # the views that show her eyes
+
+
+def set_poses(kind, v):
+    """FS-3b-3 frame lists.  idle: 12 loop frames (+ half/closed blink frames for each, S/SE/E);
+    run: the run cycle; settle: SETTLE_ENTRIES x SETTLE_FRAMES (entry-major)."""
+    if kind == "run":
+        return W.run_cycle_view(v)
+    if kind == "idle":
+        poses = W.idle_cycle()
+        if v in BLINK_VIEWS:                      # half / closed eyes for every loop frame, so a blink can land anywhere
+            for P in W.idle_cycle():
+                for bl in (0.5, 1.0):
+                    Q = dict(P)
+                    Q["blink"] = bl
+                    poses.append(Q)
+        return poses
+    if kind == "settle":
+        return W.settle_frames(v)
+    raise ValueError(kind)
+
+
+def export_set(kind, v):
+    """FS-3b-3: one sheet set (colour, _n, _e, _g) + anim/<kind>/<view>.json for one painted view.
+    Per frame: boot offsets and the lantern glass offset from its rest position (1x px, from the emission centroid)."""
+    out = os.path.join(ROOT, "game", "assets", "forest", "clearing_01", "anim", kind)
+    os.makedirs(out, exist_ok=True)
+    t0 = time.time()
+    poses = set_poses(kind, v)
+    frames = [maps(_posed(v, P, SCALE)) for P in poses]
+    union = np.max([f[1] for f in frames], axis=0)
+    ys, xs = np.nonzero(union > 1 / 255)
+    y0, y1, x0, x1 = max(0, ys.min() - 2), min(union.shape[0], ys.max() + 3), max(0, xs.min() - 2), min(union.shape[1], xs.max() + 3)
+    edge = [union[:, 0].max(), union[:, -1].max(), union[0].max(), union[-1].max()]
+    if max(edge) > 1 / 255:
+        print("WARNING %s %s: art touches the canvas edge (L R T B alpha %s)" % (kind, v, [round(float(e), 3) for e in edge]))
+    fw, fh, n = x1 - x0, y1 - y0, len(frames)
+    col = np.zeros((fh, fw * n, 4), np.uint8)
+    nrm = np.zeros((fh, fw * n, 4), np.uint8)
+    emi = np.zeros((fh, fw * n, 3), np.uint8)
+    eu = np.max([f[2].max(-1) for f in frames], axis=0)[y0:y1, x0:x1]
+    eys, exs = np.nonzero(eu > 1 / 255)
+    gy0, gy1, gx0, gx1 = max(0, eys.min() - 2), eys.max() + 3, max(0, exs.min() - 2), exs.max() + 3
+    glows, cents = [], []
+    for i, (rgb, a, e, nn) in enumerate(frames):
+        sl = (slice(y0, y1), slice(x0, x1))
+        col[:, i * fw:(i + 1) * fw] = np.dstack([u8(rgb[sl]), u8(a[sl])])
+        nrm[:, i * fw:(i + 1) * fw] = nrm_img(nn[sl], a[sl])
+        emi[:, i * fw:(i + 1) * fw] = u8(e[sl])
+        glows.append(glow(e[sl][gy0:gy1, gx0:gx1]))
+        w8 = e.max(-1)
+        yy, xx = np.mgrid[0:w8.shape[0], 0:w8.shape[1]]
+        cents.append(((xx * w8).sum() / w8.sum(), (yy * w8).sum() / w8.sum()))
+    rest = maps(_posed(v, R.pose(), SCALE))[2].max(-1)
+    yy, xx = np.mgrid[0:rest.shape[0], 0:rest.shape[1]]
+    rc = ((xx * rest).sum() / rest.sum(), (yy * rest).sum() / rest.sum())
+    gw, gh = glows[0].size
+    gsheet = Image.new("RGB", (gw * n, gh))
+    for i, g in enumerate(glows):
+        gsheet.paste(g, (i * gw, 0))
+    key = "char_forager_%s_%s" % (kind, v)
+    Image.fromarray(col, "RGBA").save(os.path.join(out, key + ".png"))
+    Image.fromarray(nrm, "RGBA").save(os.path.join(out, key + "_n.png"))
+    Image.fromarray(emi, "RGB").save(os.path.join(out, key + "_e.png"))
+    gsheet.save(os.path.join(out, key + "_g.png"))
+    k = W.PX_PER_UNIT
+    meta = {"key": key, "kind": kind, "frames": n, "frame_size": [int(fw), int(fh)], "glow_origin": [int(gx0), int(gy0)],
+            "foot": [round(FOOT[0] * k - x0, 2), round((FOOT[1] + R.ANIM_PAD) * k - y0, 2)], "glow_pad": GLOW_PAD, "glow_scale": 2,
+            "boots": [[[round(P["foot0"][0] * k, 3), round(P["foot0"][1] * k, 3)],
+                       [round(P["foot1"][0] * k, 3), round(P["foot1"][1] * k, 3)]] for P in poses],
+            "lantern": [[round((c[0] - rc[0]) / 2, 2), round((c[1] - rc[1]) / 2, 2)] for c in cents],
+            "paint_seconds_per_frame": round((time.time() - t0) / n, 2)}
+    if kind == "run":
+        meta.update({"cycle_ground_px": W.RUN_CYCLE_GROUND_PX, "contact": W.RUN_CONTACT,
+                     "contacts": [[(i / n) % 1.0 < W.RUN_CONTACT, (i / n + 0.5) % 1.0 < W.RUN_CONTACT] for i in range(n)]})
+    if kind == "idle":
+        meta.update({"loop_frames": W.IDLE_FRAMES, "loop_seconds": W.IDLE_SECONDS,
+                     "blink": [[W.IDLE_FRAMES + 2 * i, W.IDLE_FRAMES + 2 * i + 1] for i in range(W.IDLE_FRAMES)]
+                     if v in BLINK_VIEWS else []})      # per loop frame: [half, closed]
+    if kind == "settle":
+        meta.update({"entries": list(W.SETTLE_ENTRIES), "frames_per_entry": W.SETTLE_FRAMES, "seconds": W.SETTLE_SECONDS})
+    json.dump(meta, open(os.path.join(out, v + ".json"), "w"), indent=1)
+    print("%s %s: %d frames %dx%d, %.1f s/frame" % (kind, v, n, fw, fh, (time.time() - t0) / n), flush=True)
+
+
 if __name__ == "__main__":
+    for kind in ("run", "idle", "settle"):
+        if "--" + kind in sys.argv:
+            only = [a.split("=")[1].split(",") for a in sys.argv if a.startswith("--views=")]
+            for v in (only[0] if only else VIEWS):
+                export_set(kind, v)
+    if any(("--" + k) in sys.argv for k in ("run", "idle", "settle")):
+        sys.exit(0)
     if "--walk" in sys.argv:
         only = [a.split("=")[1].split(",") for a in sys.argv if a.startswith("--views=")]
         export_walk(only[0] if only else VIEWS)

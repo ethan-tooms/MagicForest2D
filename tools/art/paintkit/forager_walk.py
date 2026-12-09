@@ -155,3 +155,142 @@ def walk_pose_view(phi, view):
 def cycle_view(view, frames=None):
     frames = frames or WALK_FRAMES_VIEW[view]
     return [walk_pose_view(i / frames, view) for i in range(frames)]
+
+
+# ---------------------------------------------------------------------------------------------- FS-3b-3: run, idle, settle
+RUN_CYCLE_GROUND_PX = 90.0         # one run cycle along the ground (each step 1.5x the walk's)
+RUN_CONTACT = 0.35                 # a boot is planted 35% of the cycle; the rest is swing (with a flight phase between)
+RUN_LIFT = 12.0
+RUN_LEAN = 6.0                     # units at the hood top, along her forward direction
+RUN_FRAMES_VIEW = {"s": 24, "n": 24, "e": 48, "se": 36, "ne": 36}   # screen px per cycle / frames <= 2 px
+IDLE_FRAMES = 12
+IDLE_SECONDS = 2.4
+SETTLE_FRAMES = 6
+SETTLE_SECONDS = 0.3
+SETTLE_ENTRIES = (0.0, 0.25, 0.5, 0.75)   # walk phases a settle can start from (nearest is used)
+
+
+def _fwd(view):
+    gx, gy = GROUND_DIR[view]
+    fx, fy = gx, gy * VERTICAL_FACTOR
+    n = math.hypot(fx, fy)
+    return fx / n, fy / n
+
+
+def _gait_foot(phi, view, cycle_px, contact, lift, planar=False):
+    gx, gy = GROUND_DIR[view]
+    k = cycle_px * contact / PX_PER_UNIT
+    Dx, Dy = gx * k, gy * VERTICAL_FACTOR * k
+    phi %= 1.0
+    if phi < contact:
+        t = 0.5 - phi / contact
+        return (Dx * t, Dy * t)
+    u = (phi - contact) / (1 - contact)
+    t = -0.5 + _ease(u)
+    return (Dx * t, Dy * t - (0.0 if planar else lift * math.sin(math.pi * u)))
+
+
+def _gait_depth(phi, view, cycle_px, contact):
+    gx, _ = GROUND_DIR[view]
+    side = gx * HALF_STANCE * VERTICAL_FACTOR
+    return (_gait_foot(phi, view, cycle_px, contact, 0, True)[1] + side,
+            _gait_foot(phi + 0.5, view, cycle_px, contact, 0, True)[1] - side)
+
+
+def run_pose_view(phi, view):
+    """Run: flight phase, higher lift, body low at mid-stance and high in flight, arms ~2x, upper body sheared forward,
+    hood tip / lantern / scarf / hem trailing."""
+    fx, fy = _fwd(view)
+    s2 = math.sin(2 * math.pi * phi)
+    lag = lambda f, d: f(2 * math.pi * phi - d)
+    mid = RUN_CONTACT / 2
+    d0, d1 = _gait_depth(phi, view, RUN_CYCLE_GROUND_PX, RUN_CONTACT)
+    swing1 = 1.0 if (phi + 0.5) % 1.0 >= RUN_CONTACT else 0.0
+    swing0 = 1.0 if phi % 1.0 >= RUN_CONTACT else 0.0
+    return R.pose(
+        depth0=d0, depth1=d1,
+        bob=3.5 * math.cos(4 * math.pi * (phi - mid)),
+        foot0=_gait_foot(phi, view, RUN_CYCLE_GROUND_PX, RUN_CONTACT, RUN_LIFT),
+        foot1=_gait_foot(phi + 0.5, view, RUN_CYCLE_GROUND_PX, RUN_CONTACT, RUN_LIFT),
+        bhand=(8.0 * s2 * fx, 8.0 * s2 * fy - 1.5),
+        fhand=(-4.5 * s2 * fx, -4.5 * s2 * fy - 1.0),
+        pole_rot=-0.09 * s2 * (fx if abs(fx) > 0.3 else 1.0) - 0.05 * fx,
+        lantern_rot=0.14 * lag(math.sin, 0.9),          # no trailing bias: it would swing the lantern into the hood
+        hem_dx=2.4 * lag(math.sin, 0.5) - 3.0 * fx,
+        hem_lift=4.5 * (swing1 - swing0) * abs(fy),
+        scarf_dx=3.0 * lag(math.sin, 1.1) - 3.0 * fx,
+        basket_dy=2.5 * math.cos(4 * math.pi * phi - 0.9),
+        head_dy=1.4 * math.cos(4 * math.pi * phi - 0.7),
+        tip=0.12 * math.cos(4 * math.pi * phi - 1.2) + 0.06,
+        sway=0.6 * lag(math.sin, 1.3),
+        moth=(2.5 * math.sin(6 * math.pi * phi), 2.0 * math.cos(4 * math.pi * phi)),
+        lean=(RUN_LEAN * fx, RUN_LEAN * fy * 0.5),
+    )
+
+
+def run_cycle_view(view):
+    n = RUN_FRAMES_VIEW[view]
+    return [run_pose_view(i / n, view) for i in range(n)]
+
+
+def idle_pose(t):
+    """Idle at loop time t in [0, 1): breathing, hood tip + bell sway, lantern swing, scarf drift, moth.  t = 0 is REST."""
+    if t == 0.0:
+        return R.pose()                                   # exactly REST (blink is added on a copy by the exporter)
+    c1 = 0.5 - 0.5 * math.cos(2 * math.pi * t)          # 0 at t=0, 1 at mid-breath
+    s1 = math.sin(2 * math.pi * t)
+    return R.pose(
+        bob=-0.8 * c1,
+        head_dy=0.25 * (0.5 - 0.5 * math.cos(2 * math.pi * t - 0.6)) - 0.25 * (0.5 - 0.5 * math.cos(-0.6)),
+        basket_dy=-0.3 * c1,
+        tip=0.045 * s1,
+        sway=0.25 * math.sin(2 * math.pi * t),
+        lantern_rot=0.05 * s1,
+        scarf_dx=0.8 * s1,
+        hem_dx=0.4 * s1,
+        moth=(1.8 * math.sin(4 * math.pi * t), 1.2 * s1),
+    )
+
+
+def idle_cycle():
+    return [idle_pose(i / IDLE_FRAMES) for i in range(IDLE_FRAMES)]
+
+
+def settle_pose(k, entry, view):
+    """Settle frame k (0..SETTLE_FRAMES-1) starting from the walk pose at phase `entry`: the feet come together (the
+    moving boot lifts a little), the body dips, the lantern swings forward and back, the hood tip overshoots.  The last
+    frame is REST exactly."""
+    if k >= SETTLE_FRAMES - 1:
+        return R.pose()
+    u = k / (SETTLE_FRAMES - 1)
+    a = 1.0 - _ease(u)                                    # how much of the walk pose remains
+    W0 = walk_pose_view(entry, view)
+    f0 = _gait_foot(entry, view, cycle_ground_px(), CONTACT, 0, True)
+    f1 = _gait_foot(entry + 0.5, view, cycle_ground_px(), CONTACT, 0, True)
+    mover = 0 if math.hypot(*f0) > math.hypot(*f1) else 1
+    lift = 4.0 * math.sin(math.pi * u)
+    foot0 = (f0[0] * a, f0[1] * a - (lift if mover == 0 else 0.0))
+    foot1 = (f1[0] * a, f1[1] * a - (lift if mover == 1 else 0.0))
+    fx, fy = _fwd(view)
+    ring = math.sin(math.pi * u * 2.0) * (1.0 - u)        # overshoot that dies out
+    return R.pose(
+        depth0=W0.get("depth0", 0.0) * a, depth1=W0.get("depth1", 0.0) * a,
+        bob=1.6 * math.sin(math.pi * u) + W0["bob"] * a,
+        foot0=foot0, foot1=foot1,
+        bhand=(W0["bhand"][0] * a, W0["bhand"][1] * a), fhand=(W0["fhand"][0] * a, W0["fhand"][1] * a),
+        pole_rot=W0["pole_rot"] * a,
+        lantern_rot=0.16 * ring * (1.0 if fx >= 0 else -1.0) + W0["lantern_rot"] * a,
+        hem_dx=1.5 * ring * fx + W0["hem_dx"] * a,
+        hem_lift=W0["hem_lift"] * a,
+        scarf_dx=2.0 * ring * fx + W0["scarf_dx"] * a,
+        basket_dy=1.8 * math.sin(math.pi * u * 1.5) * (1 - u),
+        head_dy=0.8 * math.sin(math.pi * u),
+        tip=0.10 * ring + W0["tip"] * a,
+        sway=0.4 * ring + W0["sway"] * a,
+        moth=(W0["moth"][0] * a, W0["moth"][1] * a),
+    )
+
+
+def settle_frames(view):
+    """All settle frames: SETTLE_ENTRIES x SETTLE_FRAMES, entry-major."""
+    return [settle_pose(k, e, view) for e in SETTLE_ENTRIES for k in range(SETTLE_FRAMES)]

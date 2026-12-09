@@ -11,15 +11,15 @@
    "frames": 16,
    "frame_size": [
     120,
-    151
+    157
    ],
    "glow_origin": [
-    93,
-    31
+    92,
+    37
    ],
    "foot": [
     60.17,
-    136.45
+    142.45
    ],
    "boots": [
     [
@@ -249,22 +249,22 @@
      true
     ]
    ],
-   "paint_seconds_per_frame": 2.74
+   "paint_seconds_per_frame": 6.09
   },
   "se": {
    "key": "char_forager_walk_se",
    "frames": 24,
    "frame_size": [
     125,
-    148
+    153
    ],
    "glow_origin": [
     94,
-    32
+    37
    ],
    "foot": [
     60.17,
-    136.45
+    141.45
    ],
    "boots": [
     [
@@ -606,22 +606,22 @@
      true
     ]
    ],
-   "paint_seconds_per_frame": 2.49
+   "paint_seconds_per_frame": 5.88
   },
   "e": {
    "key": "char_forager_walk_e",
    "frames": 32,
    "frame_size": [
     108,
-    143
+    148
    ],
    "glow_origin": [
     75,
-    32
+    38
    ],
    "foot": [
     56.17,
-    136.45
+    142.45
    ],
    "boots": [
     [
@@ -1075,22 +1075,22 @@
      true
     ]
    ],
-   "paint_seconds_per_frame": 1.92
+   "paint_seconds_per_frame": 4.68
   },
   "ne": {
    "key": "char_forager_walk_ne",
    "frames": 24,
    "frame_size": [
-    100,
-    148
+    101,
+    154
    ],
    "glow_origin": [
     70,
-    33
+    39
    ],
    "foot": [
     39.17,
-    136.45
+    142.45
    ],
    "boots": [
     [
@@ -1432,22 +1432,22 @@
      true
     ]
    ],
-   "paint_seconds_per_frame": 1.63
+   "paint_seconds_per_frame": 3.86
   },
   "n": {
    "key": "char_forager_walk_n",
    "frames": 16,
    "frame_size": [
-    114,
-    151
+    113,
+    156
    ],
    "glow_origin": [
     6,
-    31
+    37
    ],
    "foot": [
     60.17,
-    136.45
+    142.45
    ],
    "boots": [
     [
@@ -1677,7 +1677,7 @@
      true
     ]
    ],
-   "paint_seconds_per_frame": 1.65
+   "paint_seconds_per_frame": 3.9
   }
  },
  "directions": {
