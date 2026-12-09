@@ -140,10 +140,43 @@ def sheets():
 WALK_OUT = os.path.join(ROOT, "game", "assets", "forest", "clearing_01", "anim", "walk")
 
 
+HAND_REST = {"s": (66.0, R.D2.FORAGER_FOOT[1] - 254 + FV.SH + 61)}   # the free mitten's rest centre (units); views: FV.GEO
+HELD_R = 15.0                        # held glowcap radius (units)
+
+
+def _hand_rest(view):
+    return HAND_REST["s"] if view == "s" else FV.GEO[view]["bhand"]
+
+
 def _posed(view, P, scale):
     if view == "s":
-        return R.forager_posed(P, scale, size=R.ANIM_SIZE)
-    return FV.paint_view(view, scale, size=R.ANIM_SIZE, P=P)
+        cv = R.forager_posed(P, scale, size=R.ANIM_SIZE)
+    else:
+        cv = FV.paint_view(view, scale, size=R.ANIM_SIZE, P=P)
+    if "expr" in P or "knee" in P:          # FS-5 harvest frames: the free hand's position, the held cap
+        cv.P = P
+        cv.part("bmitt")
+        hx, hy = _hand_rest(view)
+        pt = cv._lean([cv.xf((hx, hy))])[0]
+        cv.hand_units = (pt[0], pt[1] + cv.oy)                   # canvas units (oy = the animation canvas headroom)
+        cv.emit_lantern = cv.emit.copy()                         # emission before the cap: the lantern light ignores it
+        if P.get("held", 0.0) > 0:
+            D2.held_cap(cv, hx, hy, HELD_R * P["held"], seed=5)
+        cv.part(None)
+    return cv
+
+
+def _maps_ext(cv):
+    """maps() plus, for harvest frames, extras: the emission without the held cap and the hand position (1x px)."""
+    m = maps(cv)
+    if not hasattr(cv, "hand_units"):
+        return m
+    hh, ww = cv.a.shape[0] // K, cv.a.shape[1] // K
+    from export_forager_anim import down
+    el = np.clip(down(cv.emit_lantern, ww, hh), 0, 1) * m[1][..., None]
+    k = W.PX_PER_UNIT
+    hand = ((cv.hand_units[0] - FOOT[0]) * k, (cv.hand_units[1] - FOOT[1] - R.ANIM_PAD) * k)
+    return m + ({"e_lantern": el, "hand": hand},)
 
 
 def _locked_merge(path, meta, v):
@@ -175,12 +208,12 @@ def _pkey(P):
 def _mp(view, P):
     """1x maps of one frame: from the pool's results if export_all painted it, else painted here."""
     got = _PRE.get((view, _pkey(P)))
-    return got if got is not None else maps(_posed(view, P, SCALE))
+    return got if got is not None else _maps_ext(_posed(view, P, SCALE))
 
 
 def _paint_one(task):
     view, key, P = task
-    m = maps(_posed(view, P, SCALE))
+    m = _maps_ext(_posed(view, P, SCALE))
     return view, key, (m, FV.LANTERN.get(view))          # the painters fill FV.LANTERN as a side effect
 
 
@@ -281,6 +314,8 @@ def set_poses(kind, v):
         return poses
     if kind == "settle":
         return W.settle_frames(v)
+    if kind == "harvest":
+        return W.harvest_frames(v)
     raise ValueError(kind)
 
 
@@ -305,14 +340,18 @@ def export_set(kind, v):
     eu = np.max([f[2].max(-1) for f in frames], axis=0)[y0:y1, x0:x1]
     eys, exs = np.nonzero(eu > 1 / 255)
     gy0, gy1, gx0, gx1 = max(0, eys.min() - 2), eys.max() + 3, max(0, exs.min() - 2), exs.max() + 3
-    glows, cents = [], []
-    for i, (rgb, a, e, nn) in enumerate(frames):
+    glows, cents, hands = [], [], []
+    for i, fr in enumerate(frames):
+        rgb, a, e, nn = fr[:4]
+        ex = fr[4] if len(fr) > 4 else {}
         sl = (slice(y0, y1), slice(x0, x1))
         col[:, i * fw:(i + 1) * fw] = np.dstack([u8(rgb[sl]), u8(a[sl])])
         nrm[:, i * fw:(i + 1) * fw] = nrm_img(nn[sl], a[sl])
         emi[:, i * fw:(i + 1) * fw] = u8(e[sl])
         glows.append(glow(e[sl][gy0:gy1, gx0:gx1]))
-        w8 = e.max(-1)
+        w8 = ex.get("e_lantern", e).max(-1)
+        if "hand" in ex:
+            hands.append([round(ex["hand"][0], 2), round(ex["hand"][1], 2)])
         yy, xx = np.mgrid[0:w8.shape[0], 0:w8.shape[1]]
         cents.append(((xx * w8).sum() / w8.sum(), (yy * w8).sum() / w8.sum()))
     rest = _mp(v, R.pose())[2].max(-1)
@@ -343,6 +382,11 @@ def export_set(kind, v):
                      if v in BLINK_VIEWS else []})      # per loop frame: [half, closed]
     if kind == "settle":
         meta.update({"entries": list(W.SETTLE_ENTRIES), "frames_per_entry": W.SETTLE_FRAMES, "seconds": W.SETTLE_SECONDS})
+    if kind == "harvest":
+        meta.update({"fps": W.HARVEST_FPS, "pop_frame": W.HARVEST_POP, "drop_frame": W.HARVEST_DROP,
+                     "commit_frame": W.HARVEST_COMMIT, "hand": hands,
+                     "held": [float(P.get("held", 0.0)) for P in poses],
+                     "_doc": "hand: the free mitten's centre per frame (1x px from the foot, unmirrored); held: cap shown"})
     json.dump(meta, open(os.path.join(out, v + ".json"), "w"), indent=1)
     print("%s %s: %d frames %dx%d, %.1f s/frame" % (kind, v, n, fw, fh, (time.time() - t0) / n), flush=True)
 
@@ -351,7 +395,7 @@ def export_set(kind, v):
 PAINTER_SOURCES = ["paintkit.py", "paintkit2.py", "designs2.py", "face.py", "forager_rig.py", "forager_views.py",
                    "export_forager_anim.py", "export_forager_views.py"]
 CACHE = os.path.join(ROOT, "game", "assets", "forest", "clearing_01", "anim", "export_cache.json")
-KINDS = ["still", "walk", "run", "idle", "settle"]
+KINDS = ["still", "walk", "run", "idle", "settle", "harvest"]
 
 
 def _job_poses(kind, v):
@@ -402,7 +446,7 @@ def export_all(kinds=KINDS, views=VIEWS, force=False, workers=None):
     for kind, v, _ in todo:
         if kind == "walk":
             export_walk([v])
-        elif kind in ("run", "idle", "settle"):
+        elif kind in ("run", "idle", "settle", "harvest"):
             export_set(kind, v)
     if any(k == "still" for k, _, _ in todo):
         export_godot()
@@ -417,18 +461,57 @@ def export_all(kinds=KINDS, views=VIEWS, force=False, workers=None):
     print("export: done in %.0f s" % (time.time() - t0))
 
 
+def rehash(kinds=("walk", "run", "idle", "settle"), views=VIEWS, sample=1):
+    """After a painter-code change that must not alter existing sheets: repaint one sample frame of each set, compare it
+    with the frame already in the sheet, and if they match (<= 1/255) mark the set current in the cache without
+    repainting.  The still is covered by idle frame 0 (the same painting)."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    painter = hashlib.sha1(b"".join(open(os.path.join(here, f), "rb").read() for f in PAINTER_SOURCES)).hexdigest()
+    cache = json.load(open(CACHE)) if os.path.exists(CACHE) else {}
+    k = W.PX_PER_UNIT
+    ok_all = True
+    for kind in kinds:
+        for v in views:
+            poses = _job_poses(kind, v)
+            if kind == "walk":
+                m = json.load(open(os.path.join(WALK_OUT, "walk.json")))["views"][v]
+                d = WALK_OUT
+            else:
+                d = os.path.join(ROOT, "game", "assets", "forest", "clearing_01", "anim", kind)
+                m = json.load(open(os.path.join(d, v + ".json")))
+            fw, fh = m["frame_size"]
+            x0 = int(round(FOOT[0] * k - m["foot"][0]))
+            y0 = int(round((FOOT[1] + R.ANIM_PAD) * k - m["foot"][1]))
+            i = min(sample, len(poses) - 2) if kind != "still" else 0
+            rgb, a = _mp(v, poses[i])[:2]
+            mine = np.dstack([u8(rgb), u8(a)])[y0:y0 + fh, x0:x0 + fw].astype(int)
+            sheet = np.asarray(Image.open(os.path.join(d, m["key"] + ".png")))[:, i * fw:(i + 1) * fw].astype(int)
+            diff = int(np.abs(mine - sheet).max()) if mine.shape == sheet.shape else 999
+            ok = diff <= 1
+            ok_all = ok_all and ok
+            print("%s %s frame %d: max diff %d %s" % (kind, v, i, diff, "ok" if ok else "CHANGED - repaint it"), flush=True)
+            if ok:
+                cache["%s/%s" % (kind, v)] = hashlib.sha1((painter + kind + v + "".join(_pkey(P) for P in poses)).encode()).hexdigest()
+                if kind == "idle":
+                    cache["still/%s" % v] = hashlib.sha1((painter + "still" + v + _pkey(R.pose())).encode()).hexdigest()
+    json.dump(cache, open(CACHE, "w"), indent=1, sort_keys=True)
+    return ok_all
+
+
 if __name__ == "__main__":
+    if "--rehash" in sys.argv:
+        sys.exit(0 if rehash() else 1)
     if "--all" in sys.argv:
         arg = lambda name: [a.split("=")[1].split(",") for a in sys.argv if a.startswith("--%s=" % name)]
         export_all(arg("kinds")[0] if arg("kinds") else KINDS, arg("views")[0] if arg("views") else VIEWS,
                    force="--force" in sys.argv)
         sys.exit(0)
-    for kind in ("run", "idle", "settle"):
+    for kind in ("run", "idle", "settle", "harvest"):
         if "--" + kind in sys.argv:
             only = [a.split("=")[1].split(",") for a in sys.argv if a.startswith("--views=")]
             for v in (only[0] if only else VIEWS):
                 export_set(kind, v)
-    if any(("--" + k) in sys.argv for k in ("run", "idle", "settle")):
+    if any(("--" + k) in sys.argv for k in ("run", "idle", "settle", "harvest")):
         sys.exit(0)
     if "--walk" in sys.argv:
         only = [a.split("=")[1].split(",") for a in sys.argv if a.startswith("--views=")]

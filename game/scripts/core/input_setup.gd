@@ -11,6 +11,7 @@ const KEY_ACTIONS := {
 	"run": [KEY_SHIFT],
 	"jump": [KEY_SPACE],
 	"toggle_lantern": [KEY_L],
+	"interact": [KEY_E],
 	"toggle_debug": [KEY_F3],
 	"compare_reference": [KEY_F4],
 	"camera_reset": [KEY_HOME],
@@ -52,3 +53,6 @@ func _add_gamepad() -> void:
 	rt.axis = JOY_AXIS_TRIGGER_RIGHT
 	rt.axis_value = 1.0
 	InputMap.action_add_event("run", rt)
+	var ia := InputEventJoypadButton.new()          # FS-5: A gathers
+	ia.button_index = JOY_BUTTON_A
+	InputMap.action_add_event("interact", ia)

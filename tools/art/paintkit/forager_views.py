@@ -64,6 +64,12 @@ def _pv(c, key):
     return float(P.get(key, 0.0)) if P else 0.0
 
 
+def _pe(c):
+    """FS-5: the pose's expression (face A), neutral when the pose has none."""
+    P = getattr(c, "P", None)
+    return P.get("expr", "neutral") if P else "neutral"
+
+
 def _bob(c):
     P = getattr(c, "P", None)
     return P["bob"] if P else 0.0
@@ -410,7 +416,7 @@ def head_profile(c, dx=0.0, look=1.2):
     opening, forehead / brow ridge / one heavy-lidded almond eye / lit button nose / gap-tooth mouth corner / chin."""
     M = c.mask
     hx, hy, hrx, hry = HX + dx - 6, HY, HRX * 0.94, HRY
-    e = F.with_blink(EX_PROFILE, _pv(c, "blink"))
+    e = F.with_blink(EX_PROFILE if _pe(c) == "neutral" else dict(F.EX[_pe(c)]), _pv(c, "blink"))
     # hood: rounder at the back, the front edge more upright where the opening is
     body = [(hx - hrx * 1.0, hy + 8), (hx - hrx * 0.9, hy - hry * 0.62), (hx - hrx * 0.25, hy - hry * 1.02),
             (hx + hrx * 0.55, hy - hry * 0.9), (hx + hrx * 0.92, hy - hry * 0.35), (hx + hrx * 0.98, hy + hry * 0.25),
@@ -565,7 +571,7 @@ def head_3q(c, k=0.85, look=(1.4, 0.5)):
     toward the far edge and the button nose breaks the far cheek line.  k = how far round (0 front .. 1 profile)."""
     M = c.mask
     d = F.DIRS["A"]
-    e = dict(F.with_blink(F.EX["neutral"], _pv(c, "blink")))
+    e = dict(F.with_blink(F.EX[_pe(c)], _pv(c, "blink")))
     e["gaze"] = look
     hx, hy, hrx, hry = HX, HY, HRX, HRY
     R = lambda x, y: (x, y)

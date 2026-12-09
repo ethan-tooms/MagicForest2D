@@ -12,6 +12,7 @@ signal moved
 var facing := 1.0                       # 1 = right (as painted), -1 = mirrored
 var sprite: Node2D                      # the painted forager (child)
 var autopilot_input = null              # Vector2 or null: scripted input for captures (same path as the player's input)
+var override_input = null               # FS-5: Vector2 or null: the gathering step-in / harvest lock (wins over everything)
 var autopilot_run := false
 var input_enabled := true
 var bob_enabled := true                 # FS-2 placeholder step-bob; ForagerAnim turns it off (frames carry the motion)
@@ -30,6 +31,17 @@ func _ready() -> void:
 
 
 func read_input() -> Vector2:
+	if override_input != null:
+		return override_input
+	if autopilot_input != null:
+		return autopilot_input
+	if not input_enabled:
+		return Vector2.ZERO
+	return Input.get_vector("move_left", "move_right", "move_up", "move_down")
+
+
+func wants_input() -> Vector2:
+	"""What the player (or a capture's autopilot) is asking for, ignoring the gathering override: used to cancel."""
 	if autopilot_input != null:
 		return autopilot_input
 	if not input_enabled:
@@ -38,6 +50,8 @@ func read_input() -> Vector2:
 
 
 func is_running() -> bool:
+	if override_input != null:
+		return false
 	if autopilot_input != null:
 		return autopilot_run
 	return input_enabled and Input.is_action_pressed("run")

@@ -730,16 +730,181 @@
    "name": "",
    "in_vfb_frame": true,
    "size": [
-    88,
-    69
+    97,
+    75
    ],
    "foot": [
-    41.5,
-    59.6
+    47.5,
+    65.6
    ],
    "emission": true,
    "glow_pad": 120,
-   "glow_scale": 2
+   "glow_scale": 2,
+   "pick": {
+    "_doc": "FS-5: caps are picked in 'order' (front to back); state k = the first k caps picked",
+    "ingredient": "glowcap",
+    "light": "glowcap_0",
+    "order": [
+     4,
+     3,
+     1,
+     0,
+     2
+    ],
+    "caps": [
+     {
+      "index": 4,
+      "foot": [
+       -221.34,
+       -60.89
+      ],
+      "cap": [
+       -221.78,
+       -70.28
+      ],
+      "radius": 4.95,
+      "share": 0.0346
+     },
+     {
+      "index": 3,
+      "foot": [
+       -244.44,
+       -61.99
+      ],
+      "cap": [
+       -248.67,
+       -74.88
+      ],
+      "radius": 6.6,
+      "share": 0.0616
+     },
+     {
+      "index": 1,
+      "foot": [
+       -212.54,
+       -63.09
+      ],
+      "cap": [
+       -209.46,
+       -103.77
+      ],
+      "radius": 18.15,
+      "share": 0.4656
+     },
+     {
+      "index": 0,
+      "foot": [
+       -233.44,
+       -64.19
+      ],
+      "cap": [
+       -238.72,
+       -92.24
+      ],
+      "radius": 13.75,
+      "share": 0.2672
+     },
+     {
+      "index": 2,
+      "foot": [
+       -196.04,
+       -64.19
+      ],
+      "cap": [
+       -189.77,
+       -86.41
+      ],
+      "radius": 11.0,
+      "share": 0.171
+     }
+    ],
+    "states": [
+     {
+      "key": "glowcap_31",
+      "size": [
+       97,
+       75
+      ],
+      "foot": [
+       47.5,
+       65.6
+      ],
+      "emission": true,
+      "glow_pad": 120,
+      "glow_scale": 2
+     },
+     {
+      "key": "glowcap_31_p1",
+      "size": [
+       97,
+       75
+      ],
+      "foot": [
+       47.5,
+       65.6
+      ],
+      "emission": true,
+      "glow_pad": 120,
+      "glow_scale": 2
+     },
+     {
+      "key": "glowcap_31_p2",
+      "size": [
+       96,
+       75
+      ],
+      "foot": [
+       46.5,
+       65.6
+      ],
+      "emission": true,
+      "glow_pad": 120,
+      "glow_scale": 2
+     },
+     {
+      "key": "glowcap_31_p3",
+      "size": [
+       96,
+       60
+      ],
+      "foot": [
+       46.5,
+       50.6
+      ],
+      "emission": true,
+      "glow_pad": 120,
+      "glow_scale": 2
+     },
+     {
+      "key": "glowcap_31_p4",
+      "size": [
+       96,
+       53
+      ],
+      "foot": [
+       46.5,
+       43.6
+      ],
+      "emission": true,
+      "glow_pad": 120,
+      "glow_scale": 2
+     },
+     {
+      "key": "glowcap_31_p5",
+      "size": [
+       93,
+       29
+      ],
+      "foot": [
+       46.5,
+       19.6
+      ],
+      "emission": true,
+      "glow_pad": 120,
+      "glow_scale": 2
+     }
+    ]
+   }
   },
   {
    "key": "glowcap_32",
@@ -752,16 +917,153 @@
    "name": "",
    "in_vfb_frame": true,
    "size": [
-    88,
-    69
+    97,
+    75
    ],
    "foot": [
-    41.5,
-    59.6
+    47.5,
+    65.6
    ],
    "emission": true,
    "glow_pad": 120,
-   "glow_scale": 2
+   "glow_scale": 2,
+   "pick": {
+    "_doc": "FS-5: caps are picked in 'order' (front to back); state k = the first k caps picked",
+    "ingredient": "glowcap",
+    "light": "glowcap_1",
+    "order": [
+     3,
+     1,
+     0,
+     2
+    ],
+    "caps": [
+     {
+      "index": 3,
+      "foot": [
+       94.23,
+       80.79
+      ],
+      "cap": [
+       90.0,
+       67.9
+      ],
+      "radius": 6.6,
+      "share": 0.0638
+     },
+     {
+      "index": 1,
+      "foot": [
+       126.13,
+       79.69
+      ],
+      "cap": [
+       129.21,
+       39.01
+      ],
+      "radius": 18.15,
+      "share": 0.4823
+     },
+     {
+      "index": 0,
+      "foot": [
+       105.23,
+       78.59
+      ],
+      "cap": [
+       99.95,
+       50.54
+      ],
+      "radius": 13.75,
+      "share": 0.2768
+     },
+     {
+      "index": 2,
+      "foot": [
+       142.63,
+       78.59
+      ],
+      "cap": [
+       148.9,
+       56.37
+      ],
+      "radius": 11.0,
+      "share": 0.1771
+     }
+    ],
+    "states": [
+     {
+      "key": "glowcap_32",
+      "size": [
+       97,
+       75
+      ],
+      "foot": [
+       47.5,
+       65.6
+      ],
+      "emission": true,
+      "glow_pad": 120,
+      "glow_scale": 2
+     },
+     {
+      "key": "glowcap_32_p1",
+      "size": [
+       96,
+       75
+      ],
+      "foot": [
+       46.5,
+       65.6
+      ],
+      "emission": true,
+      "glow_pad": 120,
+      "glow_scale": 2
+     },
+     {
+      "key": "glowcap_32_p2",
+      "size": [
+       96,
+       60
+      ],
+      "foot": [
+       46.5,
+       50.6
+      ],
+      "emission": true,
+      "glow_pad": 120,
+      "glow_scale": 2
+     },
+     {
+      "key": "glowcap_32_p3",
+      "size": [
+       96,
+       52
+      ],
+      "foot": [
+       46.5,
+       42.6
+      ],
+      "emission": true,
+      "glow_pad": 120,
+      "glow_scale": 2
+     },
+     {
+      "key": "glowcap_32_p4",
+      "size": [
+       93,
+       29
+      ],
+      "foot": [
+       46.5,
+       19.6
+      ],
+      "emission": true,
+      "glow_pad": 120,
+      "glow_scale": 2
+     }
+    ]
+   }
   },
   {
    "key": "glowcap_33",
@@ -774,16 +1076,125 @@
    "name": "",
    "in_vfb_frame": true,
    "size": [
-    87,
-    69
+    96,
+    60
    ],
    "foot": [
-    40.5,
-    59.6
+    46.5,
+    50.6
    ],
    "emission": true,
    "glow_pad": 120,
-   "glow_scale": 2
+   "glow_scale": 2,
+   "pick": {
+    "_doc": "FS-5: caps are picked in 'order' (front to back); state k = the first k caps picked",
+    "ingredient": "glowcap",
+    "light": "glowcap_2",
+    "order": [
+     1,
+     0,
+     2
+    ],
+    "caps": [
+     {
+      "index": 1,
+      "foot": [
+       531.21,
+       83.01
+      ],
+      "cap": [
+       533.3,
+       54.26
+      ],
+      "radius": 21.42,
+      "share": 0.5151
+     },
+     {
+      "index": 0,
+      "foot": [
+       510.31,
+       81.91
+      ],
+      "cap": [
+       506.72,
+       62.01
+      ],
+      "radius": 16.23,
+      "share": 0.2956
+     },
+     {
+      "index": 2,
+      "foot": [
+       547.71,
+       81.91
+      ],
+      "cap": [
+       551.97,
+       66.14
+      ],
+      "radius": 12.98,
+      "share": 0.1892
+     }
+    ],
+    "states": [
+     {
+      "key": "glowcap_33",
+      "size": [
+       96,
+       60
+      ],
+      "foot": [
+       46.5,
+       50.6
+      ],
+      "emission": true,
+      "glow_pad": 120,
+      "glow_scale": 2
+     },
+     {
+      "key": "glowcap_33_p1",
+      "size": [
+       96,
+       50
+      ],
+      "foot": [
+       46.5,
+       40.6
+      ],
+      "emission": true,
+      "glow_pad": 120,
+      "glow_scale": 2
+     },
+     {
+      "key": "glowcap_33_p2",
+      "size": [
+       96,
+       44
+      ],
+      "foot": [
+       46.5,
+       34.6
+      ],
+      "emission": true,
+      "glow_pad": 120,
+      "glow_scale": 2
+     },
+     {
+      "key": "glowcap_33_p3",
+      "size": [
+       92,
+       31
+      ],
+      "foot": [
+       46.5,
+       21.6
+      ],
+      "emission": true,
+      "glow_pad": 120,
+      "glow_scale": 2
+     }
+    ]
+   }
   },
   {
    "key": "creature_snoutroot_idle",

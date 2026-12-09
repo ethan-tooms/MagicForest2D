@@ -90,12 +90,23 @@ fx/frame.png, fx/vignette_grain.png                 →   CanvasLayer 1 (frame),
     - `fs_sil_*`: the forager's current sheet, frame rect, foot and mirror, for the silhouette
   - **Debug:** F9 (`sort_debug.gd`) shows sort points, sort lines, windows and the occluders in front.
   - **Checks:** `tools/checks/check_sort.py` (offline foot audit and strips). `--fs4 [--quick]` runs the sorting probe (draw order against footprint depth on circles round every reachable prop).
+- **Gathering (FS-5, D-039):**
+  - **Files:**
+    - `scripts/forest/fs_gathering.gd` (targeting, highlight global `fs_hl`, prompt, step-in, pick events, cluster states and lights)
+    - `scripts/items/ingredient.gd` and `basket.gd`, `data/ingredients/*.tres`
+    - `scripts/forest/fs_hud.gd`
+  - **Animation:** `ForagerAnim` has a `harvest` state (`play_harvest`, `cancel_harvest`, the `harvest_event` signal with pop / drop / done, `hand_world`).
+  - **Input:** `ForestPlayer.override_input` lets the gathering drive or lock her movement.
+  - **Data:** clusters come from the clearing JSON `pick` blocks (`export_forest.py --glowcaps`). Pick-state textures are preloaded at setup.
+  - **Lights:** lights at power 0 are left out of the light upload.
+  - **Checks:** `check_anim.py` (harvest sheets, glowcap states) and `--fs5 [--quick]` (counts, states, lights, highlight, cancel and queue, draw order, fps).
 - **Testing (owner, 2026-12-08: keep it fast):**
   - **While iterating (about 1 minute):**
     1. `python tools/art/paintkit/export_forager_views.py --all`: repaints only the sheet sets whose poses or painter code changed (`anim/export_cache.json`), with frames spread over all cores. Unchanged: 0.3 s; one set: 1–3 min; everything (`--force`): about 7 min.
     2. `python tools/art/paintkit/check_anim.py` (0.5 s): sheet/JSON consistency, seams against the stills, edge clipping, planted-boot slide for walk and run in 8 directions (same frame logic as ForagerAnim, sampled at 240 Hz), blink tables.
     3. `godot --path game -- --fs3b3 --quick` (35 s): state switching, heel-strike timing, the threshold-jitter test, blinks, a 10 s fps check; prints PASS/FAIL.
     4. FS-4 and later: `python tools/checks/check_sort.py` (seconds) and `godot --path game -- --fs4 --quick` (30 s).
+    5. FS-5 and later: `godot --path game -- --fs5 --quick` (about 25 s).
   - **Checkpoints only:** the full probe, normal and `--stress` (30 s benchmark each), and the route movie (`--fs3b3-route` with `--write-movie`), cut into GIFs with `tools/cut_route_gifs.py`.
 - **Benchmark timing:** under vsync Godot smooths `delta`, so benchmarks time frames with `Time.get_ticks_usec()`.
 

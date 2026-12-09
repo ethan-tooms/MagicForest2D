@@ -9,6 +9,10 @@ Checks (PASS / FAIL per line, exit code 1 on any failure):
   slide    planted-boot slide for walk and run in all 8 directions, sampled at 240 Hz with the same distance-driven
            frame choice ForagerAnim uses (speeds from PlayerTuning); limit 2 px
   blinks   S/SE/E have half + closed eyes for every idle frame; NE/N none
+  harvest  (FS-5) 16 frames per view, last frame = the still, boots planted (pose offsets 0), the hand point on her
+           mitten, the held cap only between the pop and the drop
+  glowcaps (FS-5) every cluster has n + 1 pick states; in state k the k picked caps are gone (low alpha at the cap)
+           and their stubs are there (alpha at the stem foot)
 The game probe (godot --path game -- --fs3b3 --quick) covers what this can't: state switching, blinks over time, fps.
 """
 from __future__ import annotations
@@ -76,7 +80,7 @@ def frame(sh, m, i):
 
 def check_sheets():
     bad = []
-    for kind in ("walk", "run", "idle", "settle"):
+    for kind in ("walk", "run", "idle", "settle", "harvest"):
         for v in VIEWS:
             m = meta(kind, v)
             im = Image.open(os.path.join(ANIM, kind, m["key"] + ".png"))
@@ -85,7 +89,7 @@ def check_sheets():
             for suf in ("_n", "_e", "_g"):
                 if not os.path.exists(os.path.join(ANIM, kind, m["key"] + suf + ".png")):
                     bad.append("%s %s %s missing" % (kind, v, suf))
-    report(not bad, "sheets: 20 sets consistent with their JSON" + ("  " + ", ".join(bad) if bad else ""))
+    report(not bad, "sheets: 25 sets consistent with their JSON" + ("  " + ", ".join(bad) if bad else ""))
 
 
 def check_seams():
@@ -93,21 +97,22 @@ def check_seams():
     bad = []
     for v in VIEWS:
         st = np.asarray(Image.open(os.path.join(ANIM, "views", "char_forager_%s.png" % v)))
-        for kind in ("idle", "settle"):
+        for kind in ("idle", "settle", "harvest"):
             m = meta(kind, v)
             sh = sheet(kind, m)
-            idx = [0] if kind == "idle" else [(e + 1) * m["frames_per_entry"] - 1 for e in range(len(m["entries"]))]
+            idx = [0] if kind == "idle" else ([m["frames"] - 1] if kind == "harvest" else
+                                              [(e + 1) * m["frames_per_entry"] - 1 for e in range(len(m["entries"]))])
             dx, dy = round(foot[0] - m["foot"][0]), round(foot[1] - m["foot"][1])
             fw, fh = m["frame_size"]
             for i in idx:
                 if not np.array_equal(frame(sh, m, i), st[dy:dy + fh, dx:dx + fw]):
                     bad.append("%s %s f%d" % (kind, v, i))
-    report(not bad, "seams: idle frame 0 and every settle end match the stills" + ("  " + ", ".join(bad) if bad else ""))
+    report(not bad, "seams: idle frame 0, every settle end and the harvest end match the stills" + ("  " + ", ".join(bad) if bad else ""))
 
 
 def check_edges():
     bad = []
-    for kind in ("walk", "run", "idle", "settle"):
+    for kind in ("walk", "run", "idle", "settle", "harvest"):
         for v in VIEWS:
             m = meta(kind, v)
             a = sheet(kind, m)[..., 3]
@@ -164,8 +169,61 @@ def check_blinks():
     report(not bad, "blinks: half + closed eyes for every idle frame in S/SE/E" + ("  " + ", ".join(bad) if bad else ""))
 
 
+def check_harvest():
+    bad = []
+    for v in VIEWS:
+        m = meta("harvest", v)
+        if m["frames"] != 16 or len(m["hand"]) != 16 or len(m["held"]) != 16:
+            bad.append("%s frames" % v)
+            continue
+        if any(abs(c) > 1e-6 for fr in m["boots"] for b in fr for c in b):
+            bad.append("%s boots move" % v)
+        sh = sheet("harvest", m)
+        for i in range(16):
+            a = frame(sh, m, i)[..., 3]
+            x, y = int(round(m["foot"][0] + m["hand"][i][0])), int(round(m["foot"][1] + m["hand"][i][1]))
+            if not (0 <= y < a.shape[0] and 0 <= x < a.shape[1]) or a[max(0, y - 2):y + 3, max(0, x - 2):x + 3].max() < 128:
+                bad.append("%s f%d hand off her" % (v, i))
+        held = [i for i, h in enumerate(m["held"]) if h > 0]
+        if held != list(range(m["pop_frame"], m["drop_frame"])):
+            bad.append("%s held %s" % (v, held))
+    report(not bad, "harvest: 5 views x 16 frames, boots planted, hand on the mitten, cap held pop..drop"
+           + ("  " + ", ".join(bad) if bad else ""))
+
+
+def check_glowcaps():
+    cl = json.load(open(os.path.join(ROOT, "game", "assets", "forest", "clearing_01", "clearing_01.json")))
+    sp = os.path.join(ROOT, "game", "assets", "forest", "clearing_01", "sprites")
+    bad, n = [], 0
+    for s in cl["sprites"]:
+        if "pick" not in s:
+            continue
+        pk = s["pick"]
+        caps, states = pk["caps"], pk["states"]
+        n += 1
+        if len(states) != len(caps) + 1 or abs(sum(c["share"] for c in caps) - 1.0) > 1e-3:
+            bad.append(s["key"] + " states/shares")
+            continue
+        mir = -1 if s["mirror"] else 1
+        for k, st in enumerate(states):
+            a = np.asarray(Image.open(os.path.join(sp, st["key"] + ".png")))[..., 3]
+            def at(w, a=a, st=st):
+                y, x = int(round(st["foot"][1] + w[1] - s["pos"][1])), int(round(st["foot"][0] + (w[0] - s["pos"][0]) * mir))
+                return a[y, x] if 0 <= y < a.shape[0] and 0 <= x < a.shape[1] else 0   # outside the trimmed sprite
+            for j, c in enumerate(caps):
+                cap_a, foot_a = at(c["cap"]), at((c["foot"][0], c["foot"][1] - 2))
+                if foot_a < 128:
+                    bad.append("%s s%d cap%d: no stem/stub at the foot" % (s["key"], k, j))
+                if j < k and c["radius"] > 6 and cap_a > 200 and abs(c["cap"][1] - c["foot"][1]) > 12:
+                    bad.append("%s s%d cap%d: still there" % (s["key"], k, j))
+                if j >= k and cap_a < 128:
+                    bad.append("%s s%d cap%d: missing" % (s["key"], k, j))
+    report(not bad and n == 3, "glowcaps: %d clusters, every pick state removes exactly the picked caps" % n
+           + ("  " + ", ".join(bad[:6]) if bad else ""))
+
+
 if __name__ == "__main__":
-    for fn in (check_sheets, check_seams, check_edges, check_slide, check_blinks):
+    for fn in (check_sheets, check_seams, check_edges, check_slide, check_blinks, check_harvest, check_glowcaps):
         fn()
     print("ALL PASS" if fails == 0 else "%d FAILED" % fails)
     sys.exit(1 if fails else 0)

@@ -1,0 +1,16 @@
+{
+  "avg_gpu_ms": 6.95,
+  "occlusion": true,
+  "route": {
+    "avg_fps": 130.8,
+    "frames": 3919,
+    "one_percent_low_fps": 105.7,
+    "worst_frame_ms": 10.79
+  },
+  "sort_checks": 6979,
+  "sort_errors": 0,
+  "sort_errors_by_prop": {},
+  "stress": true,
+  "tag": "fs5build_stress",
+  "targets": 16
+}

@@ -558,8 +558,49 @@ GILL = ("#f2c49a", "#8a5a6a", "#fff0d0")
 STEM = ("#e6dcc2", "#6a6690", "#fffbea")
 
 
+GLOW_SHROOMS = [(64, 130, 48, 25, -0.2, 0.15), (102, 132, 70, 33, 0.08, -0.12), (132, 130, 38, 20, 0.3, 0.25),
+                (44, 134, 22, 12, -0.35, -0.2), (86, 136, 16, 9, -0.05, 0.3)]
+
+
+def glowcap_caps(variant="B", n=5):
+    """FS-5: per-cap data in canvas units: [(i, x, ground_y, cap_centre_x, cap_centre_y, rx)], and the pick order
+    (front to back: the cap whose foot is lowest on screen first)."""
+    C = variant == "C"
+    out = []
+    for i, (x, gy, hgt, rx, lean, tilt) in enumerate(GLOW_SHROOMS[:n]):
+        if C:
+            hgt, rx = hgt * 0.68, rx * 1.18
+        top = (x + lean * hgt, gy - hgt)
+        out.append((i, x, gy, top[0], top[1] - rx * 0.12, rx))
+    order = [t[0] for t in sorted(out, key=lambda t: (-t[2], t[1]))]
+    return out, order
+
+
+def _glow_stub(c, M, x, gy, rx, seed):
+    """FS-5: what a picked cap leaves: a short cut stem with a pale cut face and torn moss round it."""
+    sh = rx * 0.32
+    stem = M(rough(tube_pts([(x, gy), (x, gy - sh)], [rx * 0.42, rx * 0.36]), 0.3, seed))
+    c.paint2(stem, "flesh", base=STEM[0], shadow=STEM[1], light=STEM[2], thickness=rx * 0.2, flow="angle", flow_angle=90,
+             bounce="#5ff0e0", emit="#05181a", seed=seed, gloss=0.1)
+    cut = M(rough(ellipse_pts(x, gy - sh, rx * 0.36, rx * 0.13, seed=seed), 0.25, seed + 1))
+    c.paint(cut, base="#f4ecd2", shadow="#b8a888", light="#fffbea", thickness=1, ink=0.4, cast=0, accents=0, dabs=0, smear=0,
+            streak=0, rim=False, emit="#0c3436", seed=seed + 2)
+    ring = M(ellipse_pts(x, gy - sh, rx * 0.24, rx * 0.08, seed=seed + 3))
+    c.glaze(ring, "#c8b48a", 0.5, 0.3, mode="mix")
+    rnd = random.Random(seed)
+    for k in range(5):
+        a = math.pi * (0.1 + 0.8 * k / 4) + rnd.random() * 0.3
+        tx, ty = x + math.cos(a) * rx * 0.55, gy + 1 - math.sin(a) * rx * 0.08
+        c.line([(tx, ty), (tx + (rnd.random() - 0.5) * 3, ty - 2 - rnd.random() * 2)], 0.8, color="#2c4a30", alpha=0.8,
+               taper=(1, 0.2))
+
+
 def glowcaps(variant="A", scale=2.0, seed=31, n=5, picked=-1) -> Canvas:
-    B = variant == "B"
+    """picked: an int leaves that cap as a dark hole (the old P3 sheets); a set/list/tuple of cap indices leaves cut
+    stubs (FS-5 pick states).  Variant "C" (FS-5) is the flat-cap form: shorter, wider caps, paler gills."""
+    B = variant in ("B", "C")
+    C = variant == "C"
+    stubs = set(picked) if isinstance(picked, (set, list, tuple, frozenset)) else set()
     c = Canvas(*GLOW_SIZE, scale, seed=seed)
     M = c.mask
     mound = M(rough(ellipse_pts(90, 132, 64, 14, seed=seed), 1.6, seed))
@@ -567,10 +608,18 @@ def glowcaps(variant="A", scale=2.0, seed=31, n=5, picked=-1) -> Canvas:
     for k in range(20):
         x = 32 + k * 5.8
         c.line([(x, 134), (x + 1.5, 125 - (k % 3) * 2.5)], 0.7, color="#9ac46a", alpha=0.6, taper=(1, 0.1))
-    shrooms = [(64, 130, 48, 25, -0.2, 0.15), (102, 132, 70, 33, 0.08, -0.12), (132, 130, 38, 20, 0.3, 0.25),
-               (44, 134, 22, 12, -0.35, -0.2), (86, 136, 16, 9, -0.05, 0.3)][:n]
+    shrooms = GLOW_SHROOMS[:n]
+    if C:
+        shrooms = [(x, gy, hgt * 0.68, rx * 1.18, lean * 0.6, tilt * 0.5) for (x, gy, hgt, rx, lean, tilt) in shrooms]
+    gill = ("#f6dcbc", "#9a7078", "#fff6e2") if C else GILL
     rnd = random.Random(seed)
     for i, (x, gy, hgt, rx, lean, tilt) in sorted(enumerate(shrooms), key=lambda t: t[1][1]):
+        if i in stubs:
+            # use up this cap's random draws so the other caps paint exactly as in the full cluster
+            for _ in range(3 * int(6 + rx * 0.25) + (3 if B else 2) + 4):
+                rnd.random()
+            _glow_stub(c, M, x, gy, rx, seed + 60 + i)
+            continue
         if i == picked:
             hole = M(ellipse_pts(x, gy - 1, rx * 0.3, rx * 0.12, seed=i))
             c.flat(hole, "#1a1010", 0.9)
@@ -587,7 +636,7 @@ def glowcaps(variant="A", scale=2.0, seed=31, n=5, picked=-1) -> Canvas:
         c.paint2(sk, "flesh", base=STEM[0], shadow=STEM[1], light=STEM[2], thickness=2, accents=0, detail=0)
         cx, cy = top[0], top[1] - rx * 0.12
         under = M(rough(ellipse_pts(cx, cy + rx * 0.12, rx * 0.98, rx * 0.36, rot=lean * 0.4 + tilt, seed=i + 20), 0.5, i))
-        c.paint2(under, "flesh", base=GILL[0], shadow=GILL[1], light=GILL[2], thickness=3, flow="radial", seed=seed + 20 + i)
+        c.paint2(under, "flesh", base=gill[0], shadow=gill[1], light=gill[2], thickness=3, flow="radial", seed=seed + 20 + i)
         for k in range(15):
             a = math.pi * (0.08 + 0.84 * k / 14)
             c.line([(cx, cy + rx * 0.05), (cx - math.cos(a) * rx * 0.92, cy + rx * 0.12 + math.sin(a) * rx * 0.3)],
@@ -595,6 +644,8 @@ def glowcaps(variant="A", scale=2.0, seed=31, n=5, picked=-1) -> Canvas:
         # lopsided cap
         cp = [(cx - rx, cy + rx * (0.08 + tilt * 0.4)), (cx - rx * 0.72, cy - rx * (0.5 - tilt * 0.3)), (cx - rx * 0.1, cy - rx * 0.74),
               (cx + rx * 0.7, cy - rx * (0.46 + tilt * 0.3)), (cx + rx, cy + rx * (0.06 - tilt * 0.4)), (cx, cy + rx * 0.2)]
+        if C:   # flat caps: squash the dome toward the gill line
+            cp = [(px, cy + (py - cy) * (0.62 if py < cy else 1.0)) for (px, py) in cp]
         cap = M(rough(catmull(cp, True, 10), rx * 0.04, i + 40, freq=4))
         if i == 1:  # bitten: something took a mouthful
             bite = c.union(M(ellipse_pts(cx + rx * 0.82, cy - rx * 0.32, rx * 0.26, rx * 0.2, seed=1)),
@@ -865,3 +916,29 @@ def berry_bush(scale=1.0, seed=121):
     c.silhouette(1.2)
     c.finish(0.04, 0.05)
     return c, (85, 112)
+
+
+def held_cap(c, x, y, r=9.0, seed=5):
+    """FS-5: a picked glowcap held in a mitten at (x, y) (units, the mitten centre): a short stem going into the mitten
+    and the glowing cap above it.  Paint after the figure with the canvas transforms set to the hand (c.part("bmitt"))."""
+    M = c.mask
+    stem = M(rough(tube_pts([(x, y + r * 0.2), (x + r * 0.1, y - r * 0.75)], [r * 0.32, r * 0.26]), 0.25, seed))
+    c.paint2(stem, "flesh", base=STEM[0], shadow=STEM[1], light=STEM[2], thickness=r * 0.2, bounce="#5ff0e0",
+             emit="#0e3a40", seed=seed)
+    cx, cy = x + r * 0.15, y - r * 0.95
+    under = M(ellipse_pts(cx, cy + r * 0.14, r * 0.95, r * 0.32, seed=seed + 1))
+    c.paint2(under, "flesh", base=GILL[0], shadow=GILL[1], light=GILL[2], thickness=2, seed=seed + 2)
+    cp = [(cx - r, cy + r * 0.1), (cx - r * 0.7, cy - r * 0.5), (cx, cy - r * 0.72), (cx + r * 0.72, cy - r * 0.46),
+          (cx + r, cy + r * 0.08), (cx, cy + r * 0.2)]
+    cap = M(rough(catmull(cp, True, 8), r * 0.05, seed + 3, freq=4))
+    c.paint2(cap, "flesh", base=CAP[0], shadow=CAP[1], light=CAP[2], thickness=r * 0.5, bounce="#5ff0e0", rim="#9ff4ff",
+             emit="#0a2a5a", seed=seed + 4, gloss=0.75)
+    rnd = random.Random(seed)
+    spots = np.zeros_like(cap)
+    for k in range(5):
+        sx, sy = cx + (rnd.random() - 0.5) * r * 1.3, cy - r * 0.15 + (rnd.random() - 0.6) * r * 0.5
+        sr = r * (0.07 + rnd.random() * 0.07)
+        spots = np.maximum(spots, M(ellipse_pts(sx, sy, sr, sr * 0.75, seed=k)))
+    c.paint(spots * cap, base="#bffcf0", shadow="#5ad6d0", light="#ffffff", thickness=1.5, ink=0, cast=0, accents=0,
+            dabs=0, smear=0, streak=0, rim=False, emit="#4fe8d8", seed=seed + 5)
+    c.ink_edge(np.clip(cap + under + stem, 0, 1), 1.0, seed=seed + 6, breaks=0.3)

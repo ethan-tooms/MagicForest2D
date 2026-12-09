@@ -226,6 +226,9 @@ Eyes are warm brown `#6a3e22` with an amber glaze.
 ## 10. Food & ingredient rules
 
 - Ingredients have a distinct silhouette over colour; they show the reserved "interactive" rim in range, and a picked state (for example a cut stub).
+- **The interactive signal (FS-5, D-039):** a lantern-amber (`#ffb066`) ring 2 texels wide with a soft 5-texel halo round the harvestable's silhouette, a very slight warm lift, a few warm motes, and a key prompt after 0.3 s. It fades in over 0.15 s. Only the one target in range gets it; empty or used-up harvestables never do.
+- **Picking a cap** leaves a cut stub: a short pale stem, a cream cut face, torn moss. The cluster's glow dims with each cap and goes out when it's empty.
+- **Glowcap variants:** B (domed, the VF-B design) and C (flat caps: shorter, wider, paler gills).
 - Food uses the warmest, most saturated colours in the game.
 
 ## 11. Animation standards
@@ -239,7 +242,7 @@ Eyes are warm brown `#6a3e22` with an amber glaze.
   - Each non-front view has its own posable painter (`forager_views.py`) whose rest pose is the accepted still, pixel for pixel. Legs and boots are painted far-to-near by ground depth in each frame.
 - **Playback:** 12–24 fps, with holds on key poses. Principles: anticipation, follow-through, cartoon-strength squash and stretch, and secondary motion on the hood tip, bell, basket and lantern.
 - **First set (forest slice):**
-  - Player: idle, walk, run, harvest, startled, blink.
+  - Player: idle, walk, run, harvest (FS-5: 16 frames at 18 fps; crouch, tug, pop, drop over the shoulder into the basket; face A determined → pleased; the picked cap painted in her mitten), startled, blink.
   - Snoutroot: idle sniff, walk, alert, flee, burrow.
   - Glowcap: pulse, picked.
 - **Pivot:** the foot point for every frame; identical frame size per sheet.

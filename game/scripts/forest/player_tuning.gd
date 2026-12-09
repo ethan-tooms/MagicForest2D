@@ -22,3 +22,7 @@ extends Resource
 @export_range(0.0, 200.0) var look_ahead_x := 70.0
 @export_range(0.0, 120.0) var look_ahead_y := 35.0
 @export_range(0.05, 2.0) var look_ahead_time := 0.45      # how gently the look-ahead eases in and out
+
+@export var show_prompt := true                           # FS-5: the key glyph over a harvestable in range (placeholder UI)
+@export_range(30.0, 140.0) var interact_range_x := 70.0   # FS-5: harvest range round the next cap's foot (ground ellipse)
+@export_range(15.0, 80.0) var interact_range_y := 40.0

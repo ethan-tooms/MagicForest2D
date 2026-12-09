@@ -1,6 +1,6 @@
 """Cut a route movie (Godot --write-movie MJPEG AVI) into review GIFs, cropped around the forager (checkpoint only).
 usage: python tools/cut_route_gifs.py movie.avi route_log.json outdir                 FS-3b-3 route (named legs)
-       python tools/cut_route_gifs.py movie.avi route_log.json outdir --prefix=fs4 [--fps=30] [--gif_fps=15] [--legs=a,b]
+       python tools/cut_route_gifs.py movie.avi route_log.json outdir --prefix=fs4 [--fps=30] [--gif_fps=15] [--zoom=2] [--legs=a,b]
            one GIF per leg in the log (or the listed legs), whole leg"""
 import io
 import json
@@ -61,6 +61,12 @@ if "prefix" in opt:
         W, H = ims[0].size
         cx, cy = W // 2, int(H * 0.56)
         box = (cx - 200, cy - 260, cx + 200, cy + 80)
+        if "zoom" in opt:          # FS-5: a tight crop round her, scaled up (nearest) so a pick reads
+            z = float(opt["zoom"])
+            hw, hh = int(200 / z), int(170 / z)
+            box = (cx - hw, cy - 60 - hh, cx + hw, cy - 60 + hh)
+            ims = [im.crop(box).resize((400, 340), Image.NEAREST) for im in ims]
+            box = (0, 0, 400, 340)
         ims = [im.crop(box).quantize(colors=200, method=Image.Quantize.MEDIANCUT) for im in ims]
         ims[0].save(os.path.join(out, "%s_%s.gif" % (opt["prefix"], name)), save_all=True, append_images=ims[1:],
                     duration=int(1000 * step / movie_fps), loop=0)

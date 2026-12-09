@@ -7,6 +7,7 @@ extends Node2D
 ##     walk    walk sheet, phase driven by ground distance (one cycle = 60 ground px)
 ##     run     run sheet, the same phase, one cycle = 90 ground px
 ##     settle  6-frame settle when she stops, from the walk phase nearest the stop, ending on the still -> idle
+##     harvest (FS-5) 16 frames at 18 fps, played once by play_harvest(); "pop" / "drop" / "done" events (harvest_event)
 ##   Walk <-> run follows ground speed with hysteresis (run_on_speed / run_off_speed) and switches only at a heel strike
 ##   (phase 0 or 0.5 in both cycles), so the feet don't pop.  Frames per cycle keep a frame hold under 2 px of foot slide.
 ## Facing comes from the ground velocity in 45-degree sectors, with hysteresis so she doesn't flicker on a diagonal.
@@ -15,14 +16,16 @@ extends Node2D
 
 # sector order, counter-clockwise from east in ground space (+y = toward the camera)
 const DIRS := ["e", "se", "s", "sw", "w", "nw", "n", "ne"]
-const KINDS := ["walk", "run", "idle", "settle"]
+const KINDS := ["walk", "run", "idle", "settle", "harvest"]
+
+signal harvest_event(name: String)    # FS-5: "pop" (the cap comes free), "drop" (into the basket), "done"
 const WALK_SPEED_MIN := 8.0          # ground px/s: below this she is standing
 const LANTERN_TAU := 0.035           # s: lantern light easing (≈ 0.1 s to settle)
 const BLINK_FRAME_S := 0.06          # s per blink frame (half, closed, half)
 
 var player: ForestPlayer
 var direction := "s"
-var state := "idle"                  # idle / walk / run / settle
+var state := "idle"                  # idle / walk / run / settle / harvest
 var phase := 0.0                     # gait phase, shared by walk and run (0 = her right heel strike)
 var walking := false                 # walk or run on screen (FS-3b-2 captures read this)
 var turns := 0                       # direction changes since start (captures count flicker)
@@ -44,6 +47,8 @@ var _settle_entry := 0
 var _blink_at := 0.0
 var _blink_t := -1.0                 # >= 0 while a blink plays
 var _frame := 0
+var _harvest_t := -1.0               # >= 0 while a harvest plays
+var harvest_frames_shown: Array[int] = []   # FS-5 probe: every frame index shown during the last harvest
 
 
 func setup(p: ForestPlayer, forager_sprite: Sprite2D, anim_dir: String, world_mat: ShaderMaterial,
@@ -64,7 +69,7 @@ func setup(p: ForestPlayer, forager_sprite: Sprite2D, anim_dir: String, world_ma
 		wm["glow_pad"] = walk_meta["glow_pad"]
 		wm["glow_scale"] = walk_meta["glow_scale"]
 		_meta["walk"][v] = wm
-		for kind: String in ["run", "idle", "settle"]:
+		for kind: String in ["run", "idle", "settle", "harvest"]:
 			var m := _json(anim_dir.path_join(kind).path_join(v + ".json"))
 			if kind == "run":
 				m["contact"] = m["contacts"]
@@ -128,7 +133,10 @@ func _process(delta: float) -> void:
 	var dist := Vector2(d.x, d.y / t.vertical_factor).length()
 	var speed := player.ground_speed()
 	var moving := speed > WALK_SPEED_MIN
-	if moving:
+	if state == "harvest":
+		_tick_harvest(delta)
+		moving = false
+	elif moving:
 		var vg := Vector2(player.velocity.x, player.velocity.y / t.vertical_factor)
 		_update_direction(vg)
 		if speed > t.run_on_speed:
@@ -150,7 +158,9 @@ func _process(delta: float) -> void:
 		state = "settle"
 		_settle_t = 0.0
 		_settle_entry = _nearest_entry(phase)
-	if state == "settle":
+	if state == "harvest":
+		pass
+	elif state == "settle":
 		_settle_t += delta
 		if _settle_t >= float(_m()["seconds"]):
 			state = "idle"
@@ -162,6 +172,8 @@ func _process(delta: float) -> void:
 		_tick_idle(delta)
 	walking = state == "walk" or state == "run"
 	_frame = _compute_frame()
+	if state == "harvest" and (harvest_frames_shown.is_empty() or harvest_frames_shown[-1] != _frame):
+		harvest_frames_shown.append(_frame)
 	var target := _lantern_target()
 	_lantern = target + (_lantern - target) * exp(-delta / LANTERN_TAU)
 	_apply()
@@ -203,9 +215,31 @@ func _tick_idle(delta: float) -> void:
 			blink_times.append(_clock)
 
 
+func _tick_harvest(delta: float) -> void:
+	var m := _m()
+	var fps := float(m["fps"])
+	var before := int(_harvest_t * fps)
+	_harvest_t += delta
+	var now := int(_harvest_t * fps)
+	for f in range(before + 1, now + 1):
+		if f == int(m["pop_frame"]):
+			harvest_event.emit("pop")
+		elif f == int(m["drop_frame"]):
+			harvest_event.emit("drop")
+	if now >= int(m["frames"]):
+		state = "idle"
+		_harvest_t = -1.0
+		_idle_t = 0.0
+		phase = 0.0
+		_blink_at = maxf(_blink_at, _clock + randf_range(0.6, 1.8))
+		harvest_event.emit("done")
+
+
 func _compute_frame() -> int:
 	var m := _m()
 	match state:
+		"harvest":
+			return mini(int(_harvest_t * float(m["fps"])), int(m["frames"]) - 1)
 		"walk", "run":
 			return int(phase * int(m["frames"])) % int(m["frames"])
 		"settle":
@@ -269,6 +303,60 @@ func _apply() -> void:
 
 
 # ------------------------------------------------------------------------------------------- API (captures, stats)
+func face_toward(dir_name: String) -> void:
+	"""FS-5: turn to one of the 8 directions at once (the gathering step-in decides it)."""
+	if dir_name != direction:
+		direction = dir_name
+		turns += 1
+	_apply()
+
+
+func play_harvest() -> void:
+	state = "harvest"
+	_harvest_t = 0.0
+	_blink_t = -1.0
+	harvest_frames_shown.clear()
+	_frame = 0
+	_apply()
+
+
+func cancel_harvest() -> bool:
+	"""Only during the wind-up (before the commit frame). Returns whether it was cancelled."""
+	if state != "harvest" or _frame >= int(_m()["commit_frame"]):
+		return false
+	state = "idle"
+	_harvest_t = -1.0
+	_idle_t = 0.0
+	_apply()
+	return true
+
+
+func harvest_hand(view: String, frame: int) -> Vector2:
+	"""The free mitten's offset from the foot (1x px, unmirrored) in a harvest frame."""
+	var h: Array = _meta["harvest"][view]["hand"][frame]
+	return Vector2(h[0], h[1])
+
+
+func hand_world() -> Vector2:
+	"""The free mitten in world px for the frame on screen (harvest only; the foot otherwise)."""
+	if state != "harvest":
+		return global_position
+	var h := harvest_hand(view_name(), _frame)
+	return global_position + Vector2(h.x * scale.x, h.y)
+
+
+func cap_held() -> bool:
+	return state == "harvest" and float(_meta["harvest"][view_name()]["held"][_frame]) > 0.0
+
+
+func harvest_meta(view: String) -> Dictionary:
+	return _meta["harvest"][view]
+
+
+func direction_info(dir_name: String) -> Dictionary:
+	return _views_meta["directions"][dir_name]
+
+
 func current_sprite() -> Sprite2D:
 	"""The sheet sprite on screen (FS-4 silhouette)."""
 	return _sheets[state][view_name()] as Sprite2D

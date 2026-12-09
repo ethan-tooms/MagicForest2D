@@ -102,6 +102,59 @@ def vfb_rng_after_ground():
 
 
 # --------------------------------------------------------------------------- placements
+GLOW_K = 0.55 * 2                       # glowcap painter scale (units -> 2x px); 1x px = units * GLOW_K / 2
+
+
+def glow_variant(i):
+    return "C" if i == 2 else "B"      # FS-5: glowcap_33 is the flat-cap variant
+
+
+def glowcap_specs(picked=None):
+    """The clearing's glowcap clusters (FS-1 placements; FS-5 variant).  picked: {index: set of picked caps} for states."""
+    out = []
+    for i, g in enumerate(F.LAYOUT["glowcaps"]):
+        pk = (picked or {}).get(i)
+        f = (lambda i=i, pk=pk: (D.glowcaps(glow_variant(i), GLOW_K, seed=31 + i, n=5 - i,
+                                            picked=pk if pk is not None else -1), D.GLOW_FOOT))
+        out.append(Spec(f"glowcap_{31 + i}", f, S(*g["pos"]), shadow=45, cat="ingredient"))
+    return out
+
+
+def export_glow_states(data):
+    """FS-5: every pick state of every glowcap cluster (sprites glowcap_<n>_p<k>.png, k caps picked) and a "pick" block
+    on each cluster in the clearing data: pick order, per-cap world positions and light shares, the state sprites."""
+    sprites = {s["key"]: s for s in data["sprites"]}
+    for i, spec in enumerate(glowcap_specs()):
+        sd = sprites[spec.key]
+        n = 5 - i
+        caps, order = D.glowcap_caps(glow_variant(i), n)
+        mirror = -1.0 if sd["mirror"] else 1.0
+        tot = sum(c[5] ** 2 for c in caps)
+        states = []
+        for k in range(n + 1):
+            st = Spec(spec.key if k == 0 else f"{spec.key}_p{k}",
+                      glowcap_specs({i: set(order[:k])})[i].factory, spec.pos, cat="ingredient")
+            meta = export_sprite(st)
+            states.append({"key": st.key, **{kk: v for kk, v in meta.items() if kk != "key"}})
+        fx, fy = D.GLOW_FOOT
+        u = GLOW_K / 2
+        cap_d = {c[0]: c for c in caps}
+        sd["pick"] = {
+            "_doc": "FS-5: caps are picked in 'order' (front to back); state k = the first k caps picked",
+            "ingredient": "glowcap",
+            "light": f"glowcap_{i}",
+            "order": order,
+            "caps": [{"index": c[0],
+                      "foot": [round(sd["pos"][0] + (c[1] - fx) * u * mirror, 2), round(sd["pos"][1] + (c[2] - fy) * u, 2)],
+                      "cap": [round(sd["pos"][0] + (c[3] - fx) * u * mirror, 2), round(sd["pos"][1] + (c[4] - fy) * u, 2)],
+                      "radius": round(c[5] * u, 2),
+                      "share": round(c[5] ** 2 / tot, 4)} for c in (cap_d[j] for j in order)],
+            "states": states,
+        }
+        sd.update({kk: v for kk, v in states[0].items() if kk != "key"})
+    return data
+
+
 class Spec:
     def __init__(self, key, factory, pos, mirror=False, shadow=0.0, cat="plant", name=""):
         self.key, self.factory, self.pos, self.mirror, self.shadow, self.cat, self.name = key, factory, pos, mirror, shadow, cat, name
@@ -126,11 +179,9 @@ def placements(rnd):
         add(f"rock_strata_{771 + i}", (lambda i=i, w_=w_, h_=h_: D3.strata_rock(1.0 * 2, seed=771 + i, w=w_, h=h_)), S(x, z),
             shadow=34, cat="rock")
     glows = []
-    for i, g in enumerate(F.LAYOUT["glowcaps"]):
-        pos = S(*g["pos"])
-        add(f"glowcap_{31 + i}", (lambda i=i: (D.glowcaps("B", 0.55 * 2, seed=31 + i, n=5 - i), D.GLOW_FOOT)), pos, shadow=45,
-            cat="ingredient")
-        glows.append(pos)
+    for g in glowcap_specs():
+        sp.append(g)
+        glows.append(g.pos)
     add("creature_snoutroot_idle", lambda: (D.snoutroot("B", 0.5 * 2, "idle"), D.SNOUT_FOOT), S(*F.LAYOUT["snoutroot"]["pos"]),
         shadow=75, cat="creature", name="snoutroot")
     add("char_forager_neutral_s", lambda: (face.forager("A", "neutral", F.CHAR_SCALE * 2), D.FORAGER_FOOT), S(0, 0), shadow=36,
@@ -275,7 +326,8 @@ def export_sprite(spec):
     n = n / np.maximum(ln, 1e-4)
     # trim empty borders (less overdraw), keep the foot point
     ys, xs = np.nonzero(a > 1 / 255)
-    y0, y1, x0, x1 = max(0, ys.min() - 2), min(hh, ys.max() + 3), max(0, xs.min() - 2), min(ww, xs.max() + 3)
+    m = 8 if spec.cat == "ingredient" else 2      # FS-5: harvestables keep room for the in-range rim (drawn in the quad)
+    y0, y1, x0, x1 = max(0, ys.min() - m), min(hh, ys.max() + 1 + m), max(0, xs.min() - m), min(ww, xs.max() + 1 + m)
     rgb, a, e, n = rgb[y0:y1, x0:x1], a[y0:y1, x0:x1], e[y0:y1, x0:x1], n[y0:y1, x0:x1]
     fx, fy = foot[0] * canvas.s / k - x0, foot[1] * canvas.s / k - y0
     save(Image.fromarray(np.dstack([u8(rgb), u8(a)]), "RGBA"), "sprites", spec.key + ".png")
@@ -621,12 +673,17 @@ def main():
                "shadows": {"player": "fx/shadow_forager.png", "creature": "fx/shadow_snoutroot.png"}},
     }
     annotate(data)
+    export_glow_states(data)
     json.dump(data, open(os.path.join(OUT, "clearing_01.json"), "w", encoding="utf-8"), indent=1,
               default=lambda o: o.item() if hasattr(o, "item") else str(o))
     print("done", round(time.time() - t0, 1))
 
 
 if __name__ == "__main__":
+    if "--glowcaps" in sys.argv:          # FS-5: (re)export the glowcap clusters and their pick states into the existing JSON
+        path = os.path.join(OUT, "clearing_01.json")
+        json.dump(export_glow_states(json.load(open(path, encoding="utf-8"))), open(path, "w", encoding="utf-8"), indent=1)
+        sys.exit(0)
     if "--annotate" in sys.argv:          # FS-4: add sorting metadata to the existing clearing JSON, no repaint
         path = os.path.join(OUT, "clearing_01.json")
         json.dump(annotate(json.load(open(path, encoding="utf-8"))), open(path, "w", encoding="utf-8"), indent=1)

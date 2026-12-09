@@ -294,3 +294,80 @@ def settle_pose(k, entry, view):
 def settle_frames(view):
     """All settle frames: SETTLE_ENTRIES x SETTLE_FRAMES, entry-major."""
     return [settle_pose(k, e, view) for e in SETTLE_ENTRIES for k in range(SETTLE_FRAMES)]
+
+
+# ---------------------------------------------------------------------------------------------- harvest (FS-5)
+HARVEST_FRAMES = 16
+HARVEST_FPS = 18
+HARVEST_POP = 9                      # frame the cap comes free (the cluster swaps state, spores puff)
+HARVEST_DROP = 12                    # frame the cap goes into the basket (the count goes up)
+HARVEST_COMMIT = 4                   # from this frame on the pick can't be cancelled (the tug is coming)
+# per view: where the free mitten reaches at full crouch (units, added to its rest position; the body's bob is added by
+# the rig), the knee bend (leg0, leg1) and the hand's lift-to-basket target (also relative to rest)
+REACH = {
+    "s":  dict(reach=(-20.0, 40.0), knee=(-8.0, 8.0), basket=(-22.0, -42.0)),
+    "se": dict(reach=(-8.0, 42.0), knee=(-7.0, 8.0), basket=(-18.0, -42.0)),
+    "e":  dict(reach=(30.0, 38.0), knee=(9.0, 7.0), basket=(-34.0, -36.0)),
+    "ne": dict(reach=(24.0, 32.0), knee=(8.0, 9.0), basket=(-30.0, -38.0)),
+    "n":  dict(reach=(20.0, 38.0), knee=(-8.0, 8.0), basket=(-26.0, -42.0)),
+}
+CROUCH = 20.0                        # units the body lowers at full crouch
+BOW = 10.0                           # upper-body lean at full crouch (units at the hood top)
+STAFF_HOLD = 0.85                    # the staff hand slides up the staff as she crouches (the staff stays planted)
+
+
+def _lerp2(a, b, t):
+    return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+
+
+def harvest_pose(k, view):
+    """Harvest frame k (0..15): anticipation (0-1), crouch and reach (2-5), tug (6-8), pop (9), lift and drop into the
+    basket (10-13), recover (14-15; 15 is REST).  Boots stay planted.  Expression: neutral -> determined (tug) -> pleased
+    (from the pop).  "held" = the picked cap painted in the free mitten (1 = shown)."""
+    if k >= HARVEST_FRAMES - 1:
+        return R.pose(expr="neutral")             # REST (expr marks it as a harvest frame: the hand gets recorded)
+    g = REACH[view]
+    fx, fy = _fwd(view)
+    lean_dir = (fx, abs(fy) * 0.5 + 0.35)          # the head always dips down (toward the ground) as she bows
+    reach, knee, bask = g["reach"], g["knee"], g["basket"]
+    P = dict(expr="neutral")
+    if k <= 1:                                     # anticipation: a small rise, a look at the cap
+        u = (k + 1) / 2.0
+        P.update(bob=-1.2 * u, tip=-0.05 * u, head_dy=-0.4 * u, bhand=(reach[0] * 0.1 * u, -2.0 * u),
+                 lean=(-lean_dir[0] * 1.0 * u, -0.6 * u), lantern_rot=-0.04 * u)
+    elif k <= 5:                                   # crouch and reach
+        u = _ease((k - 1) / 4.0)
+        P.update(bob=CROUCH * u, knee=(knee[0] * u, knee[1] * u), bhand=_lerp2((0.0, -2.0), reach, u),
+                 lean=(BOW * lean_dir[0] * u, BOW * lean_dir[1] * u), tip=0.16 * u, sway=0.3 * u,
+                 basket_dy=1.0 * u, lantern_rot=0.08 * math.sin(math.pi * u), hem_dx=1.0 * fx * u,
+                 expr="determined" if k >= 4 else "neutral")
+    elif k <= 8:                                   # tug: hold, strain back, the hood tip quivers
+        j = k - 6
+        pull = (0.0, -1.5), (0.5, -3.0), (0.0, -4.0)
+        P.update(bob=CROUCH - 0.6 * j, knee=knee, bhand=(reach[0] + pull[j][0], reach[1] + pull[j][1]),
+                 lean=(BOW * lean_dir[0] * (1 - 0.12 * j), BOW * lean_dir[1] * (1 - 0.12 * j)),
+                 tip=0.16 + (0.06, -0.05, 0.05)[j], sway=0.3 + (0.15, -0.15, 0.1)[j], basket_dy=1.0, expr="determined",
+                 head_dy=0.3 * j)
+    elif k == HARVEST_POP:                         # pop: the cap comes free, she springs up a little (stretch)
+        P.update(bob=CROUCH * 0.55, knee=(knee[0] * 0.5, knee[1] * 0.5), bhand=(reach[0] * 0.8, reach[1] * 0.45),
+                 lean=(BOW * lean_dir[0] * 0.4, BOW * lean_dir[1] * 0.2 - 1.0), tip=-0.12, sway=-0.4, head_dy=-1.5,
+                 basket_dy=-1.0, held=1.0, expr="pleased", lantern_rot=-0.06)
+    elif k <= HARVEST_DROP + 1:                    # lift over the shoulder and drop into the basket
+        u = _ease((k - HARVEST_POP) / 4.0)
+        start = (reach[0] * 0.8, reach[1] * 0.45)
+        P.update(bob=CROUCH * 0.55 * (1 - u) - 0.8 * math.sin(math.pi * u), knee=(knee[0] * 0.5 * (1 - u), knee[1] * 0.5 * (1 - u)),
+                 bhand=_lerp2(start, bask, min(1.0, u * 1.15)),
+                 lean=(BOW * lean_dir[0] * 0.4 * (1 - u), (BOW * lean_dir[1] * 0.2 - 1.0) * (1 - u)),
+                 tip=-0.12 + 0.2 * u, sway=-0.4 + 0.6 * u, head_dy=-1.5 * (1 - u),
+                 basket_dy=(2.5 if k == HARVEST_DROP + 1 else (1.2 if k == HARVEST_DROP else 0.0)),
+                 held=1.0 if k < HARVEST_DROP else 0.0, expr="pleased", lantern_rot=0.05 * math.sin(math.pi * u))
+    else:                                          # recover: the hand comes back down, a small settle
+        u = (k - HARVEST_DROP - 1) / 2.0
+        P.update(bob=0.6 * math.sin(math.pi * u), bhand=_lerp2(bask, (0.0, 0.0), 0.7 + 0.3 * u), basket_dy=1.2 * (1 - u),
+                 tip=0.08 * (1 - u), sway=0.2 * (1 - u), expr="pleased")
+    P["fhand"] = (0.0, -STAFF_HOLD * max(0.0, P.get("bob", 0.0)))
+    return R.pose(**P)
+
+
+def harvest_frames(view):
+    return [harvest_pose(k, view) for k in range(HARVEST_FRAMES)]

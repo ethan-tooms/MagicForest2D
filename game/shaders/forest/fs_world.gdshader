@@ -30,6 +30,9 @@ global uniform vec4 fs_sil_xf;       // her origin x, y, mirror (+-1), enabled (
 global uniform vec4 fs_sil_frame;    // her foot inside the frame (px), frame w, h (px)
 global uniform vec4 fs_sil_fill;
 global uniform vec4 fs_sil_rim;
+global uniform vec4 fs_hl;           // FS-5 harvestable in range: its sort point x, y, strength (0 = none)
+global uniform vec4 fs_hl_col;       // the reserved interactive colour (warm amber)
+global uniform vec4 fs_hl_style;     // x: rim alpha, y: warm lift, z: ring width, w: halo width (texels)
 
 varying vec2 v_world;
 varying vec2 v_sort;
@@ -90,6 +93,23 @@ void fragment() {
 				a = max(a, alb.a * edge);
 			}
 		}
+	}
+	if (fs_hl.z > 0.0 && distance(v_sort, fs_hl.xy) < 0.5) {
+		// warm rim just outside the alpha edge + a slight warm lift: the reserved interactive signal (Art Bible §5)
+		// a crisp ring (fs_hl_style.z texels) and a soft halo (w texels, 40%)
+		float m = 0.0;
+		float m2 = 0.0;
+		for (int i = 0; i < 12; i++) {
+			float ang = float(i) * 0.5235988;
+			vec2 d = vec2(cos(ang), sin(ang)) * TEXTURE_PIXEL_SIZE;
+			m = max(m, texture(TEXTURE, UV + d * fs_hl_style.z).a);
+			m2 = max(m2, texture(TEXTURE, UV + d * fs_hl_style.w).a);
+		}
+		float edge = clamp(max(m, m2 * 0.4) - alb.a, 0.0, 1.0) * fs_hl_style.x * fs_hl.z;
+		col += fs_hl_col.rgb * fs_hl_style.y * fs_hl.z;
+		float oa = a + edge * (1.0 - a);
+		col = (col * a + fs_hl_col.rgb * edge * (1.0 - a)) / max(oa, 1e-4);
+		a = oa;
 	}
 	COLOR = vec4(col, a);
 }

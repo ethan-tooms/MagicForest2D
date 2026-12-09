@@ -692,7 +692,7 @@ No new tools.
 - benchmarks
 - the recording
 
-## FS-5 — Ingredient interaction & gathering (PROPOSED 2026-12-08, awaiting approval)
+## FS-5 — Ingredient interaction & gathering (APPROVED 2026-12-08; built, checkpoint `FS5_CHECKPOINT.md`, awaiting review)
 
 **Objective:** The glowcaps read clearly as something she can pick (and the decorative cyan glow doesn't), and picking one feels good: she steps in, crouches, tugs, the cap pops free, it goes in the basket and the count ticks up.
 

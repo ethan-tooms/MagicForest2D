@@ -118,3 +118,15 @@ fs_sil_rim={
 "type": "vec4",
 "value": Vector4(0.62, 0.7, 0.95, 1)
 }
+fs_hl={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+fs_hl_col={
+"type": "vec4",
+"value": Vector4(1, 0.69, 0.4, 1)
+}
+fs_hl_style={
+"type": "vec4",
+"value": Vector4(1, 0.05, 2, 5)
+}

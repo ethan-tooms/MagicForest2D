@@ -108,10 +108,11 @@ class PosedCanvas(Canvas):
         elif name in ("leg0", "leg1"):
             fx, fy = P["foot0"] if name == "leg0" else P["foot1"]
             top, low = hem - 4, 228.0
+            kx = (P.get("knee") or (0.0, 0.0))[0 if name == "leg0" else 1]   # FS-5: knee bend (units, sideways)
 
             def xf(p):
                 w = _clamp01((p[1] - top) / (low - top))
-                return (p[0] + w * fx, p[1] + (1 - w) * bob + w * fy)
+                return (p[0] + w * fx + kx * 4.0 * w * (1.0 - w), p[1] + (1 - w) * bob + w * fy)
             self.xf = xf
         elif name in ("boot0", "boot1"):
             fx, fy = P["foot0"] if name == "boot0" else P["foot1"]
@@ -273,7 +274,8 @@ def anim_pad(size):
 
 def forager_posed(P, scale, expression="neutral", seed=11, blink=0.0, only=None, size=D2.FORAGER_SIZE):
     """The approved forager (face A, neutral) in pose P.  Hood tip/curl come from the pose on top of the expression."""
-    ex = expression
+    ex = P.get("expr", expression)        # FS-5: a pose may carry its expression (harvest: determined -> pleased)
+    expression = ex
     if P["tip"] or P["sway"]:
         e = dict(face.EX[expression])
         e["tip"] = e.get("tip", 0.0) + P["tip"]

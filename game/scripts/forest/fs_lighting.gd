@@ -43,8 +43,27 @@ func add_light(d: Dictionary, attach_node: Node2D = null) -> void:
 	_dirty = true
 
 
+func find(light_name: String) -> Dictionary:
+	for l in lights:
+		if l["name"] == light_name:
+			return l
+	return {}
+
+
+func set_power(light_name: String, power: float) -> void:
+	## FS-5: a glowcap cluster's light dims as its caps are picked
+	var l := find(light_name)
+	if not l.is_empty():
+		l["power"] = power
+		_dirty = true
+
+
 func light_count() -> int:
-	return mini(lights.size(), MAX_LIGHTS)
+	var n := 0
+	for l in lights:
+		if float(l["power"]) > 0.0:
+			n += 1
+	return mini(n, MAX_LIGHTS)
 
 
 func _process(_delta: float) -> void:
@@ -57,9 +76,15 @@ func _process(_delta: float) -> void:
 
 
 func _upload() -> void:
-	var n := light_count()
-	for i in n:
-		var l: Dictionary = lights[i]
+	## lights at power 0 (FS-5: an empty glowcap cluster, the held-cap light when nothing is held) are left out
+	var n := 0
+	for l: Dictionary in lights:
+		if n >= MAX_LIGHTS:
+			break
+		if float(l["power"]) <= 0.0:
+			continue
+		var i := n
+		n += 1
 		var off := Vector2.ZERO
 		var flip := Vector2.ONE
 		var lo = null

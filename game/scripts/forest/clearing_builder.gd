@@ -10,7 +10,7 @@ extends Node2D
 ##
 ## Keys: WASD/arrows/left stick move · Shift/B/RT run · F3 stats · F4 compare with VF-B (stand at the start)
 ##       F6 tuning panel · F7 colliders · F8 free camera · F9 sort points & occlusion (arrows pan) · Home snap camera · F10 VX-1 archive · Esc quit
-## Command line:  godot --path game -- --fs1-capture | --fs2-capture | --fs2-route | --fs3b-views | --fs3b-walk | --fs3b-route | --fs3b3 | --fs3b3-route | --fs4 | --fs4-shots | --fs4-route  [--stress] [--bench-seconds=60] [--tag=name]
+## Command line:  godot --path game -- --fs1-capture | --fs2-capture | --fs2-route | --fs3b-views | --fs3b-walk | --fs3b-route | --fs3b3 | --fs3b3-route | --fs4 | --fs4-shots | --fs4-route | --fs5 | --fs5-shots | --fs5-route  [--stress] [--bench-seconds=60] [--tag=name]
 
 @export_file("*.json") var clearing_json := "res://assets/forest/clearing_01/clearing_01.json"
 @export var reference_image := "res://assets/forest/clearing_01/debug/vfb_reference.png"
@@ -32,6 +32,9 @@ var stress := false
 var _world_mat: ShaderMaterial
 var _occ_mat: ShaderMaterial         # FS-4: same shader, occluder = true (props >= OCCLUDER_MIN_H tall)
 var occlusion: FsOcclusion
+var basket: ForestBasket                 # FS-5
+var gathering: FsGathering
+var hud: FsHud
 var creature: Sprite2D               # the snoutroot (FS-4 window actor; FS-7 makes it move)
 var sort_strips: Array = []          # FS-4: [Sprite2D strip, parent key] for sliced long props (debug view)
 const OCCLUDER_MIN_H := 150.0        # px: props this tall turn see-through in front of an actor
@@ -75,6 +78,7 @@ func _ready() -> void:
 	_build_player()
 	_build_collision()
 	_build_lights()
+	_build_gathering()
 	_build_atmosphere()
 	_build_screen_layers()
 	_build_camera()
@@ -92,6 +96,11 @@ func _ready() -> void:
 		cap4.name = "FS4Capture"
 		cap4.clearing = self
 		add_child(cap4)
+	elif "--fs5" in OS.get_cmdline_user_args() or "--fs5-shots" in OS.get_cmdline_user_args() or "--fs5-route" in OS.get_cmdline_user_args():
+		var cap5 := preload("res://scripts/forest/fs5_capture.gd").new()
+		cap5.name = "FS5Capture"
+		cap5.clearing = self
+		add_child(cap5)
 	elif "--fs3b3" in OS.get_cmdline_user_args() or "--fs3b3-route" in OS.get_cmdline_user_args():
 		var cap3b3 := preload("res://scripts/forest/fs3b3_capture.gd").new()
 		cap3b3.name = "FS3b3Capture"
@@ -314,6 +323,24 @@ func _build_player() -> void:
 		occlusion.name = "Occlusion"
 		add_child(occlusion)
 		occlusion.setup(player, anim, creature)
+
+
+
+func _build_gathering() -> void:
+	## FS-5: glowcap picking, basket and HUD (after the lights: clusters dim their own light)
+	if anim == null or not FileAccess.file_exists(base_dir.path_join("anim/harvest/s.json")):
+		return
+	basket = ForestBasket.new()
+	basket.name = "Basket"
+	add_child(basket)
+	gathering = FsGathering.new()
+	gathering.name = "Gathering"
+	add_child(gathering)
+	gathering.setup(self, basket)
+	hud = FsHud.new()
+	hud.name = "Hud"
+	add_child(hud)
+	hud.setup(basket, load("res://data/ingredients/glowcap.tres"))
 
 
 func _ellipse_points(c: Vector2, r: Vector2, n: int) -> PackedVector2Array:

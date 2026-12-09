@@ -1,0 +1,25 @@
+{
+ "legs": [
+  {
+   "frames": [
+    0,
+    198
+   ],
+   "leg": "glowcap_31"
+  },
+  {
+   "frames": [
+    199,
+    377
+   ],
+   "leg": "glowcap_32"
+  },
+  {
+   "frames": [
+    378,
+    518
+   ],
+   "leg": "glowcap_33"
+  }
+ ]
+}
