@@ -269,6 +269,11 @@ func _apply() -> void:
 
 
 # ------------------------------------------------------------------------------------------- API (captures, stats)
+func current_sprite() -> Sprite2D:
+	"""The sheet sprite on screen (FS-4 silhouette)."""
+	return _sheets[state][view_name()] as Sprite2D
+
+
 func frames() -> int:
 	return int(_m()["frames"]) if walking else int(_meta["walk"][view_name()]["frames"])
 

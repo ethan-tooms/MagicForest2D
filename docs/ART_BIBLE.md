@@ -218,6 +218,10 @@ Eyes are warm brown `#6a3e22` with an amber glaze.
   - packed lighter soil where creatures live
 - **Environmental animation:** sway, pulse, ripple, drift; subtle, looping, desynchronised.
 - **Exits** must be readable: light, path wear, a gap in the foliage.
+- **Depth and occlusion (FS-4, D-038):**
+  - Every sprite sorts at its foot point: the centre of its contact with the ground (for trees, the trunk centre; roots may spread below it).
+  - Long props (logs, later fences) are sliced into strips sorted along their length (`sort_line`).
+  - Props 150 px or taller turn see-through (40%) in a soft window round the forager and creatures when they stand behind them. Where the prop still covers the forager, it draws her outline in moonlight (#9eb3f2-ish) and a plum-ink fill (#291638-ish), never the warm interactive rim (§5).
 
 ## 10. Food & ingredient rules
 

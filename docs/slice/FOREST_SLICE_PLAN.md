@@ -1,6 +1,6 @@
 # Forest Slice Plan — validating the approved look through gameplay (D-033)
 
-**Status:** FS-1 complete (accepted 2026-12-08, `FS1_CHECKPOINT.md`). FS-2 complete (accepted 2026-12-08, `FS2_CHECKPOINT.md`). FS-3a done (`FS3A_CHECKPOINT.md`): **D-034 = A, rendered frames** (owner, 2026-12-08). **FS-3b-1 (view design keys) accepted 2026-12-08** (SE redrawn; W/SW/NW mirrored, D-037). **FS-3b-2 (walk in all 8 directions) accepted 2026-12-08. FS-3b-3 (idle, run, stopping, secondary motion) accepted 2026-12-08. FS-3 complete. FS-4 (depth sorting & occlusion) detailed below for approval.** FS-3…FS-8 proposed. Every later bucket is planned again in full (objective, dependencies, exact scope, acceptance, risks) and approved before it starts.
+**Status:** FS-1 complete (accepted 2026-12-08, `FS1_CHECKPOINT.md`). FS-2 complete (accepted 2026-12-08, `FS2_CHECKPOINT.md`). FS-3a done (`FS3A_CHECKPOINT.md`): **D-034 = A, rendered frames** (owner, 2026-12-08). **FS-3b-1 (view design keys) accepted 2026-12-08** (SE redrawn; W/SW/NW mirrored, D-037). **FS-3b-2 (walk in all 8 directions) accepted 2026-12-08. FS-3b-3 (idle, run, stopping, secondary motion) accepted 2026-12-08. FS-3 complete. FS-4 (depth sorting & occlusion) built — awaiting review (`FS4_CHECKPOINT.md`). From FS-4 on, the owner approves each bucket's whole plan once; its parts are built without separate approvals and it stops at the checkpoint.** FS-3…FS-8 proposed. Every later bucket is planned again in full (objective, dependencies, exact scope, acceptance, risks) and approved before it starts.
 
 **References:**
 - VF-A `docs/art/approved/VF-A_forager_character.png`
@@ -601,7 +601,7 @@ No new tools.
 - slide, switch and blink numbers
 - benchmarks and texture memory
 
-## FS-4 — Depth sorting & occlusion (FOR APPROVAL)
+## FS-4 — Depth sorting & occlusion (APPROVED 2026-12-08; built, checkpoint `FS4_CHECKPOINT.md`, awaiting review)
 
 **Objective:** She is drawn correctly in front of or behind everything in the clearing, and she is never lost behind a tall prop.
 

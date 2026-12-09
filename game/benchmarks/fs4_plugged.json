@@ -1,0 +1,16 @@
+{
+  "avg_gpu_ms": 4.78,
+  "occlusion": true,
+  "route": {
+    "avg_fps": 181.6,
+    "frames": 5446,
+    "one_percent_low_fps": 135.9,
+    "worst_frame_ms": 10.43
+  },
+  "sort_checks": 10092,
+  "sort_errors": 0,
+  "sort_errors_by_prop": {},
+  "stress": false,
+  "tag": "plugged",
+  "targets": 16
+}

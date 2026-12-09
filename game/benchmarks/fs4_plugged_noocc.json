@@ -1,0 +1,16 @@
+{
+  "avg_gpu_ms": 4.7,
+  "occlusion": false,
+  "route": {
+    "avg_fps": 184.6,
+    "frames": 5534,
+    "one_percent_low_fps": 130.3,
+    "worst_frame_ms": 10.79
+  },
+  "sort_checks": 10130,
+  "sort_errors": 0,
+  "sort_errors_by_prop": {},
+  "stress": false,
+  "tag": "plugged_noocc",
+  "targets": 16
+}

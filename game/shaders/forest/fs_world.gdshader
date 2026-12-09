@@ -1,7 +1,10 @@
 // FS-1: shared material for every standing sprite in the forest (props, plants, creatures, the forager).
 // Sprite2D.texture is a CanvasTexture: diffuse = colour, normal = normal map (+Y up),
 // specular slot = emission (specular_color black when the sprite has no emission).
-// The node's origin must be the sprite's foot point; mirroring uses scale.x = -1.
+// The node's origin is the sprite's sort point (normally its foot point); mirroring uses scale.x = -1.
+// FS-4: foot_dy moves the lighting foot from the sort point (sliced long props: each strip sorts at its own point but
+// lights from the prop's real foot).  Occluders (props >= 150 px tall, set per material) drawn in front of an actor
+// turn see-through in a soft window around it, and draw the forager's silhouette rim/fill where they cover her.
 shader_type canvas_item;
 render_mode unshaded;
 
@@ -10,25 +13,83 @@ render_mode unshaded;
 global uniform vec4 fs_moon_rim;     // rim colour * strength
 uniform float ground_compress = 0.25;
 uniform float emission_k = 0.9;
+uniform float foot_dy = 0.0;         // lighting foot = sort point + (0, foot_dy)
+uniform bool occluder = false;
+
+// FS-4 occlusion (set every frame by scripts/forest/fs_occlusion.gd)
+global uniform vec4 fs_occ0;         // actor windows: centre x, y, radius x, y (world px)
+global uniform vec4 fs_occ1;
+global uniform vec4 fs_occ2;
+global uniform vec4 fs_occ3;
+global uniform vec4 fs_occ_foot;     // each actor's foot y (its sort y)
+global uniform vec4 fs_occ_k;        // each actor's window strength (0 = no actor)
+global uniform vec4 fs_occ_style;    // x: occluder alpha at the window centre, y: depth ramp px, z: fill, w: rim
+global uniform sampler2D fs_sil_tex; // the forager's current sheet (actor 0)
+global uniform vec4 fs_sil_rect;     // current frame in uv: x0, y0, w, h
+global uniform vec4 fs_sil_xf;       // her origin x, y, mirror (+-1), enabled (0/1)
+global uniform vec4 fs_sil_frame;    // her foot inside the frame (px), frame w, h (px)
+global uniform vec4 fs_sil_fill;
+global uniform vec4 fs_sil_rim;
 
 varying vec2 v_world;
-varying vec2 v_foot;
+varying vec2 v_sort;
 varying float v_flip;
 
 void vertex() {
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
-	v_foot = MODEL_MATRIX[3].xy;
+	v_sort = MODEL_MATRIX[3].xy;
 	v_flip = MODEL_MATRIX[0].x < 0.0 ? -1.0 : 1.0;
+}
+
+float occ_window(vec4 e, float foot_y, float k) {
+	if (k <= 0.0) {
+		return 0.0;
+	}
+	float ramp = smoothstep(0.0, fs_occ_style.y, v_sort.y - foot_y);
+	float d = length((v_world - e.xy) / e.zw);
+	return k * ramp * (1.0 - smoothstep(0.55, 1.0, d));
+}
+
+float sil_alpha(vec2 p) {
+	// p: pixel inside her current frame; 0 outside it
+	if (p.x < 0.0 || p.y < 0.0 || p.x >= fs_sil_frame.z || p.y >= fs_sil_frame.w) {
+		return 0.0;
+	}
+	return texture(fs_sil_tex, fs_sil_rect.xy + p / fs_sil_frame.zw * fs_sil_rect.zw).a;
 }
 
 void fragment() {
 	vec4 alb = COLOR;
 	vec3 nt = texture(NORMAL_TEXTURE, UV).rgb * 2.0 - 1.0;
 	vec3 n = normalize(vec3(nt.x * v_flip, -nt.y, max(nt.z, 0.05)));
-	float gy = v_foot.y + (v_world.y - v_foot.y) * ground_compress;
+	float foot_y = v_sort.y + foot_dy;
+	float gy = foot_y + (v_world.y - foot_y) * ground_compress;
 	vec3 light = fs_ambient.rgb + fs_lights(vec2(v_world.x, gy), v_world, n, true);
 	float rim = pow(clamp(-n.x * 0.6 - n.y * 0.8, 0.0, 1.0), 1.5);
 	light += rim * fs_moon_rim.rgb;
 	vec3 e = SPECULAR_SHININESS.rgb / max(alb.a, 0.02);
-	COLOR = vec4(fs_tonemap(fs_atmosphere(alb.rgb * light + e * emission_k, v_world, SCREEN_UV)), alb.a);
+	vec3 col = fs_tonemap(fs_atmosphere(alb.rgb * light + e * emission_k, v_world, SCREEN_UV));
+	float a = alb.a;
+	if (occluder && alb.a > 0.0) {
+		float w = max(max(occ_window(fs_occ0, fs_occ_foot.x, fs_occ_k.x), occ_window(fs_occ1, fs_occ_foot.y, fs_occ_k.y)),
+				max(occ_window(fs_occ2, fs_occ_foot.z, fs_occ_k.z), occ_window(fs_occ3, fs_occ_foot.w, fs_occ_k.w)));
+		a = alb.a * mix(1.0, fs_occ_style.x, w);
+		if (fs_sil_xf.w > 0.0) {
+			float front = smoothstep(0.0, fs_occ_style.y, v_sort.y - fs_occ_foot.x) * fs_occ_k.x;
+			if (front > 0.0) {
+				vec2 p = v_world - fs_sil_xf.xy;
+				p.x *= fs_sil_xf.z;
+				p += fs_sil_frame.xy;
+				float s = sil_alpha(p);
+				float smax = max(max(sil_alpha(p + vec2(1.5, 0.0)), sil_alpha(p - vec2(1.5, 0.0))),
+						max(sil_alpha(p + vec2(0.0, 1.5)), sil_alpha(p - vec2(0.0, 1.5))));
+				float fill = s * (1.0 - w) * fs_occ_style.z * front;
+				float edge = clamp(smax - s, 0.0, 1.0) * fs_occ_style.w * front;
+				col = mix(col, fs_sil_fill.rgb, fill);
+				col = mix(col, fs_sil_rim.rgb, edge);
+				a = max(a, alb.a * edge);
+			}
+		}
+	}
+	COLOR = vec4(col, a);
 }

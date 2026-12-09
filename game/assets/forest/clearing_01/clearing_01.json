@@ -96,7 +96,8 @@
      91.9,
      45.9
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "tree_pale_51",
@@ -143,7 +144,8 @@
      39.4,
      19.7
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "tree_hero_44",
@@ -192,7 +194,8 @@
      75.8,
      37.9
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "tree_pale_55",
@@ -239,7 +242,8 @@
      29.6,
      14.8
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "log_mossy_61",
@@ -336,6 +340,18 @@
       -25.5
      ]
     ]
+   },
+   "foot_note": "elongated: sorted along its sort_line in strips, not by the foot",
+   "sort_line": {
+    "a": [
+     -126.2,
+     -16.8
+    ],
+    "b": [
+     116.0,
+     -32.5
+    ],
+    "strips": 4
    }
   },
   {
@@ -449,7 +465,8 @@
      37.5,
      18.8
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "tree_willow_721",
@@ -482,7 +499,8 @@
      40.5,
      20.2
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "stump_shelf_711",
@@ -873,7 +891,8 @@
    ],
    "emission": true,
    "glow_pad": 120,
-   "glow_scale": 2
+   "glow_scale": 2,
+   "foot_note": "soft base: only thin, low-alpha pixels lie below the foot"
   },
   {
    "key": "plant_frond_56",
@@ -939,7 +958,8 @@
    ],
    "emission": true,
    "glow_pad": 120,
-   "glow_scale": 2
+   "glow_scale": 2,
+   "foot_note": "soft base: only thin, low-alpha pixels lie below the foot"
   },
   {
    "key": "plant_fern_lady_907",
@@ -1426,7 +1446,8 @@
      28.1,
      14.1
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "plant_fern_1061",
@@ -1493,7 +1514,8 @@
      23.2,
      11.6
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "plant_berry_1068",
@@ -1562,7 +1584,8 @@
      52.9,
      26.4
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "plant_fern_1075",
@@ -1629,7 +1652,8 @@
      30.0,
      15.0
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "plant_berry_1082",
@@ -1696,7 +1720,8 @@
      27.8,
      13.9
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "plant_fern_1089",
@@ -1763,7 +1788,8 @@
      30.4,
      15.2
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "plant_berry_1096",
@@ -1830,7 +1856,8 @@
      27.4,
      13.7
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "plant_fern_1103",
@@ -1899,7 +1926,8 @@
      51.4,
      25.7
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "plant_berry_1110",
@@ -1966,7 +1994,8 @@
      29.6,
      14.8
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "plant_fern_1117",
@@ -2806,7 +2835,8 @@
     59.95,
     78.46
    ],
-   "emission": false
+   "emission": false,
+   "foot_note": "soft base: only thin, low-alpha pixels lie below the foot"
   },
   {
    "key": "plant_fern_1411",
@@ -3113,7 +3143,8 @@
      36.0,
      18.0
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "tree_pale_601",
@@ -3160,7 +3191,8 @@
      31.9,
      15.9
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "tree_hero_602",
@@ -3209,7 +3241,8 @@
      53.2,
      26.6
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "tree_pale_603",
@@ -3256,7 +3289,8 @@
      33.8,
      16.9
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "tree_pale_604",
@@ -3303,7 +3337,8 @@
      33.8,
      16.9
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "tree_pale_605",
@@ -3350,7 +3385,8 @@
      31.5,
      15.8
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "tree_hero_606",
@@ -3399,7 +3435,8 @@
      55.9,
      27.9
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "tree_hero_607",
@@ -3448,7 +3485,8 @@
      74.2,
      37.1
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "tree_pale_608",
@@ -3495,7 +3533,8 @@
      25.9,
      12.9
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "tree_corkscrew_609",
@@ -3542,7 +3581,8 @@
      29.6,
      14.8
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "tree_pale_610",
@@ -3589,7 +3629,8 @@
      28.9,
      14.4
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "tree_hero_611",
@@ -3638,7 +3679,8 @@
      56.6,
      28.3
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "tree_corkscrew_612",
@@ -3685,7 +3727,8 @@
      34.9,
      17.4
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "tree_corkscrew_613",
@@ -3732,7 +3775,8 @@
      31.5,
      15.8
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "tree_corkscrew_614",
@@ -3779,7 +3823,8 @@
      33.4,
      16.7
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "tree_pale_615",
@@ -3826,7 +3871,8 @@
      26.6,
      13.3
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "tree_corkscrew_616",
@@ -3873,7 +3919,8 @@
      33.4,
      16.7
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "tree_hero_617",
@@ -3922,7 +3969,8 @@
      54.4,
      27.2
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "tree_corkscrew_618",
@@ -3969,7 +4017,8 @@
      32.2,
      16.1
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "tree_pale_619",
@@ -4016,7 +4065,8 @@
      36.4,
      18.2
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "tree_corkscrew_620",
@@ -4063,7 +4113,8 @@
      33.0,
      16.5
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "tree_hero_621",
@@ -4112,7 +4163,8 @@
      62.6,
      31.3
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "tree_pale_622",
@@ -4159,7 +4211,8 @@
      24.8,
      12.4
     ]
-   }
+   },
+   "foot_note": "foot = trunk centre on the ground; the roots spread toward the camera below it"
   },
   {
    "key": "rock_strata_880",

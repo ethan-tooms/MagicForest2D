@@ -539,6 +539,37 @@ def footprint(key, meta, mirror):
     return {"type": "ellipse", "center": [round(cx * (-1 if mirror else 1), 1), -3.0], "radii": [round(rx, 1), round(ry, 1)]}
 
 
+# ---------------------------------------------------------------------------------------------- FS-4 sorting metadata
+FOOT_NOTES = [   # (key prefix, why the foot point is right although the audit's base test flags it)
+    ("tree_", "foot = trunk centre on the ground; the roots spread toward the camera below it"),
+    ("plant_vine", "soft base: only thin, low-alpha pixels lie below the foot"),
+    ("plant_broadleaf_1404", "soft base: only thin, low-alpha pixels lie below the foot"),
+    ("log_", "elongated: sorted along its sort_line in strips, not by the foot"),
+]
+SORT_STRIPS = 4
+
+
+def annotate(data):
+    """FS-4: foot notes, and a sort_line for elongated (capsule-footprint) props: the capsule's axis from end-cap centre
+    to end-cap centre, relative to the foot.  The game cuts such a sprite into SORT_STRIPS columns, each sorted at the
+    line's y at its centre (clearing_builder.gd)."""
+    for s in data["sprites"]:
+        for pre, note in FOOT_NOTES:
+            if s["key"].startswith(pre):
+                s["foot_note"] = note
+                break
+        fp = s.get("footprint")
+        if fp and fp.get("type") == "polygon" and len(fp["points"]) == 18:
+            p = fp["points"]
+            a = [(p[0][0] + p[8][0]) / 2, (p[0][1] + p[8][1]) / 2]
+            b = [(p[9][0] + p[17][0]) / 2, (p[9][1] + p[17][1]) / 2]
+            if a[0] > b[0]:
+                a, b = b, a
+            s["sort_line"] = {"a": [round(a[0], 1), round(a[1], 1)], "b": [round(b[0], 1), round(b[1], 1)],
+                              "strips": SORT_STRIPS}
+    return data
+
+
 def main():
     t0 = time.time()
     os.makedirs(OUT, exist_ok=True)
@@ -589,10 +620,15 @@ def main():
                "far_fog": "fx/far_fog.png", "frame": "fx/frame.png", "vignette": "fx/vignette_grain.png",
                "shadows": {"player": "fx/shadow_forager.png", "creature": "fx/shadow_snoutroot.png"}},
     }
+    annotate(data)
     json.dump(data, open(os.path.join(OUT, "clearing_01.json"), "w", encoding="utf-8"), indent=1,
               default=lambda o: o.item() if hasattr(o, "item") else str(o))
     print("done", round(time.time() - t0, 1))
 
 
 if __name__ == "__main__":
+    if "--annotate" in sys.argv:          # FS-4: add sorting metadata to the existing clearing JSON, no repaint
+        path = os.path.join(OUT, "clearing_01.json")
+        json.dump(annotate(json.load(open(path, encoding="utf-8"))), open(path, "w", encoding="utf-8"), indent=1)
+        sys.exit(0)
     main()

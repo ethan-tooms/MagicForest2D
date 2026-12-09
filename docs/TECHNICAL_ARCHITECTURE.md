@@ -83,11 +83,19 @@ fx/frame.png, fx/vignette_grain.png                 →   CanvasLayer 1 (frame),
     - `anim/views/`: the stills
     - `anim/walk/`: one sheet set per painted view (colour, normal, emission, cropped glow) plus `walk.json` (frames per view, foot point, per-frame boot offsets and contact flags, used by the slide probe)
     - `anim/run/`, `anim/idle/`, `anim/settle/`: the same per view, with one `<view>.json` each (adds per-frame lantern offsets; idle: blink frame table; settle: entry phases)
+- **Depth sorting & occlusion (FS-4, D-038):**
+  - **Draw order:** one y-sorted World node; each sprite's origin is its sort point. Long props with a `sort_line` (clearing JSON, from `export_forest.py annotate`) are built as region strips (`clearing_builder._build_strips`), each at its own sort point, with `foot_dy` in the world shader so their lighting keeps the prop's real foot.
+  - **Occluders:** props at least `OCCLUDER_MIN_H` (150 px) tall, plus their crowns, use `_occ_mat` (world shader with `occluder = true`). `scripts/forest/fs_occlusion.gd` (priority 6, after ForagerAnim) sets the shader globals each frame:
+    - `fs_occ0..3`, `fs_occ_foot`, `fs_occ_k`: up to 4 actor windows
+    - `fs_sil_*`: the forager's current sheet, frame rect, foot and mirror, for the silhouette
+  - **Debug:** F9 (`sort_debug.gd`) shows sort points, sort lines, windows and the occluders in front.
+  - **Checks:** `tools/checks/check_sort.py` (offline foot audit and strips). `--fs4 [--quick]` runs the sorting probe (draw order against footprint depth on circles round every reachable prop).
 - **Testing (owner, 2026-12-08: keep it fast):**
   - **While iterating (about 1 minute):**
     1. `python tools/art/paintkit/export_forager_views.py --all`: repaints only the sheet sets whose poses or painter code changed (`anim/export_cache.json`), with frames spread over all cores. Unchanged: 0.3 s; one set: 1–3 min; everything (`--force`): about 7 min.
     2. `python tools/art/paintkit/check_anim.py` (0.5 s): sheet/JSON consistency, seams against the stills, edge clipping, planted-boot slide for walk and run in 8 directions (same frame logic as ForagerAnim, sampled at 240 Hz), blink tables.
     3. `godot --path game -- --fs3b3 --quick` (35 s): state switching, heel-strike timing, the threshold-jitter test, blinks, a 10 s fps check; prints PASS/FAIL.
+    4. FS-4 and later: `python tools/checks/check_sort.py` (seconds) and `godot --path game -- --fs4 --quick` (30 s).
   - **Checkpoints only:** the full probe, normal and `--stress` (30 s benchmark each), and the route movie (`--fs3b3-route` with `--write-movie`), cut into GIFs with `tools/cut_route_gifs.py`.
 - **Benchmark timing:** under vsync Godot smooths `delta`, so benchmarks time frames with `Time.get_ticks_usec()`.
 

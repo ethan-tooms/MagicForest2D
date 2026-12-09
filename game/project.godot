@@ -66,3 +66,55 @@ fs_mist_layers={
 "type": "int",
 "value": 1
 }
+fs_occ0={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 1)
+}
+fs_occ1={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 1)
+}
+fs_occ2={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 1)
+}
+fs_occ3={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 1)
+}
+fs_occ_foot={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+fs_occ_k={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+fs_occ_style={
+"type": "vec4",
+"value": Vector4(0.4, 12, 0.45, 0.8)
+}
+fs_sil_tex={
+"type": "sampler2D",
+"value": ""
+}
+fs_sil_rect={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 1)
+}
+fs_sil_xf={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 0)
+}
+fs_sil_frame={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 1)
+}
+fs_sil_fill={
+"type": "vec4",
+"value": Vector4(0.16, 0.09, 0.22, 1)
+}
+fs_sil_rim={
+"type": "vec4",
+"value": Vector4(0.62, 0.7, 0.95, 1)
+}

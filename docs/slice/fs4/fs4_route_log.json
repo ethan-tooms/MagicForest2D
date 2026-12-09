@@ -1,0 +1,116 @@
+{
+ "legs": [
+  {
+   "frames": [
+    0,
+    143
+   ],
+   "leg": "tree_pale_51"
+  },
+  {
+   "frames": [
+    143,
+    262
+   ],
+   "leg": "log_mossy_61"
+  },
+  {
+   "frames": [
+    262,
+    343
+   ],
+   "leg": "landmark_mushroom_tree"
+  },
+  {
+   "frames": [
+    343,
+    431
+   ],
+   "leg": "landmark_shrine"
+  },
+  {
+   "frames": [
+    431,
+    507
+   ],
+   "leg": "tree_willow_721"
+  },
+  {
+   "frames": [
+    507,
+    580
+   ],
+   "leg": "stump_shelf_711"
+  },
+  {
+   "frames": [
+    580,
+    637
+   ],
+   "leg": "rock_strata_771"
+  },
+  {
+   "frames": [
+    637,
+    699
+   ],
+   "leg": "rock_strata_772"
+  },
+  {
+   "frames": [
+    699,
+    767
+   ],
+   "leg": "rock_strata_773"
+  },
+  {
+   "frames": [
+    767,
+    824
+   ],
+   "leg": "rock_strata_774"
+  },
+  {
+   "frames": [
+    824,
+    885
+   ],
+   "leg": "rock_strata_775"
+  },
+  {
+   "frames": [
+    885,
+    952
+   ],
+   "leg": "rock_strata_776"
+  },
+  {
+   "frames": [
+    952,
+    1022
+   ],
+   "leg": "plant_pod_-36"
+  },
+  {
+   "frames": [
+    1022,
+    1092
+   ],
+   "leg": "plant_pod_46"
+  },
+  {
+   "frames": [
+    1092,
+    1162
+   ],
+   "leg": "plant_frond_56"
+  },
+  {
+   "frames": [
+    1162,
+    1232
+   ],
+   "leg": "plant_frond_-66"
+  }
+ ]
+}

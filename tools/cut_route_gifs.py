@@ -1,5 +1,7 @@
-"""Cut the FS-3b-3 route movie (MJPEG AVI) into review GIFs, cropped around the forager.
-usage: python tools/cut_route_gifs.py movie.avi route_log.json outdir   (checkpoint only)"""
+"""Cut a route movie (Godot --write-movie MJPEG AVI) into review GIFs, cropped around the forager (checkpoint only).
+usage: python tools/cut_route_gifs.py movie.avi route_log.json outdir                 FS-3b-3 route (named legs)
+       python tools/cut_route_gifs.py movie.avi route_log.json outdir --prefix=fs4 [--fps=30] [--gif_fps=15] [--legs=a,b]
+           one GIF per leg in the log (or the listed legs), whole leg"""
 import io
 import json
 import os
@@ -42,6 +44,28 @@ def gif(name, a, b, step=2):
     print(name, len(ims))
 
 
+opt = {a.split("=")[0][2:]: a.split("=")[1] for a in sys.argv[4:] if "=" in a}
+if "prefix" in opt:
+    movie_fps = int(opt.get("fps", 30))
+    want = opt["legs"].split(",") if "legs" in opt else list(legs)
+    for name in want:
+        a, b = legs[name]
+        b = min(b, len(frames))
+        ims = []
+        step = max(1, round(movie_fps / float(opt.get("gif_fps", 30))))
+        for k in range(a, b, step):
+            off, n = frames[k]
+            ims.append(Image.open(io.BytesIO(data[off:off + n])).convert("RGB"))
+        if not ims:
+            continue
+        W, H = ims[0].size
+        cx, cy = W // 2, int(H * 0.56)
+        box = (cx - 200, cy - 260, cx + 200, cy + 80)
+        ims = [im.crop(box).quantize(colors=200, method=Image.Quantize.MEDIANCUT) for im in ims]
+        ims[0].save(os.path.join(out, "%s_%s.gif" % (opt["prefix"], name)), save_all=True, append_images=ims[1:],
+                    duration=int(1000 * step / movie_fps), loop=0)
+        print(name, len(ims))
+    sys.exit(0)
 for d in ["s", "n", "e", "w", "se", "nw", "ne", "sw"]:
     a, b = legs["run_" + d]
     gif("run_" + d, a + 24, b)                                    # skip the speed-up

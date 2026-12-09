@@ -9,8 +9,8 @@ extends Node2D
 ## FS-2: the forager is a ForestPlayer (scenes/forest/player.tscn) with collision; FollowCamera; footprints from the JSON.
 ##
 ## Keys: WASD/arrows/left stick move · Shift/B/RT run · F3 stats · F4 compare with VF-B (stand at the start)
-##       F6 tuning panel · F7 colliders · F8 free camera (arrows pan) · Home snap camera · F10 VX-1 archive · Esc quit
-## Command line:  godot --path game -- --fs1-capture | --fs2-capture | --fs2-route | --fs3b-views | --fs3b-walk | --fs3b-route | --fs3b3 | --fs3b3-route  [--stress] [--bench-seconds=60] [--tag=name]
+##       F6 tuning panel · F7 colliders · F8 free camera · F9 sort points & occlusion (arrows pan) · Home snap camera · F10 VX-1 archive · Esc quit
+## Command line:  godot --path game -- --fs1-capture | --fs2-capture | --fs2-route | --fs3b-views | --fs3b-walk | --fs3b-route | --fs3b3 | --fs3b3-route | --fs4 | --fs4-shots | --fs4-route  [--stress] [--bench-seconds=60] [--tag=name]
 
 @export_file("*.json") var clearing_json := "res://assets/forest/clearing_01/clearing_01.json"
 @export var reference_image := "res://assets/forest/clearing_01/debug/vfb_reference.png"
@@ -30,6 +30,11 @@ var colliders: Node2D
 var stress := false
 
 var _world_mat: ShaderMaterial
+var _occ_mat: ShaderMaterial         # FS-4: same shader, occluder = true (props >= OCCLUDER_MIN_H tall)
+var occlusion: FsOcclusion
+var creature: Sprite2D               # the snoutroot (FS-4 window actor; FS-7 makes it move)
+var sort_strips: Array = []          # FS-4: [Sprite2D strip, parent key] for sliced long props (debug view)
+const OCCLUDER_MIN_H := 150.0        # px: props this tall turn see-through in front of an actor
 var _glow_mat: ShaderMaterial
 var _add_mat: CanvasItemMaterial
 var _mul_mat: CanvasItemMaterial
@@ -48,6 +53,8 @@ func _ready() -> void:
 	_world_mat.shader = preload("res://shaders/forest/fs_world.gdshader")
 	_world_mat.set_shader_parameter("ground_compress", data["look"]["ground_y_compress"])
 	_world_mat.set_shader_parameter("emission_k", data["look"]["emission_k"])
+	_occ_mat = _world_mat.duplicate()
+	_occ_mat.set_shader_parameter("occluder", true)
 	_glow_mat = ShaderMaterial.new()
 	_glow_mat.shader = preload("res://shaders/forest/fs_glow.gdshader")
 	_glow_mat.set_shader_parameter("glow_k", data["look"].get("glow_k", 1.0))
@@ -80,6 +87,11 @@ func _ready() -> void:
 		var cap3 := preload("res://scripts/forest/fs3_capture.gd").new()
 		cap3.clearing = self
 		add_child(cap3)
+	elif "--fs4" in OS.get_cmdline_user_args() or "--fs4-shots" in OS.get_cmdline_user_args() or "--fs4-logshot" in OS.get_cmdline_user_args() or "--fs4-route" in OS.get_cmdline_user_args():
+		var cap4 := preload("res://scripts/forest/fs4_capture.gd").new()
+		cap4.name = "FS4Capture"
+		cap4.clearing = self
+		add_child(cap4)
 	elif "--fs3b3" in OS.get_cmdline_user_args() or "--fs3b3-route" in OS.get_cmdline_user_args():
 		var cap3b3 := preload("res://scripts/forest/fs3b3_capture.gd").new()
 		cap3b3.name = "FS3b3Capture"
@@ -146,6 +158,7 @@ func _build_world() -> void:
 
 	for s: Dictionary in data["sprites"]:
 		var key: String = s["key"]
+		var occ: bool = float(s["size"][1]) >= OCCLUDER_MIN_H and not (s["cat"] in ["player", "creature"])
 		var ct := CanvasTexture.new()
 		ct.diffuse_texture = _tex("sprites/%s.png" % key)
 		ct.normal_texture = _tex("sprites/%s_n.png" % key)
@@ -154,6 +167,9 @@ func _build_world() -> void:
 			ct.specular_color = Color.WHITE
 		else:
 			ct.specular_color = Color.BLACK
+		if s.has("sort_line") and not ("--no-strips" in OS.get_cmdline_user_args()):
+			_build_strips(s, ct, occ)
+			continue
 		var sp := Sprite2D.new()
 		sp.name = key
 		sp.texture = ct
@@ -162,7 +178,8 @@ func _build_world() -> void:
 		sp.position = Vector2(s["pos"][0], s["pos"][1])
 		if s["mirror"]:
 			sp.scale.x = -1.0
-		sp.material = _world_mat
+		sp.material = _occ_mat if occ else _world_mat
+		sp.set_meta("occluder", occ)
 		sp.set_meta("cat", s["cat"])
 		world.add_child(sp)
 		_counts["sprites"] += 1
@@ -178,12 +195,13 @@ func _build_world() -> void:
 			cr.texture = cct
 			cr.centered = false
 			cr.offset = Vector2(c["anchor"][0], c["anchor"][1]) - Vector2(c["foot"][0], c["foot"][1])
-			cr.material = _world_mat
+			cr.material = _occ_mat if occ else _world_mat
 			sp.add_child(cr)
 			_counts["crowns"] = _counts.get("crowns", 0) + 1
 		if s["cat"] == "player":
 			forager = sp
 		if s["cat"] == "creature":
+			creature = sp
 			var sh := Sprite2D.new()
 			sh.texture = _tex(data["fx"]["shadows"]["creature"])
 			var w := float(sh.texture.get_width())
@@ -207,6 +225,46 @@ func _build_world() -> void:
 			gl.material = _glow_mat
 			sp.add_child(gl)
 			_counts["glows"] += 1
+
+
+func _build_strips(s: Dictionary, ct: CanvasTexture, occ: bool) -> void:
+	## FS-4: a long prop is cut into vertical strips (regions of the same texture).  Each strip's node sits at its own
+	## sort point on the prop's sort_line, so the y-sort is right along its whole length; its offset keeps every pixel
+	## exactly where the whole sprite drew it, and foot_dy keeps the lighting on the prop's real foot.
+	## Same strip rule as tools/checks/check_sort.py.
+	var sl: Dictionary = s["sort_line"]
+	var n := int(sl["strips"])
+	var w := float(s["size"][0])
+	var h := float(s["size"][1])
+	var foot := Vector2(s["foot"][0], s["foot"][1])
+	var pos := Vector2(s["pos"][0], s["pos"][1])
+	var mirror := -1.0 if s["mirror"] else 1.0
+	var a := Vector2(sl["a"][0], sl["a"][1])
+	var b := Vector2(sl["b"][0], sl["b"][1])
+	for i in n:
+		var x0 := roundf(w * i / n)
+		var x1 := roundf(w * (i + 1) / n)
+		var cx := (x0 + x1) / 2.0 - foot.x
+		var t := clampf((cx - a.x) / (b.x - a.x), 0.0, 1.0)
+		var sy := lerpf(a.y, b.y, t)
+		var sp := Sprite2D.new()
+		sp.name = "%s_strip%d" % [s["key"], i]
+		sp.texture = ct
+		sp.centered = false
+		sp.region_enabled = true
+		sp.region_rect = Rect2(x0, 0, x1 - x0, h)
+		sp.position = pos + Vector2(cx * mirror, sy)
+		sp.offset = Vector2(x0 - foot.x - cx, -foot.y - sy)
+		sp.scale.x = mirror
+		var m: ShaderMaterial = (_occ_mat if occ else _world_mat).duplicate()
+		m.set_shader_parameter("foot_dy", -sy)
+		sp.material = m
+		sp.set_meta("cat", s["cat"])
+		sp.set_meta("occluder", occ)
+		world.add_child(sp)
+		sort_strips.append([sp, s["key"]])
+	_counts["sprites"] += 1
+	_counts["strips"] = _counts.get("strips", 0) + n
 
 
 func _build_lights() -> void:
@@ -252,6 +310,10 @@ func _build_player() -> void:
 		player.add_child(anim)
 		anim.setup(player, forager, base_dir.path_join("anim"), _world_mat, _glow_mat, data["look"])
 		player.sprite = anim
+		occlusion = FsOcclusion.new()
+		occlusion.name = "Occlusion"
+		add_child(occlusion)
+		occlusion.setup(player, anim, creature)
 
 
 func _ellipse_points(c: Vector2, r: Vector2, n: int) -> PackedVector2Array:
@@ -298,6 +360,12 @@ func _build_collision() -> void:
 	dbg.z_index = 60
 	dbg.visible = false
 	add_child(dbg)
+	var sd := SortDebug.new()
+	sd.name = "SortDebug"
+	sd.clearing = self
+	sd.z_index = 61
+	sd.visible = "--sort-debug" in OS.get_cmdline_user_args()
+	add_child(sd)
 
 
 # ------------------------------------------------------------------ atmosphere (world space)
@@ -445,6 +513,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		set_compare(not (_compare and _compare.visible))
 	elif event.is_action_pressed("camera_reset"):
 		reset_camera()
+	elif event.is_action_pressed("toggle_sort_debug"):
+		var sd := get_node("SortDebug") as Node2D
+		sd.visible = not sd.visible
 	elif event.is_action_pressed("toggle_colliders"):
 		var d := get_node("ColliderDebug") as Node2D
 		d.visible = not d.visible
