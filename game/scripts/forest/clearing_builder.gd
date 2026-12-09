@@ -10,7 +10,7 @@ extends Node2D
 ##
 ## Keys: WASD/arrows/left stick move · Shift/B/RT run · F3 stats · F4 compare with VF-B (stand at the start)
 ##       F6 tuning panel · F7 colliders · F8 free camera (arrows pan) · Home snap camera · F10 VX-1 archive · Esc quit
-## Command line:  godot --path game -- --fs1-capture | --fs2-capture | --fs2-route  [--stress] [--bench-seconds=60] [--tag=name]
+## Command line:  godot --path game -- --fs1-capture | --fs2-capture | --fs2-route | --fs3b-views  [--stress] [--bench-seconds=60] [--tag=name]
 
 @export_file("*.json") var clearing_json := "res://assets/forest/clearing_01/clearing_01.json"
 @export var reference_image := "res://assets/forest/clearing_01/debug/vfb_reference.png"
@@ -80,6 +80,10 @@ func _ready() -> void:
 		var cap3 := preload("res://scripts/forest/fs3_capture.gd").new()
 		cap3.clearing = self
 		add_child(cap3)
+	elif "--fs3b-views" in OS.get_cmdline_user_args():
+		var cap3b := preload("res://scripts/forest/fs3b_capture.gd").new()
+		cap3b.clearing = self
+		add_child(cap3b)
 	elif "--fs2-capture" in OS.get_cmdline_user_args() or "--fs2-route" in OS.get_cmdline_user_args():
 		var cap2 := preload("res://scripts/forest/fs2_capture.gd").new()
 		cap2.clearing = self

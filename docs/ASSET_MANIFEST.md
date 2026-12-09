@@ -19,7 +19,7 @@ Status key: `Planned` · `Style test` · `In production` · `Awaiting review` ·
 | FS-A02 | VF-B props & plants as separate sprites (trees, stump, willow, mushroom-tree, shrine, rocks, ferns, bushes, moss, log) | FS-1 | colour, _n, _e, _g, foot point; + 39 canopy crowns (D-036) | Integrated — accepted (FS-1) |
 | FS-A03 | Atmosphere: mist banks, dapples, moon shafts, canopy/fern frame | FS-1 | mist, shafts, frame, vignette, sparkle kernels | Integrated — accepted (FS-1) |
 | FS-A04 | Forager static sprite (VF-A body, face A neutral) | FS-1/FS-2 | colour, _n, _e (lantern) | Integrated (static) — accepted (FS-1); moves as the player — accepted (FS-2) |
-| FS-A05 | Forager directional idle/walk/run (5 views mirrored to 8) | FS-3 | sheets + JSON | FS-3a test: S walk as frames (A) and cut-out parts (B) in game/assets/forest/clearing_01/anim/; SE design key for review |
+| FS-A05 | Forager directional idle/walk/run (5 views mirrored to 8) | FS-3 | sheets + JSON | FS-3a test: S walk as frames (A) and cut-out parts (B) in game/assets/forest/clearing_01/anim/. FS-3b-1: view design keys S/SE/E/NE/N (+ mirrors) in anim/views/ with views.json (lantern offset per direction), awaiting review |
 | FS-A06 | Forager harvest + face A expressions at gameplay scale | FS-5 | sheets | Planned |
 | FS-A07 | Glowcap clusters (2–3 variants) + picked state | FS-5 | colour, _n, _e | Planned |
 | FS-A08 | Environmental animation (sway/pulse frames or shader params), fireflies, spores | FS-6 | sheets / particles | Planned |

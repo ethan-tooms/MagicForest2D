@@ -1,6 +1,6 @@
 # Forest Slice Plan — validating the approved look through gameplay (D-033)
 
-**Status:** FS-1 complete (accepted 2026-12-08, `FS1_CHECKPOINT.md`). FS-2 complete (accepted 2026-12-08, `FS2_CHECKPOINT.md`). FS-3a done (`FS3A_CHECKPOINT.md`): **D-034 = A, rendered frames** (owner, 2026-12-08). **FS-3b-1 (view design keys) detailed below for approval.** FS-3…FS-8 proposed. Every later bucket is planned again in full (objective, dependencies, exact scope, acceptance, risks) and approved before it starts.
+**Status:** FS-1 complete (accepted 2026-12-08, `FS1_CHECKPOINT.md`). FS-2 complete (accepted 2026-12-08, `FS2_CHECKPOINT.md`). FS-3a done (`FS3A_CHECKPOINT.md`): **D-034 = A, rendered frames** (owner, 2026-12-08). **FS-3b-1 (view design keys) approved 2026-12-08: SE redrawn properly (option b), mirroring accepted for W/SW/NW with the lantern light set per direction.** FS-3…FS-8 proposed. Every later bucket is planned again in full (objective, dependencies, exact scope, acceptance, risks) and approved before it starts.
 
 **References:**
 - VF-A `docs/art/approved/VF-A_forager_character.png`
@@ -321,7 +321,7 @@ FS-3b has two parts, each approved on its own:
 
 Every non-front view is a new drawing, so the designs are approved before any frames are made from them.
 
-## FS-3b-1 — View design keys (FOR APPROVAL)
+## FS-3b-1 — View design keys (APPROVED 2026-12-08; built, checkpoint `FS3B1_CHECKPOINT.md`, awaiting review)
 
 **Objective:** On-model standing designs of the forager in the 4 views beyond the front (SE, E, NE, N), approved by you before animation. Each one reuses the approved parts, palette, materials and face A, so the views stay one character.
 

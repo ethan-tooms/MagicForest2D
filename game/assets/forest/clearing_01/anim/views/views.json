@@ -1,0 +1,137 @@
+{
+ "foot": [
+  60.17,
+  136.45
+ ],
+ "glow_pad": 120,
+ "glow_scale": 2,
+ "px_per_unit": 0.5371900826446281,
+ "views": {
+  "s": {
+   "key": "char_forager_s",
+   "size": [
+    127,
+    143
+   ],
+   "lantern": [
+    42.98,
+    -90.52
+   ],
+   "paint_seconds": 3.1
+  },
+  "se": {
+   "key": "char_forager_se",
+   "size": [
+    127,
+    143
+   ],
+   "lantern": [
+    46.2,
+    -90.52
+   ],
+   "paint_seconds": 2.7
+  },
+  "e": {
+   "key": "char_forager_e",
+   "size": [
+    127,
+    143
+   ],
+   "lantern": [
+    32.77,
+    -91.59
+   ],
+   "paint_seconds": 2.1
+  },
+  "ne": {
+   "key": "char_forager_ne",
+   "size": [
+    127,
+    143
+   ],
+   "lantern": [
+    42.44,
+    -90.52
+   ],
+   "paint_seconds": 1.8
+  },
+  "n": {
+   "key": "char_forager_n",
+   "size": [
+    127,
+    143
+   ],
+   "lantern": [
+    -42.98,
+    -90.52
+   ],
+   "paint_seconds": 1.8
+  }
+ },
+ "directions": {
+  "s": {
+   "view": "s",
+   "mirror": false,
+   "lantern": [
+    42.98,
+    -90.52
+   ]
+  },
+  "se": {
+   "view": "se",
+   "mirror": false,
+   "lantern": [
+    46.2,
+    -90.52
+   ]
+  },
+  "e": {
+   "view": "e",
+   "mirror": false,
+   "lantern": [
+    32.77,
+    -91.59
+   ]
+  },
+  "ne": {
+   "view": "ne",
+   "mirror": false,
+   "lantern": [
+    42.44,
+    -90.52
+   ]
+  },
+  "n": {
+   "view": "n",
+   "mirror": false,
+   "lantern": [
+    -42.98,
+    -90.52
+   ]
+  },
+  "nw": {
+   "view": "ne",
+   "mirror": true,
+   "lantern": [
+    -42.44,
+    -90.52
+   ]
+  },
+  "w": {
+   "view": "e",
+   "mirror": true,
+   "lantern": [
+    -32.77,
+    -91.59
+   ]
+  },
+  "sw": {
+   "view": "se",
+   "mirror": true,
+   "lantern": [
+    -46.2,
+    -90.52
+   ]
+  }
+ }
+}
