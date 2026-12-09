@@ -23,7 +23,7 @@ Status key: `Planned` · `Style test` · `In production` · `Awaiting review` ·
 | FS-A06 | Forager harvest + face A expressions at gameplay scale | FS-5 | sheets | Built: 5 views × 16 frames (colour, _n, _e, _g; `anim/harvest/`), determined → pleased, held cap; 22.9 MB |
 | FS-A07 | Glowcap clusters (2–3 variants) + picked state | FS-5 | colour, _n, _e | Built: 3 clusters (variants B and flat-cap C), 15 pick states with cut stubs (1.8 MB), HUD icon `assets/ui/icon_glowcap.png` |
 | FS-A08 | Environmental animation (sway/pulse frames or shader params), fireflies, spores | FS-6 | shader params | Built: shader sway/drape/pulse (no new textures), fireflies, spores and shaft motes moved from script (shaft motes reuse `fx/spark_spore.png`); 0 MB added |
-| FS-A09 | Snoutroot: idle sniff, walk, alert, flee, burrow (directional) | FS-7 | sheets + JSON | Planned |
+| FS-A09 | Snoutroot: idle sniff, walk, alert, flee, burrow (directional) | FS-7 | sheets + JSON | Built: 3 views (W, SW, NW; mirrored to 6) × idle 16 / walk 12 / alert 6 / flee 8 / burrow 14 / emerge 18 (colour + normal, `anim/snoutroot/`), burrow mound, home-patch decal, track print; 18.8 MB |
 
 ## VX-1 visual exploration set (same subjects in each approach)
 

@@ -1,0 +1,57 @@
+{
+ "frame": [
+  118,
+  92
+ ],
+ "views": {
+  "W": {
+   "foot": [
+    60.0,
+    80.0
+   ]
+  },
+  "SW": {
+   "foot": [
+    60.9,
+    82.59
+   ]
+  },
+  "NW": {
+   "foot": [
+    60.9,
+    81.41
+   ]
+  }
+ },
+ "kinds": {
+  "idle": {
+   "frames": 16,
+   "fps": 6
+  },
+  "walk": {
+   "frames": 12,
+   "cycle_px": 20.0
+  },
+  "alert": {
+   "frames": 6,
+   "fps": 14
+  },
+  "flee": {
+   "frames": 8,
+   "cycle_px": 40.0
+  },
+  "burrow": {
+   "frames": 14,
+   "fps": 18
+  },
+  "emerge": {
+   "frames": 18,
+   "fps": 16
+  }
+ },
+ "mirror": {
+  "E": "W",
+  "SE": "SW",
+  "NE": "NW"
+ }
+}

@@ -907,7 +907,7 @@ No new tools.
 - **Shader cost:** the vertex sway is cheap, but I'll measure stress against FS-5.
 - **Willow strands** are one painted sprite, not separate strands, so their sway is a height-weighted bend with per-column phase. If that looks rubbery I'll drop it to a gentler sway rather than repaint.
 
-## FS-7 — Snoutroot movement & behaviour (PROPOSED 2026-12-09, awaiting approval)
+## FS-7 — Snoutroot movement & behaviour (BUILT 2026-12-09, checkpoint awaiting review: slice/FS7_CHECKPOINT.md)
 
 **Objective:** The snoutroot feels alive and readable. It wanders, sniffs, notices you (more readily when your lantern is bright), freezes, then flees and burrows, and comes back once you've gone. All of this reads without UI.
 

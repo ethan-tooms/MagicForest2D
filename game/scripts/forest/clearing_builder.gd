@@ -49,6 +49,10 @@ const TUNING_PATH := "res://data/player_tuning.tres"
 const ENV_TUNING_PATH := "res://data/env_tuning.tres"
 var env_tuning: EnvTuning                    # FS-6
 var env: FsEnv
+const SNOUT_TUNING_PATH := "res://data/snoutroot_tuning.tres"
+var snoutroot: Snoutroot                     # FS-7
+var creature_shadow: Sprite2D
+const SNOUT_BURROWS := [Vector2(20, 175), Vector2(300, 95)]   # clear of props (FS-7 plan §5), inside the walkable edge
 var _mats := {}
 var _player_mat: ShaderMaterial               # FS-6: the forager's own (her lantern glass dims and flickers)
 var _player_glow_mat: ShaderMaterial                              # FS-6: world materials by (occluder, motion profile)
@@ -111,6 +115,7 @@ func _ready() -> void:
 	_build_gathering()
 	_build_atmosphere()
 	_build_env()
+	_build_snoutroot()
 	_build_screen_layers()
 	_build_camera()
 	_build_debug()
@@ -137,6 +142,11 @@ func _ready() -> void:
 		cap6.name = "FS6Capture"
 		cap6.clearing = self
 		add_child(cap6)
+	elif "--fs7" in OS.get_cmdline_user_args() or "--fs7-clip" in OS.get_cmdline_user_args():
+		var cap7 := preload("res://scripts/forest/fs7_capture.gd").new()
+		cap7.name = "FS7Capture"
+		cap7.clearing = self
+		add_child(cap7)
 	elif "--fs3b3" in OS.get_cmdline_user_args() or "--fs3b3-route" in OS.get_cmdline_user_args():
 		var cap3b3 := preload("res://scripts/forest/fs3b3_capture.gd").new()
 		cap3b3.name = "FS3b3Capture"
@@ -267,6 +277,7 @@ func _build_world() -> void:
 			sh.position = sp.position
 			sh.material = _mul_mat
 			decals.add_child(sh)
+			creature_shadow = sh
 		if s.get("emission", false):
 			# child of its sprite: drawn right after it in the y-sort, so sprites in front cover the bloom
 			var gl := Sprite2D.new()
@@ -350,6 +361,52 @@ func _build_env() -> void:
 	env.setup(self, env_tuning)
 	if anim:
 		env.set_player_materials(_player_mat, _player_glow_mat)
+
+
+func _build_snoutroot() -> void:
+	## FS-7: the moving snoutroot replaces the still (its frame 0); home patch, 2 burrows, tracks
+	if creature == null or not DirAccess.dir_exists_absolute(base_dir.path_join("anim/snoutroot")):
+		return
+	var dir := base_dir.path_join("anim/snoutroot")
+	var home := creature.position
+	creature.visible = false
+	var mat: ShaderMaterial = _world_mat.duplicate()
+	mat.set_shader_parameter("rim_k", 1.6)
+	var decals := get_node("ActorShadows") as Node2D
+	var patch := Sprite2D.new()
+	patch.name = "SnoutrootHome"
+	var pct := CanvasTexture.new()
+	pct.diffuse_texture = load(dir.path_join("home_patch.png"))
+	pct.normal_texture = load(dir.path_join("home_patch_n.png"))
+	pct.specular_color = Color.BLACK
+	patch.texture = pct
+	patch.position = home + Vector2(0, 4)
+	patch.material = _world_mat
+	patch.z_index = -1
+	decals.add_child(patch)
+	var bt := CanvasTexture.new()
+	bt.diffuse_texture = load(dir.path_join("burrow.png"))
+	bt.normal_texture = load(dir.path_join("burrow_n.png"))
+	bt.specular_color = Color.BLACK
+	var bur: Array[Vector2] = []
+	for i in SNOUT_BURROWS.size():
+		var b := Sprite2D.new()
+		b.name = "Burrow%d" % i
+		b.texture = bt
+		b.centered = false
+		b.offset = -Vector2(30, 22)
+		b.position = SNOUT_BURROWS[i]
+		b.material = _world_mat
+		b.set_meta("cat", "prop")
+		world.add_child(b)
+		bur.append(SNOUT_BURROWS[i])
+	var t: SnoutrootTuning = load(SNOUT_TUNING_PATH) if ResourceLoader.exists(SNOUT_TUNING_PATH) else SnoutrootTuning.new()
+	snoutroot = Snoutroot.new()
+	snoutroot.name = "Snoutroot"
+	world.add_child(snoutroot)
+	snoutroot.setup(self, t, mat, dir, home, bur, creature_shadow, decals)
+	if occlusion:
+		occlusion.creature = snoutroot
 
 
 func _build_strips(s: Dictionary, ct: CanvasTexture, occ: bool) -> void:
@@ -678,8 +735,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_tuning_panel = TuningPanel.new()
 			_tuning_panel.tuning = tuning
 			_tuning_panel.save_path = TUNING_PATH
-			_tuning_panel.env_tuning = env_tuning
-			_tuning_panel.env_path = ENV_TUNING_PATH
+			_tuning_panel.extra = [["Environment motion (FS-6)", env_tuning, ENV_TUNING_PATH]]
+			if snoutroot:
+				_tuning_panel.extra.append(["Snoutroot (FS-7)", snoutroot.tuning, SNOUT_TUNING_PATH])
 			get_node("Debug").add_child(_tuning_panel)
 		else:
 			_tuning_panel.visible = not _tuning_panel.visible

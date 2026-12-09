@@ -222,8 +222,45 @@ def check_glowcaps():
            + ("  " + ", ".join(bad[:6]) if bad else ""))
 
 
+def check_snoutroot():
+    """FS-7: snoutroot sheets match the JSON, idle W frame 0 is the approved still, nothing clipped at the frame edges"""
+    d = os.path.join(ANIM, "snoutroot")
+    m = json.load(open(os.path.join(d, "snoutroot.json")))
+    fw, fh = m["frame"]
+    bad, clip = [], []
+    for kind, km in m["kinds"].items():
+        for v in m["views"]:
+            for suf in ("", "_n"):
+                im = Image.open(os.path.join(d, f"{kind}_{v}{suf}.png"))
+                if im.size != (fw * km["frames"], fh):
+                    bad.append(f"{kind}_{v}{suf} {im.size}")
+            a = np.asarray(Image.open(os.path.join(d, f"{kind}_{v}.png")))[..., 3]
+            for i in range(km["frames"]):
+                f = a[:, i * fw:(i + 1) * fw]
+                if max(f[0].max(), f[:, 0].max(), f[:, -1].max()) > 25 or (kind not in ("burrow", "emerge") and f[-1].max() > 25):
+                    clip.append(f"{kind}_{v}#{i}")
+    report(not bad, "snoutroot sheets: sizes match snoutroot.json" + ("  " + ", ".join(bad[:6]) if bad else ""))
+    report(not clip, "snoutroot frames: nothing touches the frame edge" + ("  " + ", ".join(clip[:8]) if clip else ""))
+    still = np.asarray(Image.open(os.path.join(ROOT, "game", "assets", "forest", "clearing_01", "sprites",
+                                               "creature_snoutroot_idle.png")), np.float32)
+    js = json.load(open(os.path.join(ROOT, "game", "assets", "forest", "clearing_01", "clearing_01.json")))
+    sf = [s_["foot"] for s_ in js["sprites"] if s_["cat"] == "creature"][0]
+    f0 = np.asarray(Image.open(os.path.join(d, "idle_W.png")), np.float32)[:, :fw]
+    ox, oy = round(m["views"]["W"]["foot"][0] - sf[0]), round(m["views"]["W"]["foot"][1] - sf[1])
+    crop = f0[oy:oy + still.shape[0], ox:ox + still.shape[1]]
+    diff = np.abs(crop - still).max() if crop.shape == still.shape else 999
+    # frame 0 is the approved design on the animation canvas (re-grained, as the forager's stills were); the design
+    # itself is checked pixel-exact by snoutroot_rig.py --check.  Here: same shape and values, within the grain.
+    a0 = crop[..., 3] > 128
+    a1 = still[..., 3] > 128
+    iou = (a0 & a1).sum() / max(1, (a0 | a1).sum()) if crop.shape == still.shape else 0
+    md = np.abs(crop[..., :3] - still[..., :3])[a0 & a1].mean() if crop.shape == still.shape else 999
+    report(iou > 0.97 and md < 14, "snoutroot idle W frame 0 matches the approved still (silhouette overlap %.3f, mean colour diff %.1f/255)" % (iou, md))
+
+
 if __name__ == "__main__":
-    for fn in (check_sheets, check_seams, check_edges, check_slide, check_blinks, check_harvest, check_glowcaps):
+    for fn in (check_sheets, check_seams, check_edges, check_slide, check_blinks, check_harvest, check_glowcaps,
+               check_snoutroot):
         fn()
     print("ALL PASS" if fails == 0 else "%d FAILED" % fails)
     sys.exit(1 if fails else 0)

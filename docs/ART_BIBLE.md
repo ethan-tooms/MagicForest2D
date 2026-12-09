@@ -184,10 +184,13 @@ Eyes are warm brown `#6a3e22` with an amber glaze.
   - mismatched eyes
   - a crop growing from its back
   - alert pose: back tendrils rise and the body freezes low
+- **Motion (FS-7, D-040):** 3 painted views (side W, 3/4 front SW, 3/4 back NW), mirrored to 6 directions. Idle sniff (feelers twitch, nose dips), a diagonal-pair walk and a low bounding flee (both distance-driven), the alert (body drops, ears and crop sprouts rise, eyes go wide), burrow and emerge (sinks behind a soil lip, dirt puff, shake-off). All frames share one painting canvas with headroom; the turned views come from a ground-plane turn of the design, not a restyle.
+- **Light behaviour:** light-shy. It notices a bright lantern from about 260 ground px and a dim one from about 150.
 - **Separation** from the background:
   - a cool rim
   - a contact shadow
-  - a lighter ground patch where it habitually stands
+  - a lighter ground patch where it habitually stands (FS-7: the home patch, plus 2 burrow mounds and fading root-toed tracks)
+  - a moon rim 1.6× the props' (FS-7)
   - motion
 - **Originality guardrail:** no stock types tied to the tonal references (walking mushrooms, mandrakes, slimes, mimics and so on).
 - **Hunting depiction:** stylised, no gore (D-018).

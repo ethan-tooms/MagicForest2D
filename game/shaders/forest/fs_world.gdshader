@@ -21,7 +21,8 @@ uniform vec4 sway = vec4(0.0);
 // w = trunk half-width (uv x, little motion there)
 uniform vec4 drape = vec4(0.0);
 uniform vec4 pulse = vec4(0.0);      // emission: x = amount, y = period (s), z = phase, w = mode (0 breath, 1 flicker)
-uniform float twinkle = 0.0;         // emission twinkle per 5 px column (willow tips)
+uniform float twinkle = 0.0;
+uniform float rim_k = 1.0;           // FS-7: moon-rim strength (the snoutroot is a little stronger, to separate it from the floor)         // emission twinkle per 5 px column (willow tips)
 
 // FS-4 occlusion (set every frame by scripts/forest/fs_occlusion.gd)
 global uniform vec4 fs_occ0;         // actor windows: centre x, y, radius x, y (world px)
@@ -94,7 +95,7 @@ void fragment() {
 	float gy = foot_y + (v_world.y - foot_y) * ground_compress;
 	vec3 light = fs_ambient.rgb + fs_lights(vec2(v_world.x, gy), v_world, n, true);
 	float rim = pow(clamp(-n.x * 0.6 - n.y * 0.8, 0.0, 1.0), 1.5);
-	light += rim * fs_moon_rim.rgb;
+	light += rim * fs_moon_rim.rgb * rim_k;
 	vec3 e = spec / max(alb.a, 0.02);
 	if (pulse.x > 0.0) {
 		e *= 1.0 + fs_pulse_at(pulse, v_sort);

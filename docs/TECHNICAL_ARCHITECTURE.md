@@ -109,6 +109,13 @@ fx/frame.png, fx/vignette_grain.png                 →   CanvasLayer 1 (frame),
   - **Sparkles:** fireflies wander (Lissajous) and blink; spores rise and fade over their cluster and stop once it is empty (`FsGathering.remaining`); ~20 cool motes drift in the moon shafts; the shafts shimmer.
   - **Lantern:** `FsLighting.set_lantern` (power and radius easing for bright ↔ dim, the spill fading out, flicker, sub-pixel jitter); the glass glow follows through the forager's `emission_k`/`glow_k`. `toggle_lantern` = L / gamepad Y.
   - **Checks:** `--fs6 [--quick]` (still with motion off, moving with it on, sway range per kind and neighbour correlation from a CPU copy of `fs_sway`, VF-B values with motion, light pulse range, lantern dim and exact restore, fireflies, spores over an emptied cluster, fps on vs off). `--fs6-shots`, and `--fixed-fps 15 -- --fs6-clips` + `tools/frames_to_gif.py`.
+- **Snoutroot (FS-7, D-040, `scripts/creatures/snoutroot.gd`, `snoutroot_tuning.gd`):**
+  - A `CharacterBody2D` in the y-sorted World (origin = foot), collision layer 0 / mask 1: it slides along props and the walkable edge; the forager walks through it. Priority −3 (after the player, ForagerAnim and gathering).
+  - **States:** idle (sniff loops) → walk (waypoints in the home ellipse, ray-checked) → alert_in → alert (hold 0.6–1.2 s; flee if within `flee_dist` or you came `press_px` closer; calm if you're past notice + `calm_margin`) → calm / flee (nearest burrow not toward you, else dig in on the spot) → burrow → hidden (until you've been past `hide_clear` for 6–10 s) → emerge at the burrow furthest from you.
+  - **Notice distance** (ground px): lerp(`notice_dim`, `notice_bright`, `FsEnv.lantern_level`), ×1.4 running, ×0.7 standing.
+  - **Sprites:** one Sprite2D per kind × view (`anim/snoutroot/`, `export_snoutroot.py`), mirrored by the holder's `scale.x`; walk and flee frames are driven by ground distance (`cycle_px` = the planted foot's slide). Its own material with `rim_k` 1.6. It is the FS-4 occlusion window's creature actor; hidden underground, the window turns off.
+  - **Decals:** home patch (world shader, in ActorShadows), 2 burrow props, 40 pooled track prints (multiply, fading), a dirt-puff `CPUParticles2D`.
+  - **Checks:** `check_anim.py` (sheets vs JSON, frame edges, frame 0 vs the still) and `--fs7 [--quick]`; `snoutroot_rig.py --check` (rest pose = the approved still, pixel-exact on its canvas).
 - **Testing (owner, 2026-12-08: keep it fast):**
   - **While iterating (about 1 minute):**
     1. `python tools/art/paintkit/export_forager_views.py --all`: repaints only the sheet sets whose poses or painter code changed (`anim/export_cache.json`), with frames spread over all cores. Unchanged: 0.3 s; one set: 1–3 min; everything (`--force`): about 7 min.
@@ -117,6 +124,8 @@ fx/frame.png, fx/vignette_grain.png                 →   CanvasLayer 1 (frame),
     4. FS-4 and later: `python tools/checks/check_sort.py` (seconds) and `godot --path game -- --fs4 --quick` (30 s).
     5. FS-5 and later: `godot --path game -- --fs5 --quick` (about 25 s).
     6. FS-6 and later: `godot --path game -- --fs6 --quick` (about 30 s). Older captures that need a still scene take `--no-motion`.
+    7. FS-7 and later: `python tools/art/paintkit/export_snoutroot.py` (cached; about 50 s for everything) and `godot --path game -- --fs7 --quick` (about 35 s).
+  - **Token/time budget (owner, 2026-12-09):** each probe once per change set; at the checkpoint one normal and one stress run, no A/B duplicates; older probes only when a change touches their systems.
   - **Checkpoints only:** the full probe, normal and `--stress` (30 s benchmark each), and the route movie (`--fs3b3-route` with `--write-movie`), cut into GIFs with `tools/cut_route_gifs.py`.
 - **Benchmark timing:** under vsync Godot smooths `delta`, so benchmarks time frames with `Time.get_ticks_usec()`.
 

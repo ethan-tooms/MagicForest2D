@@ -1,0 +1,16 @@
+{
+  "avg_gpu_ms": 7.22,
+  "occlusion": true,
+  "route": {
+    "avg_fps": 124.6,
+    "frames": 3735,
+    "one_percent_low_fps": 88.2,
+    "worst_frame_ms": 29.52
+  },
+  "sort_checks": 6790,
+  "sort_errors": 0,
+  "sort_errors_by_prop": {},
+  "stress": true,
+  "tag": "fs7_stress",
+  "targets": 16
+}

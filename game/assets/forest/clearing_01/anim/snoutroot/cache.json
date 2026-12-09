@@ -1,0 +1,20 @@
+{
+ "idle_W": "5e2245f6b10cadba",
+ "idle_SW": "c080b9f04176f254",
+ "idle_NW": "6a50d0bfe45016bc",
+ "walk_W": "d7bbf389b1fad985",
+ "walk_SW": "f840b812897cc0e0",
+ "walk_NW": "ba67a918bff49bef",
+ "alert_W": "2cac4d4953c3c97d",
+ "alert_SW": "622553db69afd25e",
+ "alert_NW": "669901e9adadb243",
+ "flee_W": "3f70a9317dac77ad",
+ "flee_SW": "958c06a97f63f8f0",
+ "flee_NW": "f6c634aa1728c08d",
+ "burrow_W": "0f1fbc29e372180a",
+ "burrow_SW": "63cd84c9d8b8f808",
+ "burrow_NW": "e40ada1bfa08482b",
+ "emerge_W": "b13d2c006cc721e8",
+ "emerge_SW": "d31d21a7b44631a5",
+ "emerge_NW": "8781454b58cb54eb"
+}

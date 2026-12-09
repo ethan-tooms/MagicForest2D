@@ -5,8 +5,7 @@ extends PanelContainer
 
 var tuning: Resource
 var save_path := ""
-var env_tuning: Resource
-var env_path := ""
+var extra: Array = []          # FS-6/7: more sections, [heading, resource, save path]
 var _status: Label
 
 
@@ -21,11 +20,11 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	scroll.add_child(box)
 	_section(box, "Movement & camera tuning (F6)", tuning)
-	if env_tuning:
+	for e: Array in extra:
 		box.add_child(HSeparator.new())
-		_section(box, "Environment motion (FS-6)", env_tuning)
+		_section(box, e[0], e[1])
 	var save := Button.new()
-	save.text = "Save to " + save_path + (" + " + env_path if env_tuning else "")
+	save.text = "Save (%d files)" % (1 + extra.size())
 	save.pressed.connect(_save)
 	box.add_child(save)
 	_status = Label.new()
@@ -71,6 +70,7 @@ func _section(box: VBoxContainer, heading: String, res: Resource) -> void:
 func _save() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(save_path.get_base_dir()))
 	var err := ResourceSaver.save(tuning, save_path)
-	if env_tuning and err == OK:
-		err = ResourceSaver.save(env_tuning, env_path)
+	for e: Array in extra:
+		if err == OK:
+			err = ResourceSaver.save(e[1], e[2])
 	_status.text = "saved" if err == OK else "save failed (%d)" % err
