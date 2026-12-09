@@ -1,0 +1,36 @@
+{
+  "_doc": "VX-1 P3 shared scene layout. World metres, Godot axes: x right, z toward the viewer's lower-left, y up. Used by P3-A (projected to 2D), P3-B and P3-C so all three show the identical scene.",
+  "camera": {
+    "projection": "orthographic",
+    "pitch_deg": -30,
+    "yaw_deg": 45,
+    "ortho_size_m": 11.5,
+    "player_height_px_at_1080p": 130,
+    "follow": "player"
+  },
+  "clearing": {"center": [0, 0], "size_m": [22, 12], "border_ellipse_m": [9.5, 6.0]},
+  "player": {"pos": [0.0, 0.0], "facing_deg": 225},
+  "snoutroot": {"pos": [3.4, 1.0], "facing_deg": 200, "state_cycle": ["idle_sniff", "alert"]},
+  "glowcaps": [
+    {"pos": [-2.6, 0.7], "variant": "cluster_5", "phase": 0.0},
+    {"pos": [2.1, 0.3], "variant": "cluster_4", "phase": 0.33},
+    {"pos": [5.2, -2.7], "variant": "cluster_3", "phase": 0.66}
+  ],
+  "trees": [
+    {"pos": [-6.6, -3.4], "kind": "hero_gnarled", "lean_deg": -8},
+    {"pos": [6.8, -4.2], "kind": "support_a", "lean_deg": 6},
+    {"pos": [-8.6, 3.6], "kind": "support_b", "lean_deg": 3}
+  ],
+  "log": {"pos": [-1.4, -3.9], "yaw_deg": 20, "length_m": 3.2},
+  "stones": [[1.1, -1.6], [-3.9, -1.0], [4.0, 2.6], [-0.8, 2.9], [6.3, 0.4], [-5.1, 2.2]],
+  "roots_from": "hero_gnarled",
+  "undergrowth_ring": {"count": 30, "kinds": ["fern", "berry_bush", "bracken"], "seed": 7},
+  "lighting": {
+    "moon": {"color": "#7d93d6", "energy": 0.35, "pitch_deg": -55, "yaw_deg": -140},
+    "ambient": {"color": "#2a3358", "energy": 0.3},
+    "lantern": {"color": "#ffb35c", "energy_on": 2.2, "range_on_m": 7.0, "energy_dimmed": 0.45, "range_dimmed_m": 4.0},
+    "glowcap": {"color": "#5ff0e0", "energy": 0.9, "range_m": 3.0, "pulse_hz": 0.35},
+    "fog": {"color": "#22304a", "density": 0.35, "height_m": 0.8}
+  },
+  "autopilot_route": [[0, 0], [-2.0, 0.2], [-1.6, -2.4], [1.4, -1.2], [2.4, 0.8], [0, 0]]
+}

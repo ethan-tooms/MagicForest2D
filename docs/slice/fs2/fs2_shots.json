@@ -1,0 +1,37 @@
+{
+  "fs2_colliders": {
+    "facing": 1.0,
+    "player_screen": [
+      960.0,
+      600.0
+    ]
+  },
+  "fs2_lantern_facing_left": {
+    "facing": -1.0,
+    "player_screen": [
+      985.6,
+      601.6
+    ]
+  },
+  "fs2_lantern_path": {
+    "facing": 1.0,
+    "player_screen": [
+      937.3,
+      591.5
+    ]
+  },
+  "fs2_lantern_shrine": {
+    "facing": -1.0,
+    "player_screen": [
+      994.9,
+      611.6
+    ]
+  },
+  "fs2_start": {
+    "facing": 1.0,
+    "player_screen": [
+      960.0,
+      600.0
+    ]
+  }
+}

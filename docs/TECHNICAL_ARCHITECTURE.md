@@ -1,0 +1,138 @@
+# Night Market Forager — Technical Architecture
+
+**Status:** v2 (2026-12-08). Engine and renderer are in use. The art pipeline is **improved hand-painted 2D** (D-022, D-032). Sections marked *Open* are decided inside the forest-slice buckets (`docs/slice/FOREST_SLICE_PLAN.md`).
+
+## 1. Development machine (inspected 2026-12-08)
+
+| Item | Value | Implication |
+|---|---|---|
+| CPU | Intel Core i3-1315U (6 cores / 8 threads) | Keep scripts light; offline art rendering is slow (forest still about 9.5 min) |
+| RAM | 11.7 GB | Fine |
+| GPU | Intel UHD Graphics (integrated) | **Compatibility (OpenGL 3.3) renderer**; fill rate and overdraw are the main GPU risk |
+| Display | 1920 × 1080 | Design resolution 1920×1080 |
+| Installed | Godot 4.7.2, Git, Python 3.13 (numpy, Pillow), Krita, ffmpeg, Blender 5.3 | Paintkit runs in Python; Blender is no longer in the art pipeline |
+
+## 2. Engine & renderer
+
+**Godot 4.7.2, GL Compatibility** (D-002, D-032).
+
+| Benchmark (1080p window) | Result |
+|---|---|
+| Side-view spike, baseline: 20 lights, 4 shadow lights, 600 particles | 389 FPS average, 1% low 270 |
+| VX-1 P1 storybook scene | 157.6 FPS average, 1% low 120 |
+
+There is large headroom, but none of these used full-resolution painted textures. FS-1 sets the real baseline.
+
+## 3. Rendering pipeline (implemented in FS-1, 2026-12-08)
+
+```
+Paintkit (Python, offline)                              Godot (runtime)
+tools/art/paintkit/export_forest.py                     scenes/forest/clearing_01.tscn + scripts/forest/clearing_builder.gd
+──────────────────────────────────                      ──────────────────────────────────────────────────────────
+ground.png  (unlit colour, static contact shadows)  →   one Sprite2D, fs_ground.gdshader (flat normal)
+ground_extra.png (RGB emission, A moon dapples)     →   sampled by fs_ground.gdshader
+sprites/<key>.png, _n.png, _e.png + JSON foot       →   Sprite2D + CanvasTexture (diffuse / normal / specular slot = emission)
+                                                        in one y-sorted World node; origin = foot; mirror = scale.x -1;
+                                                        ONE shared ShaderMaterial (fs_world.gdshader)
+sprites/<key>_g.png (pre-blurred bloom, half res)   →   child Sprite2D of its sprite, fs_glow.gdshader (additive)
+sprites/crown_<tree>.png                            →   child Sprite2D of a tree whose sprite is cut at the top
+clearing_01.json lights                             →   FsLighting: a float data texture (3 texels per light) in a global uniform
+fx/mist.png (alpha), far fog constants              →   global uniforms, applied inside the lit shaders before the tonemap
+fx/shafts.png, sparkle kernels                      →   additive world sprites (FS-6 animates them)
+fx/frame.png, fx/vignette_grain.png                 →   CanvasLayer 1 (frame), CanvasLayer 2 (multiply)
+```
+
+- **Lighting model (T-3, decided in FS-1):** VF-B's grade is evaluated per pixel in our own canvas shaders, not with Godot `Light2D` nodes.
+  - Per pixel: `out = albedo · (ambient + dapples + moon rim + Σ pools · N·L) + emission`, then fog/mist, then VF-B's tonemap `x/(1+0.35x)·1.18`.
+  - Pools use VF-B's falloff on the ground plane. Sprite pixels use a "ground y" squashed 4× toward their foot, so a tall sprite is lit by the pool it stands in.
+  - **Why not Light2D:**
+    1. A `PointLight2D` evaluates its texture at each pixel's screen position, so the forager's head (130 px above the pool centre) went dark next to its own lantern.
+    2. The Compatibility renderer's 2D framebuffer is 8-bit (no HDR 2D), so fog over bright emission must happen before the tonemap, inside the shader.
+  - Cost: one shader loop over ≤ 32 lights per lit pixel. Measured in FS-1: the lights are the largest single cost and still leave large headroom (see the FS-1 checkpoint).
+- **Bloom (T-4):** pre-blurred per sprite at export (VF-B's three blurs), drawn as an additive child of its sprite. It is faded by the same fog amount; sprites in front cover it. There is no runtime blur pass.
+- **Ground (T-1):** one painted plate per clearing as a single texture (3072×1728, 21 MB), not chunks. Off-screen pixels cost nothing and there are no seams. Chunk only if a clearing exceeds 4096 px.
+- **Textures (T-5):** lossless, no mipmaps (the camera never zooms). FS-1 clearing: about 134 MB of texture memory, budget 400 MB. VRAM compression is not needed; revisit in FS-8.
+- **Atmosphere order (mirrors VF-B):** lit colour → far fog (screen height) + mist (world) → tonemap → bloom → sparkles → moon shafts → foreground frame → vignette and grain.
+- **Matching rule:** an in-engine clearing must be compared with VF-B. Mean brightness outside the lantern pool, the pool/outside ratio (≥ 2.3) and a side-by-side image are recorded each bucket.
+- **Y-sorting:** one `y_sort_enabled` world node. Every standing object's origin is its foot point. Ground decals (moss, packed soil, tracks) sit below, not sorted.
+- **Occlusion:** *Open → FS-4.* Proposed approach:
+  - tall props carry an "occluder rect"
+  - when the player's or a creature's sprite bounds overlap it and the entity is behind (smaller foot y), the prop's alpha tweens to 0.35
+  - a silhouette pass (the player drawn again in a flat colour, with `z_index` above and a mask) keeps the forager visible
+- **Collision (implemented in FS-2):**
+  - The exporter derives a ground footprint for each blocking sprite from its alpha at the foot line: a 2:1 ellipse, or a capsule for long horizontal props.
+  - It also writes a walkable boundary polygon.
+  - The builder makes these into `StaticBody2D` colliders.
+  - The player is a `CharacterBody2D` (floating mode) with a horizontal capsule at the feet. It moves in screen space with screen-relative input. Vertical speed = horizontal × 0.5 (tunable), so ground speed is equal in every direction.
+- **Frame order, instead of physics interpolation (FS-2):** player, camera and lighting all update in `_process`, in a fixed order by `process_priority`:
+  1. capture/autopilot −20
+  2. player −10
+  3. follow camera 0
+  4. light upload 10
+
+  This gives no jitter at any frame rate and no input lag (FS-2 recording analysis).
+- **Benchmark timing:** under vsync Godot smooths `delta`, so benchmarks time frames with `Time.get_ticks_usec()`.
+
+## 4. Project structure
+
+```
+2d_game/
+  docs/                       # project documents; docs/art/approved = VF-A, VF-B
+  tools/art/paintkit/         # art SOURCE (Python): paintkit2, designs*, face, forest_still*, exporters
+  game/                       # Godot project
+    assets/forest/{ground,props,plants,chars,creatures,fx}/   # exported PNG + _n + _e + JSON
+    data/                     # Resources (.tres): ingredients, creatures …
+    scenes/forest/  scenes/common/  scenes/tests/
+    scripts/core/  scripts/forest/  scripts/tests/
+    benchmarks/               # JSON results + screenshots per bucket
+  (vx1/ assets, scenes and scripts stay as an archive until the slice replaces them)
+```
+
+## 5. Architecture principles
+
+- **Data-driven:** ingredients, recipes, creatures and conditions are `Resource` classes saved as `.tres`.
+- **Minimal autoloads:** `InputSetup` (existing), later `GameState`, `EventBus`, `SaveSystem`.
+- **Scene per phase:** Forest, Prep and Market.
+- **AI:** creatures and spirits use small state machines (Idle → Notice → Alert → Flee/Chase → Recover), with light and sound perception.
+- **Determinism:** seeded per night.
+- **Art reproducibility:** every exported asset is generated by a committed script (Art Bible §4).
+
+## 6. Performance budget (target 60 FPS with headroom on the dev laptop)
+
+**Target:**
+- 60 FPS locked, with the **unlocked average ≥ 100 FPS** and the **1% low ≥ 75 FPS** at 1080p in the slice clearing. That leaves headroom for UI, audio, more creatures and the market.
+- **Measure before compromising:** the profiler, the frame-time graph, draw calls and texture memory are recorded each bucket. A visual compromise is proposed only with a measured bottleneck.
+
+**Starting limits (revise with data):**
+
+| Item | Limit |
+|---|---|
+| Visible 2D lights (each light redraws the lit items it touches) | ≤ 16 |
+| Shadow-casting lights | ≤ 2 |
+| Live particles | ≤ 400 |
+| Full-screen fog/overlay layers | ≤ 3 |
+| Texture memory for one clearing | ≤ 400 MB (VRAM-compressed where it does not hurt the brushwork) |
+| Script time per frame | ≤ 2 ms |
+
+**Known risks on Intel UHD:**
+- overdraw from large translucent sprites (mist, canopy frame, foliage)
+- Compatibility-renderer 2D lights rendering in extra passes per light
+- large uncompressed textures
+
+## 7. Open technical decisions
+
+| # | Decision | Decided in |
+|---|---|---|
+| D-034 | Character animation method: frames rendered from the Paintkit rig vs a Godot cut-out rig; number of painted views (5 mirrored to 8, proposed) | FS-3 |
+| T-1 | Ground: **one painted plate per clearing, single texture** (decided FS-1) | ✔ FS-1 |
+| T-2 | Occlusion: rect-overlap fade + silhouette (proposed) vs a shader-based fade | FS-4 |
+| T-3 | Lighting: **VF-B grade in custom canvas shaders with a light data texture** (decided FS-1, replaces the proposed Light2D approach; see §3) | ✔ FS-1, re-checked in FS-6 |
+| T-4 | Bloom: **pre-blurred per-sprite glow, additive child sprite** (decided FS-1) | ✔ FS-1 |
+| T-5 | Textures: **lossless** for now (134 MB in FS-1) | ✔ FS-1, revisit FS-8 |
+| D-007 (rest) | Market camera framing | Market phase |
+
+## 8. Testing, deployment, version control
+
+- **Testing:** GUT for logic once the game has data; headless runs; the benchmark recorder (`scripts/tests/benchmark_recorder.gd`) is reused for each bucket's performance capture.
+- **Deployment:** Windows first; Steam via GodotSteam later; itch.io private builds for playtests.
+- **Version control:** Git (remote `ethan-tooms/MagicForest2D`). Commits only with the owner's go-ahead. Git LFS once art volume grows.

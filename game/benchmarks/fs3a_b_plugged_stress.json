@@ -1,0 +1,22 @@
+{
+  "anim": "b",
+  "avg_draw_calls": 391.8,
+  "avg_gpu_ms": 8.32,
+  "planted_boot_drift_px": {
+    "contacts": 33,
+    "max": 0.0,
+    "mean": 0.0
+  },
+  "stress": true,
+  "tag": "plugged_stress",
+  "texture_mem_mb": 157.5,
+  "video_mem_mb": 190.0,
+  "walk_speed": 205.0,
+  "walking": {
+    "avg_fps": 114.3,
+    "avg_frame_ms": 8.75,
+    "frames": 6858,
+    "one_percent_low_fps": 86.6,
+    "worst_frame_ms": 34.94
+  }
+}

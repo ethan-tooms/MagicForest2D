@@ -1,0 +1,49 @@
+# Night Market Forager — Development Roadmap
+
+**Status:** DRAFT. Only the current bucket may be worked on, and only once approved.
+
+## Phases
+
+| Phase | Goal | Exit criterion |
+|---|---|---|
+| 0. Pre-production | Decisions, toolkit, tech spike, style tests, Art Bible v1 | Art standard + engine approved |
+| 1. Forest prototype | Prove foraging + stealth is fun with greybox/test art | Owner finds a 5-min forest run fun |
+| 2. Market prototype | Prove cooking/serving is fun | Owner finds a 5-min market shift fun |
+| 3. Loop prototype | Connect forest ↔ market over 3 days | Loop creates "one more night" pull |
+| 4. Vertical slice | Production-quality art & audio for MVP scope | Playtest build on itch.io (private) |
+| 5. Steam page & demo | Capsule art, trailer, wishlists | Steam page live |
+| 6. Production | Full content | — |
+
+## Buckets (revised 2026-12-08: forest slice FS-1…FS-8 replaces B4, B6, B9a; see slice/FOREST_SLICE_PLAN.md)
+
+| # | Bucket | Depends on | Status |
+|---|---|---|---|
+| B1 | Tech foundation: Godot project, Git, renderer benchmark (side-view spike done; renderers both far above 60 FPS) | D-002, D-009 | Part 1 complete (not yet committed); part 2 replaced by VX-1 |
+| VX-1 | Visual exploration: same forest vignette in approaches A, B, C (optional D), with performance + workflow notes | B1, D-024 | In progress — P1 + P2 reviewed by owner (2026-12-08); P3 experiment (A improved 2D / B 2D-first hybrid / C improved 3D) approved 2026-12-08; check-in 1 reviewed: owner keeps the P3 direction as baseline |
+| VX-1R | Refinement + environment validation (vx1/REFINE_PLAN.md, vx1/r/FACE_AND_FOREST_PLAN.md) | VX-1 P3 check-in 1, D-026 | **Complete** — visual foundation approved 2026-12-08 (D-032): VF-A forager character, VF-B forest environment (docs/art/approved/). R3–R6 superseded by the forest slice (D-033) |
+| ART-1 | Art Bible v3: approved foundation + production conventions | D-032 | **Done** 2026-12-08 (docs/ART_BIBLE.md v3) |
+| FS-1 | Static clearing in Godot: Paintkit → Godot asset bridge, VF-B clearing rebuilt with Godot lighting, performance baseline | D-032, B1 | **Complete** — accepted by owner 2026-12-08 (slice/FS1_CHECKPOINT.md) |
+| FS-2 | Player movement & camera: 8-direction dimetric movement, collision, camera follow & framing, lantern follows player | FS-1 | **Complete — accepted 2026-12-08** (slice/FS2_CHECKPOINT.md) |
+| FS-3 | Directional views + idle/walk/run animation (decides D-034). Split: FS-3a method test + SE design key, then FS-3b production | FS-2 | **FS-3a done — D-034 = A rendered frames (owner, 2026-12-08); FS-3b to be planned** (slice/FS3A_CHECKPOINT.md) |
+| FS-4 | Depth sorting & occlusion: foot-point sorting audit, prop fade, player silhouette | FS-3 | Proposed |
+| FS-5 | Ingredient interaction & gathering: glowcaps, in-range highlight, harvest animation, picked state, basket count | FS-4 | Proposed |
+| FS-6 | Environmental animation & lighting: sway, pulse, particles, lantern on/dim, light tuning vs VF-B | FS-1 (best after FS-5) | Proposed |
+| FS-7 | Snoutroot movement & behaviour: wander/sniff/alert/flee/burrow, reacts to player & lantern | FS-4 | Proposed |
+| FS-8 | Performance validation & slice capture: stress test, profiling, fixes, recorded playthrough | FS-1…FS-7 | Proposed |
+| VX-2 | Market stall + one dish in the approved style | after FS-8 | Proposed |
+| B5 | Lantern: oil timer & gameplay rules (visuals done in FS-2/FS-6) | FS-8 | Proposed |
+| B7 | Basket/inventory + camp return flow | FS-5 | Proposed |
+| B8 | First spirit: perception & FSM | FS-8 | Proposed |
+| B9 | Hiding + lure (occlusion visuals done in FS-4) | B8 | Proposed |
+| B9b | Snare: place, bait, catch, Startled quality | FS-7 | Proposed |
+| B9c | Fishing prototype (Moonminnow) | FS-5 | Proposed |
+| B10 | Clearing system: clearing scenes, exits, RunGenerator chaining 3 clearings | FS-8 | Proposed |
+| B11 | Market hub scene (iso) + counter interaction | B1 | Proposed |
+| B12 | First customer & order | B11 | Proposed |
+| B13 | First recipe + one cooking technique | FS-5, B12 | Proposed |
+| B14 | Serving, feedback, revenue | B13 | Proposed |
+
+Later buckets (loop, Kinship, conditions, upgrades, save, audio, polish) will be broken down after Phase 1–2 learnings.
+
+## Rough timeline (honest estimate, part-time solo + Claude)
+- Phase 0: 2–4 weeks · Phases 1–3: 2–3 months · Vertical slice: +2–3 months · Full game: 12–24 months total. Art throughput is the main uncertainty.

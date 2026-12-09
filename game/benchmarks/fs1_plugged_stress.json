@@ -1,0 +1,93 @@
+{
+  "bench_seconds": 60.0,
+  "breakdown_all": {
+    "avg_fps": 106.3,
+    "avg_frame_ms": 9.41,
+    "frames": 745,
+    "one_percent_low_fps": 105.0,
+    "pct_frames_over_16_7ms": 0.0,
+    "worst_frame_ms": 9.66
+  },
+  "breakdown_ground_only": {
+    "avg_fps": 247.6,
+    "avg_frame_ms": 4.04,
+    "frames": 1734,
+    "one_percent_low_fps": 240.0,
+    "pct_frames_over_16_7ms": 0.0,
+    "worst_frame_ms": 4.69
+  },
+  "breakdown_no_glow_fx": {
+    "avg_fps": 124.3,
+    "avg_frame_ms": 8.05,
+    "frames": 871,
+    "one_percent_low_fps": 120.0,
+    "pct_frames_over_16_7ms": 0.0,
+    "worst_frame_ms": 8.78
+  },
+  "breakdown_no_lights": {
+    "avg_fps": 274.7,
+    "avg_frame_ms": 3.64,
+    "frames": 1924,
+    "one_percent_low_fps": 240.0,
+    "pct_frames_over_16_7ms": 0.0,
+    "worst_frame_ms": 5.26
+  },
+  "breakdown_no_screen_layers": {
+    "avg_fps": 115.9,
+    "avg_frame_ms": 8.63,
+    "frames": 813,
+    "one_percent_low_fps": 110.0,
+    "pct_frames_over_16_7ms": 0.0,
+    "worst_frame_ms": 10.39
+  },
+  "breakdown_no_world_sprites": {
+    "avg_fps": 189.3,
+    "avg_frame_ms": 5.28,
+    "frames": 1326,
+    "one_percent_low_fps": 180.0,
+    "pct_frames_over_16_7ms": 0.0,
+    "worst_frame_ms": 5.85
+  },
+  "camera_sweep": {
+    "avg_fps": 111.3,
+    "avg_frame_ms": 8.98,
+    "frames": 3341,
+    "one_percent_low_fps": 90.0,
+    "pct_frames_over_16_7ms": 0.0,
+    "worst_frame_ms": 12.5
+  },
+  "counts": {
+    "crowns": 37,
+    "glows": 23,
+    "sparkles": 284,
+    "sprites": 149
+  },
+  "driver": "3.3.0 - Build 32.0.101.7076",
+  "lights": 20,
+  "main": {
+    "avg_cpu_render_ms": 2.26,
+    "avg_draw_calls": 369.1,
+    "avg_fps": 108.3,
+    "avg_frame_ms": 9.23,
+    "avg_gpu_ms": 8.73,
+    "frames": 6499,
+    "one_percent_low_fps": 90.9,
+    "pct_frames_over_16_7ms": 0.02,
+    "worst_frame_ms": 140.89
+  },
+  "renderer": "gl_compatibility",
+  "static_framing": {
+    "avg_fps": 105.3,
+    "avg_frame_ms": 9.5,
+    "frames": 3158,
+    "one_percent_low_fps": 100.3,
+    "pct_frames_over_16_7ms": 0.03,
+    "worst_frame_ms": 140.89
+  },
+  "stress": true,
+  "tag": "plugged_stress",
+  "texture_mem_mb": 154.3,
+  "video_adapter": "Intel(R) UHD Graphics",
+  "video_mem_mb": 186.8,
+  "window_size": "(1920, 1080)"
+}

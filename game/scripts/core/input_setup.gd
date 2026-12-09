@@ -1,0 +1,54 @@
+extends Node
+## Registers the game's input actions at startup.
+## Keeping them in code keeps the bindings readable and reviewable.
+## Gamepad (FS-2): left stick moves, B or right trigger runs.
+
+const KEY_ACTIONS := {
+	"move_left": [KEY_A, KEY_LEFT],
+	"move_right": [KEY_D, KEY_RIGHT],
+	"move_up": [KEY_W, KEY_UP],
+	"move_down": [KEY_S, KEY_DOWN],
+	"run": [KEY_SHIFT],
+	"jump": [KEY_SPACE],
+	"toggle_lantern": [KEY_L],
+	"toggle_debug": [KEY_F3],
+	"compare_reference": [KEY_F4],
+	"camera_reset": [KEY_HOME],
+	"open_vx1_archive": [KEY_F10],
+	"toggle_tuning": [KEY_F6],
+	"toggle_colliders": [KEY_F7],
+	"toggle_free_camera": [KEY_F8],
+	"toggle_anim_method": [KEY_F9],
+	"prototype_1": [KEY_1],
+	"prototype_2": [KEY_2],
+	"prototype_3": [KEY_3],
+	"back_to_menu": [KEY_ESCAPE],
+}
+
+
+func _enter_tree() -> void:
+	for action: String in KEY_ACTIONS:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+		for keycode: Key in KEY_ACTIONS[action]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = keycode
+			InputMap.action_add_event(action, ev)
+	_add_gamepad()
+
+
+func _add_gamepad() -> void:
+	for pair in [["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0],
+			["move_up", JOY_AXIS_LEFT_Y, -1.0], ["move_down", JOY_AXIS_LEFT_Y, 1.0]]:
+		var ev := InputEventJoypadMotion.new()
+		ev.axis = pair[1]
+		ev.axis_value = pair[2]
+		InputMap.action_add_event(pair[0], ev)
+		InputMap.action_set_deadzone(pair[0], 0.2)
+	var b := InputEventJoypadButton.new()
+	b.button_index = JOY_BUTTON_B
+	InputMap.action_add_event("run", b)
+	var rt := InputEventJoypadMotion.new()
+	rt.axis = JOY_AXIS_TRIGGER_RIGHT
+	rt.axis_value = 1.0
+	InputMap.action_add_event("run", rt)

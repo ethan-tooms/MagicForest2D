@@ -1,0 +1,12 @@
+{
+  "adapter": "Intel(R) UHD Graphics",
+  "avg_fps": 157.6,
+  "draw_calls_last_frame": 68.0,
+  "one_percent_low_fps": 120.0,
+  "pct_frames_over_16_7ms": 0.0,
+  "prototype": "p1",
+  "renderer": "gl_compatibility",
+  "video_mem_mb": 88.7,
+  "window": "(1920, 1080)",
+  "worst_frame_ms": 8.7
+}

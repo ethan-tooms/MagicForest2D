@@ -1,0 +1,68 @@
+; Night Market Forager — Godot project settings.
+; Illustrated 1080p conventions: see docs/ART_BIBLE.md and docs/ART_EXPLORATION_PLAN.md.
+
+config_version=5
+
+[application]
+
+config/name="Night Market Forager"
+config/description="Forest slice (FS-1). VX-1 prototypes stay reachable with F10."
+run/main_scene="res://scenes/forest/clearing_01.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[autoload]
+
+InputSetup="*res://scripts/core/input_setup.gd"
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/window_width_override=1600
+window/size/window_height_override=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=3
+environment/defaults/default_clear_color=Color(0.03, 0.04, 0.08, 1)
+anti_aliasing/quality/msaa_2d=1
+anti_aliasing/quality/msaa_3d=1
+
+[shader_globals]
+
+fs_light_data={
+"type": "sampler2D",
+"value": ""
+}
+fs_light_count={
+"type": "int",
+"value": 0
+}
+fs_ambient={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 1)
+}
+fs_moon_rim={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 1)
+}
+fs_mist={
+"type": "sampler2D",
+"value": ""
+}
+fs_mist_rect={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 1)
+}
+fs_fog={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+fs_mist_layers={
+"type": "int",
+"value": 1
+}

@@ -1,0 +1,262 @@
+{
+ "parts": [
+  {
+   "name": "basket",
+   "size": [
+    52,
+    66
+   ],
+   "origin": [
+    -60.17,
+    -115.45
+   ],
+   "emission": false
+  },
+  {
+   "name": "barm",
+   "size": [
+    26,
+    38
+   ],
+   "origin": [
+    -31.17,
+    -79.45
+   ],
+   "emission": false
+  },
+  {
+   "name": "bmitt",
+   "size": [
+    23,
+    22
+   ],
+   "origin": [
+    -37.17,
+    -55.45
+   ],
+   "emission": false
+  },
+  {
+   "name": "leg0",
+   "size": [
+    17,
+    37
+   ],
+   "origin": [
+    -15.17,
+    -40.45
+   ],
+   "emission": false
+  },
+  {
+   "name": "boot0",
+   "size": [
+    35,
+    23
+   ],
+   "origin": [
+    -25.17,
+    -18.45
+   ],
+   "emission": false
+  },
+  {
+   "name": "leg1",
+   "size": [
+    17,
+    38
+   ],
+   "origin": [
+    -1.17,
+    -40.45
+   ],
+   "emission": false
+  },
+  {
+   "name": "boot1",
+   "size": [
+    35,
+    24
+   ],
+   "origin": [
+    -7.17,
+    -18.45
+   ],
+   "emission": false
+  },
+  {
+   "name": "cloak",
+   "size": [
+    70,
+    65
+   ],
+   "origin": [
+    -36.17,
+    -86.45
+   ],
+   "emission": false
+  },
+  {
+   "name": "apron",
+   "size": [
+    40,
+    48
+   ],
+   "origin": [
+    -19.17,
+    -72.45
+   ],
+   "emission": false
+  },
+  {
+   "name": "belt",
+   "size": [
+    46,
+    39
+   ],
+   "origin": [
+    -21.17,
+    -68.45
+   ],
+   "emission": false
+  },
+  {
+   "name": "scarf",
+   "size": [
+    48,
+    43
+   ],
+   "origin": [
+    -24.17,
+    -83.45
+   ],
+   "emission": false
+  },
+  {
+   "name": "pole",
+   "size": [
+    41,
+    112
+   ],
+   "origin": [
+    7.83,
+    -113.45
+   ],
+   "emission": false
+  },
+  {
+   "name": "lantern",
+   "size": [
+    25,
+    33
+   ],
+   "origin": [
+    32.83,
+    -111.45
+   ],
+   "emission": true
+  },
+  {
+   "name": "farm",
+   "size": [
+    23,
+    31
+   ],
+   "origin": [
+    6.83,
+    -80.45
+   ],
+   "emission": false
+  },
+  {
+   "name": "fmitt",
+   "size": [
+    23,
+    22
+   ],
+   "origin": [
+    11.83,
+    -62.45
+   ],
+   "emission": false
+  },
+  {
+   "name": "head",
+   "size": [
+    86,
+    70
+   ],
+   "origin": [
+    -53.17,
+    -136.45
+   ],
+   "emission": false
+  }
+ ],
+ "rig": {
+  "barm": {
+   "a": [
+    -13.967,
+    -73.058
+   ],
+   "b": [
+    -23.636,
+    -47.273
+   ]
+  },
+  "farm": {
+   "a": [
+    14.504,
+    -73.058
+   ],
+   "b": [
+    22.025,
+    -54.793
+   ]
+  },
+  "leg0": {
+   "top": [
+    -5.909,
+    -35.455
+   ],
+   "low": [
+    -6.983,
+    -13.967
+   ]
+  },
+  "leg1": {
+   "top": [
+    6.446,
+    -35.455
+   ],
+   "low": [
+    8.058,
+    -13.967
+   ]
+  },
+  "hem": {
+   "y0": -55.868,
+   "y1": -26.86
+  },
+  "scarf_y0": -70.909,
+  "fhand": [
+   22.025,
+   -52.107
+  ],
+  "hook": [
+   42.975,
+   -100.992
+  ]
+ },
+ "walk": {
+  "step_units_px": 16.8,
+  "contact": 0.56,
+  "lift_px": 3.76,
+  "cycle_ground_px": 60.0,
+  "px_per_unit": 0.5371900826446281
+ },
+ "glow_pad": 120,
+ "glow_scale": 2,
+ "paint_seconds_total": 7.5,
+ "note": "parts in paint order; each painted alone at rest (own outline, no cast shadows from other parts)"
+}

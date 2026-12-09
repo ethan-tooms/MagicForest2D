@@ -1,0 +1,23 @@
+{
+  "avg_draw_calls": 20.8,
+  "avg_fps": 388.9,
+  "driver_version": "3.3.0 - Build 32.0.101.7076",
+  "frames_measured": 7779,
+  "internal_size": "(640.0, 360.0)",
+  "one_percent_low_fps": 270.0,
+  "pct_frames_over_16_7ms": 0.05,
+  "renderer": "gl_compatibility",
+  "shadow_lights_actual": 4,
+  "tier": "baseline",
+  "tier_config": {
+    "fireflies": 400,
+    "fog_layers": 2,
+    "lights": 20,
+    "shadow_lights": 4,
+    "spores": 200
+  },
+  "video_adapter": "Intel(R) UHD Graphics",
+  "video_mem_mb": 35.5,
+  "window_size": "(1920, 1080)",
+  "worst_frame_ms": 45.56
+}

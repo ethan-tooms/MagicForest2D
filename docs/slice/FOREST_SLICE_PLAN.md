@@ -1,0 +1,398 @@
+# Forest Slice Plan — validating the approved look through gameplay (D-033)
+
+**Status:** FS-1 complete (accepted 2026-12-08, `FS1_CHECKPOINT.md`). FS-2 complete (accepted 2026-12-08, `FS2_CHECKPOINT.md`). FS-3a done (`FS3A_CHECKPOINT.md`): **D-034 = A, rendered frames** (owner, 2026-12-08). FS-3…FS-8 proposed. Every later bucket is planned again in full (objective, dependencies, exact scope, acceptance, risks) and approved before it starts.
+
+**References:**
+- VF-A `docs/art/approved/VF-A_forager_character.png`
+- VF-B `docs/art/approved/VF-B_forest_environment.png`
+- Conventions: `docs/ART_BIBLE.md` v3
+- Pipeline and budget: `docs/TECHNICAL_ARCHITECTURE.md` v2
+
+**Rules for every bucket:**
+- No art-style reinterpretation.
+- Refinements stay inside the allowed list (D-032).
+- Performance is measured every bucket, and visual compromises are proposed only with a measured bottleneck.
+
+**Each bucket ends with a checkpoint containing:**
+- screenshots or a recording
+- performance results
+- complete / incomplete
+- deviations
+- a recommendation for the next bucket
+
+Then I stop and wait for review.
+
+## Sequence and dependency order
+
+```
+FS-1 static clearing in Godot ──► FS-2 movement + camera ──► FS-3 directional animation ──► FS-4 depth sorting + occlusion
+        │                                                                                     │
+        └──────────────────────────────────────► FS-6 environment animation + lighting        ├──► FS-5 ingredients + gathering
+                                                                                              └──► FS-7 snoutroot
+                                                            all ──► FS-8 performance validation + slice capture
+```
+
+**Why this order:**
+1. **FS-1 comes first** because everything else depends on proving that the approved still survives the move into a real-time engine. This means exporting separate sprites, lighting them in Godot, keeping 60 FPS and holding the lantern's dominance. If that fails, every later bucket would be built on the wrong foundation.
+2. **Movement and camera (FS-2)** come before animation, so animation timing is tuned to the real speed and camera distance.
+3. **Animation (FS-3)** comes before occlusion, because the fade and silhouette depend on the real sprite bounds of each direction.
+4. **Sorting and occlusion (FS-4)** come before ingredients and creatures, because both add moving and standing sprites that must sort correctly.
+5. **Environmental animation (FS-6)** only needs FS-1, but is scheduled after FS-5 so the lighting is tuned once with interactive glow present (the separation between decoration and interactive objects).
+6. **FS-8** is the final validation of the whole slice. Performance is also measured in every bucket, not only at the end.
+
+---
+
+## FS-1 — Static clearing in Godot (complete, accepted 2026-12-08 — see FS1_CHECKPOINT.md)
+
+**Objective:** Rebuild the VF-B clearing as a live Godot scene, with lighting done in the engine (not baked), from assets exported by Paintkit. Show it matches VF-B, and set the real performance baseline on the dev laptop.
+
+**Dependencies:**
+- D-032 (approved references)
+- the existing Godot project and benchmark recorder (B1)
+- `forest_still2.py` placements and designs
+
+No new tools are needed.
+
+### What will be implemented
+
+**1. Paintkit → Godot exporter** (`tools/art/paintkit/export_forest.py`): one command regenerates everything. It reuses `forest_still2`'s placements, seeds and designs, and writes to `game/assets/forest/`:
+- **Ground plate:**
+  - Painted with the same recipe as VF-B, but **larger than one screen**: about 1.6× in each direction, so the camera can move in FS-2.
+  - Unlit colour plus a normal map derived from height.
+  - Split into 1024 px chunks with a 2 px overlap, so there are no seams.
+  - Ground decals (packed soil, moss cushions, tracks) are baked into the plate.
+- **Every prop and plant** in VF-B as its own sprite: colour, `_n` and `_e` (emission, where it glows), with the origin at its foot point.
+  - Props: trees, stump, willow, mushroom-tree, shrine, rocks, ferns, bushes, glowcaps (static), log.
+  - The extra plate area is dressed with the same props and **new seeds** (no new designs).
+- **Atmosphere sprites:** mist banks, moon dapples, moon shafts, and the dark canopy/fern foreground frame.
+- **Forager:** one static sprite (VF-A body, face A neutral) plus the static snoutroot. These are placeholders for this bucket.
+- **`clearing_01.json`:** world positions (x, z), foot points, the scale per asset, and the light list (positions, colours, radii, energies), taken from `forest_still2`.
+
+**2. Godot scene** `scenes/forest/clearing_01.tscn` with `scripts/forest/clearing_builder.gd`, which builds the clearing from the JSON so a re-export updates the scene:
+- A y-sorted world node; ground chunks below it; atmosphere layers above it.
+- Lighting:
+  - `CanvasModulate` ambient
+  - a `DirectionalLight2D` moon using the normal maps (moon rim)
+  - a lantern `PointLight2D` at the forager's lantern
+  - landmark and glowcap `PointLight2D`s
+  - an additive emission layer with a cheap glow
+  - the existing soft fog shader
+- **Static frame:** the camera framed like VF-B. A debug-only pan (arrow keys) is included to inspect the larger plate. Player movement is not part of this bucket.
+- **Debug overlay (F3):** FPS, frame ms, draw calls, texture memory, number of lights.
+- **Compare key (F4):** switches between the live scene and VF-B at the same framing.
+- The main scene becomes the clearing. The VX-1 launcher stays reachable as an archive.
+
+**3. Measurements** (recorded in `game/benchmarks/fs1_*.json` and in the checkpoint doc):
+- **Performance:**
+  - A 60 s capture with vsync off at 1080p (plugged in, and also on battery): average FPS, 1% low, worst frame, draw calls, texture memory, and the profiler's top costs.
+  - A **2× stress run** (twice the lights, particles and mist) to show the headroom.
+- **Look:** a side-by-side and a greyscale comparison against VF-B, plus the VF-B value statistics (mean and p90 outside the lantern pool, pool/outside ratio).
+
+**4. Decisions recorded:**
+- T-1 (ground plate)
+- T-3 (Godot lights, provisional)
+- T-4 (glow method)
+- T-5 (texture compression)
+
+### Acceptance criteria
+
+1. The clearing renders in Godot from exported assets, with no ground seams, no "X" or tiling artefacts, and no missing or detached props.
+2. **Look matches VF-B:** same composition and atmosphere (the owner judges this from the side-by-side). Measured:
+   - mean brightness outside the pool within ±15% of VF-B's 0.146
+   - **lantern pool/outside ratio ≥ 2.3**
+   - landmarks, glowcaps, forager and snoutroot pass the greyscale separation check
+3. All standing objects sort correctly at their foot points in the static view; a list of overlapping pairs is checked.
+4. **Performance:** uncapped average **≥ 100 FPS** and **1% low ≥ 75 FPS** at 1080p on the dev laptop (plugged in). If this is missed, I report the profiled bottleneck and options; I don't make silent quality cuts.
+5. The exporter is reproducible: one command regenerates all FS-1 assets.
+
+### Not in FS-1
+
+Movement, animation, interaction, creature behaviour, and environmental motion (everything is static except an optional lantern flicker).
+
+### Risks
+
+| Risk | Kind | Mitigation |
+|---|---|---|
+| Godot 2D light falloff and blending differ from my offline compositor, so the look drifts from VF-B | Visual | Custom light gradient textures, tuned ambient, compare key and value statistics. Fallback T-3: bake the static landmark light into the plate and keep only the lantern, glowcaps and moon dynamic |
+| Each 2D light redraws every lit sprite it touches in the Compatibility renderer; many large sprites mean many passes | Perf | Light cull masks, light ranges kept tight, measured per light |
+| Overdraw from large translucent mist and frame sprites | Perf | Trim transparent borders, half-resolution mist, measured |
+| Normal maps from painted 2D look plastic or flat | Visual | Low normal strength; the moon rim mostly comes from the painted rim colour |
+| Texture memory for a 1.6× plate plus about 60 sprites | Perf | Chunking; compression tested per asset class (T-5) |
+| The extra plate area is new painting outside VF-B | Visual | Same recipe and designs, new seeds only; shown separately for review |
+| The exporter runs slowly (VF-B took about 9.5 min) | Workflow | Cache assets per seed; only changed assets re-render |
+
+**Checkpoint deliverables:**
+- Godot vs VF-B side-by-side (colour and greyscale)
+- a panned view of the extended plate
+- debug overlay screenshots
+- performance JSON and summary
+- complete / incomplete, deviations, and the recommendation for FS-2
+
+---
+
+## FS-2 — Player movement & camera (COMPLETE — accepted, see FS2_CHECKPOINT.md)
+
+**Objective:** Let the forager walk and run around the FS-1 clearing with a weighted, natural feel. The camera keeps VF-B's diorama framing, follows smoothly with no jitter, and the lantern's light travels with her. Every visual system from FS-1 stays exactly as accepted.
+
+**Dependencies:**
+- FS-1 (clearing, lighting, lantern light already attached to the forager)
+- `InputSetup`
+
+No new art and no new tools are needed.
+
+### What will be implemented
+
+**1. Player** (`scenes/forest/player.tscn`, `scripts/forest/player.gd`):
+- A `CharacterBody2D` whose origin is the forager's foot point. It holds the existing forager sprite and its contact shadow, which now move together.
+- **Screen-relative 8-direction input**, Hades-style: up means up the screen.
+  - The input is converted to the ground plane and back, so ground speed is the same in every direction. Vertical screen speed is the horizontal speed × a *vertical factor*: 0.5 is "true" dimetric, and it's tunable up to about 0.7 if 0.5 feels sluggish.
+  - Gamepad: left stick to move, right trigger or B to run.
+- **Weighted motion:**
+  - Starting values: walk about 2.2 m/s (≈ 205 px/s) and run about 4.0 m/s (≈ 375 px/s).
+  - Acceleration over about 0.12 s and deceleration over about 0.15 s, with a short turn-around slowdown.
+  - All values live in a tuning resource (`data/player_tuning.tres`).
+- **Facing:** the sprite mirrors when moving left or right. The lantern light's offset mirrors with it, so the light stays at her lantern hand.
+- **Placeholder only:** until FS-3 there are no directional views and no walk cycle. I'll add a small step-bob (about 2 px, toggleable) so speed and timing can be judged. FS-3 removes it.
+
+**2. Collision** (exporter + builder):
+- The exporter writes a ground **footprint** for each blocking prop into `clearing_01.json`. It's an ellipse auto-derived from the sprite's alpha width at its foot line (2:1, dimetric), with per-asset overrides:
+  - trunks, rocks, stump, shrine and the mushroom-tree each get an ellipse
+  - the log gets a capsule polygon along its length
+- Plants, ferns, moss and glowcaps don't block. Ingredients get interaction in FS-5.
+- The **walkable area** is an ellipse-like polygon just inside VF-B's undergrowth ring, which forms the clearing's wall. Exits come later (B10).
+- **F7** draws the colliders and the walkable boundary for checking.
+
+**3. Camera** (`scripts/forest/follow_camera.gd`):
+- A critically damped follow (no overshoot) with velocity look-ahead: about 70 px horizontally and 35 px vertically, eased in and out.
+- Default framing puts her feet at VF-B's screen position (960, 600), so standing still reproduces VF-B's composition.
+- Limits are the plate edges. The camera may reach the canopy at the top (crowns accepted, D-036).
+- **No jitter:** Godot's 2D physics interpolation is turned on, so the 60 Hz physics movement renders smoothly at any frame rate. The camera updates after the player each frame.
+- The FS-1 debug pan moves to **F8** (free camera). The arrow keys and WASD now move the forager.
+
+**4. Tuning panel (F6):** live sliders for speeds, acceleration, vertical factor, look-ahead and camera smoothing, so you can tune the feel while playing. Saving the panel writes `player_tuning.tres`.
+
+**5. Capture** (`fs2_capture`, extending the FS-1 tool):
+- A scripted walk/run route around the clearing: past the shrine, along the path, around the willow, and back.
+- It's recorded with `--write-movie` and turned into an MP4 with ffmpeg.
+- 60 s benchmarks: normal and stress, while walking.
+- Screenshots at key spots.
+
+### Acceptance criteria
+
+1. **Movement** in all 8 directions feels weighted and responsive. You judge this by playing; the F6 panel lets us tune it together.
+2. **No visible jitter or stutter** of the forager, the world or the light, in the recording and when you play at 60 Hz with vsync.
+3. **Collision:** she can't walk through trunks, rocks, the stump, the shrine, the mushroom-tree or the log, or leave the clearing. No snagging on the scripted route.
+4. **Lantern:** the pool stays centred on her lantern hand in both facings, and the pool/outside ratio stays ≥ 2.3 at three sample spots along the route.
+5. **Framing:** standing at the start position reproduces VF-B's framing (the F4 compare still lines up).
+6. **Performance while walking:** uncapped average ≥ 100 FPS and 1% low ≥ 75 FPS (normal and stress), with no recurring hitches.
+
+### Not in FS-2
+
+- Directional sprites and the walk cycle (FS-3)
+- Occlusion fading: she can currently disappear behind a trunk; that's fixed in FS-4
+- Interaction (FS-5)
+- Environmental animation and lantern dimming (FS-6)
+- Snoutroot behaviour (FS-7)
+
+### Risks
+
+| Risk | Kind | Mitigation |
+|---|---|---|
+| Camera/sprite jitter (physics 60 Hz vs 150+ FPS rendering, linear filtering) | Visual | Physics interpolation, camera ordered after the player, recording checked frame by frame |
+| A single front-facing sprite sliding around looks odd | Visual (expected) | Labelled placeholder until FS-3; the step-bob helps judge speed |
+| Auto-derived footprints are too big or too small (wide roots, leaning willow) | Gameplay | Per-asset overrides, F7 debug view, scripted route test |
+| 0.5 vertical factor feels sluggish up and down | Feel | Tunable live (0.5–0.7) |
+| The forager vanishes behind trunks until FS-4 | Visual | Accepted for one bucket; noted in the checkpoint |
+| Exclusive-fullscreen vsync differs from windowed | Perf | Measure both |
+
+**Checkpoint deliverables:**
+- an MP4 of the scripted route, plus screenshots
+- the F7 collider view
+- performance JSON
+- the tuned values
+- complete / incomplete, deviations, and the recommendation for FS-3
+
+## FS-3 — Directional views + idle/walk/run animation (decides D-034)
+
+FS-3 has two parts, each approved on its own:
+- **FS-3a**, a method test. It ends with your D-034 choice and your review of a 3/4 design.
+- **FS-3b**, production with the chosen method. It is planned in full only after D-034 is decided.
+
+### What I found while planning
+
+The Paintkit forager is **not a rig**. It's a single hand-coded front painting (`designs2.forager_front`): parts at fixed coordinates, plus the face-A head painter. The "directions" in `face.py` are the three face designs (A/B/C), not camera views.
+
+Two things follow:
+- **"Frames rendered from the Paintkit rig"** first needs the painter rebuilt so that it takes a pose: limb angles, body bob and lean, hood tip, lantern and basket.
+- **Every non-front view is a new drawing** (SE, E, NE, N). Each has to stay on-model with VF-A, so you approve each one as a design before it is animated.
+
+Other facts:
+- One frame takes about 6 s to paint.
+- The in-game sprite is 118×142 px.
+- Colour, normal and emission come to about 0.2 MB per frame in video memory. The full set (5 views × about 40 frames) would be about 40 MB, well inside the 400 MB budget.
+
+## FS-3a — Animation method test + 3/4 design key (APPROVED — built, see FS3A_CHECKPOINT.md)
+
+**Objective:** Decide D-034 on evidence by building the same front (S) walk cycle both ways, in the real clearing. Also show one 3/4 (SE) standing pose, so you can judge how she reads off the front view before any production.
+
+**Dependencies:**
+- FS-2 (real speeds and camera)
+- the approved forager sprite (FS-A04)
+- Paintkit
+
+No new tools.
+
+### What will be implemented
+
+**1. A posable forager painter** (`tools/art/paintkit/forager_rig.py`):
+- `forager_front` is split into named parts in paint order: basket, back arm, back leg, body/cloak, scarf, front leg, front arm and lantern pole, head and hood, hood tip and bell.
+- Each part takes pose values:
+  - legs: hip, knee and foot angles, built as tubes from hip to boot
+  - arms: swing
+  - body: bob, lean and squash
+  - hood tip and bell: angle
+  - lantern pole: sway
+  - basket: bounce
+- **Rest pose = the approved sprite.** The neutral pose must reproduce `char_forager_neutral_s` (checked by pixel difference) before anything moves.
+- Painterly texture (grain, strokes) is placed in each part's own coordinates where possible, so texture moves with the limb instead of swimming over it.
+
+**2. Method A: rendered frames.**
+- An S-view walk cycle of 8 frames at 12 fps, painted pose by pose with colour, normal and emission.
+- Exported as a sheet plus JSON (frames, pivot = foot, fps), named per Art Bible §12: `char_forager_walk_s.png`.
+- In Godot each frame is a CanvasTexture with its own normal and emission map, so the shader lighting (D-035) still wraps her.
+- The stride is computed from the walk speed so the planted foot doesn't slide.
+
+**3. Method B: Godot cut-out.**
+- The same S view, painted once as separate part layers (the same parts and pose values as above, each with colour, normal and emission).
+- Assembled in Godot as a bone hierarchy and animated with an AnimationPlayer for the same walk.
+- Secondary motion (hood tip, bell, lantern, basket) is driven procedurally.
+
+**4. Comparison in the clearing:**
+- F9 switches between A and B while walking.
+- The scripted route is recorded once for each method.
+- Measured for each:
+  - look: texture swimming, joint seams, how painterly it stays at 1×
+  - video memory, extrapolated to the full FS-3b set
+  - frame time while walking (must keep ≥ 100 avg / ≥ 75 1% low)
+  - effort to make the full set: 5 views × idle, walk, run, blink
+  - how easily new animations can be added later (harvest, startled)
+- The test is the S view only. The placeholder step-bob stays off while a cycle plays.
+
+**5. SE design key (still, not animated):**
+- One 3/4 SE standing pose painted in Paintkit, presented beside VF-A for design review: the hood shape in 3/4, the face A features turned, the lantern hand, the basket.
+- No other views are painted in FS-3a.
+
+### Acceptance criteria
+
+1. **Rest pose:** the posable painter reproduces the approved forager sprite: visually identical, mean absolute difference ≤ 0.005.
+2. **Both cycles loop cleanly**, with **no foot sliding.** Each planted foot drifts ≤ 2 px against the ground during contact, measured.
+3. **Face A and the proportions are unchanged** and readable at gameplay scale in both methods.
+4. **Performance while walking** stays ≥ 100 FPS average / ≥ 75 FPS 1% low (normal and stress).
+5. **Deliverables:**
+   - side-by-side recording and frame sheets
+   - memory and performance figures and effort estimates
+   - my recommendation, so **you choose D-034**
+   - the SE still, for **your design approval**
+
+### Not in FS-3a
+
+- Other directions (SE, E, NE, N animated), mirroring to 8, and direction switching
+- Idle, blink and run (FS-3b)
+- Harvest and startled (FS-5 / FS-7)
+- Occlusion (FS-4)
+
+### Risks
+
+| Risk | Kind | Mitigation |
+|---|---|---|
+| Rendered frames "boil" (texture swims from frame to frame) | Visual | Part-local texture; fixed seeds per part. If boiling remains, it's shown honestly in the comparison: a little can read as hand-drawn, a lot can't. |
+| Cut-out looks like a puppet; seams at knees and elbows | Visual | Overlapping painted joints, bends hidden under the cloak and boots, judged at 1× in the recording |
+| Refactoring the painter changes the approved look | Art | Rest-pose pixel check (criterion 1) before any animation |
+| The SE view drifts off-model | Art | Design key reviewed by you before any SE animation; no production until approved |
+| The S-only test looks odd when she walks sideways | Visual (expected) | The test route favours up/down; directions come in FS-3b |
+
+**Checkpoint deliverables:** recordings for A and B, frame sheets, measured figures, effort estimate for FS-3b, the SE design still, and my D-034 recommendation.
+
+## FS-3b — Directional production (outline; planned in full after D-034)
+
+- 5 views (S, SE, E, NE, N) mirrored to 8. Views where mirroring breaks asymmetric details (scarf side, lantern hand, basket shoulder) get their own painting.
+- Idle with blinks, walk and run, with secondary motion on the hood tip, bell, lantern and basket.
+- 8-way direction switching with hysteresis, so she doesn't flicker on diagonals. Walk/run blending matched to the FS-2 speeds. The step-bob is removed.
+- **Acceptance (from the original outline):**
+  - the face is readable at gameplay scale
+  - the proportions match VF-A
+  - no foot sliding
+  - direction changes read clearly
+  - you approve the motion
+
+## FS-4 — Depth sorting & occlusion
+
+- **Objective:** Reliable sorting and readable occlusion everywhere in the clearing.
+- **Depends on:** FS-3 (real sprite bounds).
+- **Scope:**
+  - An audit of foot points for every asset.
+  - Multi-footprint props (log, willow curtain), split or given custom sort points.
+  - Fade of tall props in front of the player and creatures.
+  - A forager silhouette when hidden.
+  - A debug view of sort points.
+- **Acceptance:** a scripted walk around every prop shows no sorting errors; the player is never lost; a recording is provided.
+- **Risks:** long diagonal props (the log) need splitting; the silhouette costs an extra draw.
+
+## FS-5 — Ingredient interaction & gathering
+
+- **Objective:** Glowcaps that read clearly as harvestable, separate from decoration, and that feel good to pick.
+- **Depends on:** FS-4.
+- **Scope:**
+  - Glowcap clusters (2–3 variants) with ingredient data (`.tres`).
+  - An in-range warm rim, sparkle and prompt.
+  - A harvest animation with a face A expression (delighted).
+  - A picked-state stub.
+  - Spore particles.
+  - A basket count in a minimal HUD.
+- **Acceptance:**
+  - Players can tell interactive from decorative glow in a greyscale/colour test.
+  - Gathering feels responsive (owner test).
+  - Performance is held.
+- **Risks:** the cyan family overlaps with decorative glow, so the reserved interactive rim (Art Bible §5) must carry the difference.
+
+## FS-6 — Environmental animation & lighting
+
+- **Objective:** Bring the clearing to life without losing VF-B's mood.
+- **Depends on:** FS-1 (scheduled after FS-5).
+- **Scope:**
+  - Desynchronised sway (shader vertex wobble on foliage) and glow pulses.
+  - Fireflies, drifting mist and moon-shaft shimmer.
+  - Lantern flicker and the dim toggle.
+  - A final light tuning pass against VF-B; T-3 confirmed.
+- **Acceptance:**
+  - The motion is subtle and loops without visible repetition.
+  - The VF-B value checks still pass.
+  - The 2× stress headroom is kept.
+- **Risks:** shader cost on many sprites; the scene could become busy and pull attention from the lantern.
+
+## FS-7 — Snoutroot movement & behaviour
+
+- **Objective:** The first creature feels alive and readable.
+- **Depends on:** FS-4 (sorting); FS-5 is useful.
+- **Scope:**
+  - Directional sheets: idle sniff, walk, alert (tendrils up), flee, burrow.
+  - A state machine: wander → sniff → notice (player distance, lantern light) → alert → flee/burrow → return.
+  - Tracks; the packed-soil home patch.
+- **Acceptance:**
+  - The behaviour reads without UI.
+  - The creature separates from the background (rim, shadow, motion).
+  - No sorting errors.
+  - Performance is held.
+- **Risks:** a small, dark creature can be lost against the floor (already noted in Check-in G).
+
+## FS-8 — Performance validation & slice capture
+
+- **Objective:** Prove the whole slice holds 60 FPS with headroom, and capture it.
+- **Depends on:** FS-1…FS-7.
+- **Scope:**
+  - Profiling runs (typical play, worst-case viewpoint, 2× stress, battery).
+  - Fixes for any measured bottleneck.
+  - Texture memory report.
+  - A recorded 2–3 minute playthrough, plus screenshots.
+- **Acceptance:** budget targets met (Tech Architecture §6); the owner approves the slice as the standard for production.
+- **Risks:** problems that only appear when every system runs together.

@@ -1,0 +1,208 @@
+{
+  "avg_cpu_render_ms": 1.6,
+  "avg_draw_calls": 238.2,
+  "avg_gpu_ms": 5.67,
+  "distance_walked_px": 12195.0,
+  "pushes": [
+    {
+      "blocked": true,
+      "distance_left": 148.1,
+      "stopped_at": [
+        -371.1,
+        -111.9
+      ],
+      "toward": [
+        -372.0,
+        -260.0
+      ]
+    },
+    {
+      "blocked": true,
+      "distance_left": 453.5,
+      "stopped_at": [
+        489.0,
+        246.6
+      ],
+      "toward": [
+        480.0,
+        700.0
+      ]
+    },
+    {
+      "blocked": true,
+      "distance_left": 148.1,
+      "stopped_at": [
+        -371.2,
+        -111.9
+      ],
+      "toward": [
+        -372.0,
+        -260.0
+      ]
+    },
+    {
+      "blocked": true,
+      "distance_left": 453.1,
+      "stopped_at": [
+        488.7,
+        247.0
+      ],
+      "toward": [
+        480.0,
+        700.0
+      ]
+    },
+    {
+      "blocked": true,
+      "distance_left": 148.1,
+      "stopped_at": [
+        -370.9,
+        -111.9
+      ],
+      "toward": [
+        -372.0,
+        -260.0
+      ]
+    },
+    {
+      "blocked": true,
+      "distance_left": 453.0,
+      "stopped_at": [
+        488.4,
+        247.0
+      ],
+      "toward": [
+        480.0,
+        700.0
+      ]
+    },
+    {
+      "blocked": true,
+      "distance_left": 148.1,
+      "stopped_at": [
+        -371.1,
+        -111.9
+      ],
+      "toward": [
+        -372.0,
+        -260.0
+      ]
+    },
+    {
+      "blocked": true,
+      "distance_left": 453.3,
+      "stopped_at": [
+        489.5,
+        246.8
+      ],
+      "toward": [
+        480.0,
+        700.0
+      ]
+    },
+    {
+      "blocked": true,
+      "distance_left": 148.1,
+      "stopped_at": [
+        -371.1,
+        -111.9
+      ],
+      "toward": [
+        -372.0,
+        -260.0
+      ]
+    },
+    {
+      "blocked": true,
+      "distance_left": 453.4,
+      "stopped_at": [
+        489.5,
+        246.7
+      ],
+      "toward": [
+        480.0,
+        700.0
+      ]
+    },
+    {
+      "blocked": true,
+      "distance_left": 148.1,
+      "stopped_at": [
+        -371.3,
+        -111.9
+      ],
+      "toward": [
+        -372.0,
+        -260.0
+      ]
+    }
+  ],
+  "renderer": "gl_compatibility",
+  "shots": {
+    "fs2_colliders": {
+      "facing": 1.0,
+      "player_screen": [
+        960.0,
+        600.0
+      ]
+    },
+    "fs2_lantern_facing_left": {
+      "facing": -1.0,
+      "player_screen": [
+        986.3,
+        601.7
+      ]
+    },
+    "fs2_lantern_path": {
+      "facing": 1.0,
+      "player_screen": [
+        937.2,
+        591.5
+      ]
+    },
+    "fs2_lantern_shrine": {
+      "facing": -1.0,
+      "player_screen": [
+        995.0,
+        611.7
+      ]
+    },
+    "fs2_start": {
+      "facing": 1.0,
+      "player_screen": [
+        960.0,
+        600.0
+      ]
+    }
+  },
+  "snags": [],
+  "stress": false,
+  "tag": "plugged",
+  "texture_mem_mb": 154.0,
+  "tuning": {
+    "accel_time": 0.12,
+    "camera_smooth_time": 0.28,
+    "decel_time": 0.15,
+    "look_ahead_time": 0.45,
+    "look_ahead_x": 70.0,
+    "look_ahead_y": 35.0,
+    "run_speed": 375.0,
+    "step_bob": true,
+    "step_bob_px": 2.0,
+    "step_length_px": 34.0,
+    "turn_time": 0.1,
+    "vertical_factor": 0.5,
+    "walk_speed": 205.0
+  },
+  "video_adapter": "Intel(R) UHD Graphics",
+  "video_mem_mb": 186.6,
+  "walking": {
+    "avg_fps": 165.9,
+    "avg_frame_ms": 6.03,
+    "frames": 9952,
+    "one_percent_low_fps": 144.0,
+    "pct_frames_over_16_7ms": 0.0,
+    "worst_frame_ms": 8.53
+  },
+  "window_size": "(1920, 1080)"
+}

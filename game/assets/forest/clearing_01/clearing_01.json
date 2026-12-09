@@ -1,0 +1,6239 @@
+{
+ "_doc": "FS-1 clearing export (tools/art/paintkit/export_forest.py). World px; origin = forager's feet; VF-B screen = world + (960,600).",
+ "plate": {
+  "texture": "ground.png",
+  "extra": "ground_extra.png",
+  "pos": [
+   -1536,
+   -924
+  ],
+  "size": [
+   3072,
+   1728
+  ]
+ },
+ "ground_glow": {
+  "pos": [
+   -577,
+   -168
+  ],
+  "scale": 2
+ },
+ "camera": {
+  "center": [
+   0,
+   -60
+  ],
+  "limits": [
+   -1536,
+   -924,
+   1536,
+   804
+  ]
+ },
+ "look": {
+  "ambient": [
+   0.2091,
+   0.2563,
+   0.4317
+  ],
+  "dapple_color": "#8aa0e0",
+  "dapple_k": 0.32,
+  "moon_rim_color": "#9ab0f0",
+  "moon_rim_k": 0.55,
+  "emission_k": 0.9,
+  "fog_color": "#26344e",
+  "far_fog_k": 0.45,
+  "glow_k": 1.0,
+  "ground_y_compress": 0.25,
+  "tonemap": "x/(1+0.35x)*1.18"
+ },
+ "sprites": [
+  {
+   "key": "tree_hero_41",
+   "pos": [
+    -212.5,
+    -332.03
+   ],
+   "mirror": false,
+   "cat": "tree",
+   "name": "hero tree",
+   "in_vfb_frame": true,
+   "size": [
+    354,
+    487
+   ],
+   "foot": [
+    182.18,
+    452.4
+   ],
+   "emission": true,
+   "glow_pad": 120,
+   "glow_scale": 2,
+   "crown": {
+    "size": [
+     462,
+     269
+    ],
+    "foot": [
+     245.0,
+     206.0
+    ],
+    "emission": false,
+    "anchor": [
+     1.32,
+     -444.4
+    ],
+    "key": "crown_tree_hero_41"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     2.8,
+     -3.0
+    ],
+    "radii": [
+     91.9,
+     45.9
+    ]
+   }
+  },
+  {
+   "key": "tree_pale_51",
+   "pos": [
+    757.03,
+    73.05
+   ],
+   "mirror": false,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    156,
+    447
+   ],
+   "foot": [
+    75.6,
+    424.0
+   ],
+   "emission": false,
+   "crown": {
+    "size": [
+     257,
+     157
+    ],
+    "foot": [
+     131.75,
+     113.5
+    ],
+    "emission": false,
+    "anchor": [
+     9.4,
+     -416.0
+    ],
+    "key": "crown_tree_pale_51"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     3.4,
+     -3.0
+    ],
+    "radii": [
+     39.4,
+     19.7
+    ]
+   }
+  },
+  {
+   "key": "tree_hero_44",
+   "pos": [
+    -810.16,
+    -179.3
+   ],
+   "mirror": true,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    288,
+    392
+   ],
+   "foot": [
+    147.8,
+    364.0
+   ],
+   "emission": true,
+   "glow_pad": 120,
+   "glow_scale": 2,
+   "crown": {
+    "size": [
+     453,
+     270
+    ],
+    "foot": [
+     223.69,
+     214.72
+    ],
+    "emission": false,
+    "anchor": [
+     2.7,
+     -356.0
+    ],
+    "key": "crown_tree_hero_44"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     -1.7,
+     -3.0
+    ],
+    "radii": [
+     75.8,
+     37.9
+    ]
+   }
+  },
+  {
+   "key": "tree_pale_55",
+   "pos": [
+    464.85,
+    -298.83
+   ],
+   "mirror": false,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    122,
+    347
+   ],
+   "foot": [
+    59.44,
+    328.6
+   ],
+   "emission": false,
+   "crown": {
+    "size": [
+     270,
+     178
+    ],
+    "foot": [
+     131.75,
+     128.5
+    ],
+    "emission": false,
+    "anchor": [
+     6.56,
+     -320.6
+    ],
+    "key": "crown_tree_pale_55"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     2.6,
+     -3.0
+    ],
+    "radii": [
+     29.6,
+     14.8
+    ]
+   }
+  },
+  {
+   "key": "log_mossy_61",
+   "pos": [
+    166.02,
+    -175.98
+   ],
+   "mirror": false,
+   "cat": "prop",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    290,
+    109
+   ],
+   "foot": [
+    139.0,
+    83.6
+   ],
+   "emission": false,
+   "footprint": {
+    "type": "polygon",
+    "points": [
+     [
+      -125.5,
+      -9.8
+     ],
+     [
+      -130.0,
+      -10.2
+     ],
+     [
+      -133.9,
+      -11.6
+     ],
+     [
+      -136.7,
+      -13.7
+     ],
+     [
+      -137.9,
+      -16.4
+     ],
+     [
+      -137.3,
+      -19.1
+     ],
+     [
+      -135.0,
+      -21.5
+     ],
+     [
+      -131.4,
+      -23.1
+     ],
+     [
+      -127.0,
+      -23.8
+     ],
+     [
+      115.2,
+      -39.5
+     ],
+     [
+      119.7,
+      -39.2
+     ],
+     [
+      123.7,
+      -37.8
+     ],
+     [
+      126.5,
+      -35.6
+     ],
+     [
+      127.6,
+      -33.0
+     ],
+     [
+      127.0,
+      -30.3
+     ],
+     [
+      124.7,
+      -27.9
+     ],
+     [
+      121.1,
+      -26.3
+     ],
+     [
+      116.7,
+      -25.5
+     ]
+    ]
+   }
+  },
+  {
+   "key": "landmark_mushroom_tree",
+   "pos": [
+    531.25,
+    -79.69
+   ],
+   "mirror": false,
+   "cat": "landmark",
+   "name": "mushroom tree",
+   "in_vfb_frame": true,
+   "size": [
+    201,
+    473
+   ],
+   "foot": [
+    95.48,
+    458.8
+   ],
+   "emission": true,
+   "glow_pad": 120,
+   "glow_scale": 2,
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     -0.5,
+     -3.0
+    ],
+    "radii": [
+     46.1,
+     23.1
+    ]
+   }
+  },
+  {
+   "key": "landmark_shrine",
+   "pos": [
+    -371.88,
+    -146.09
+   ],
+   "mirror": false,
+   "cat": "landmark",
+   "name": "shrine",
+   "in_vfb_frame": true,
+   "size": [
+    154,
+    197
+   ],
+   "foot": [
+    76.0,
+    183.6
+   ],
+   "emission": true,
+   "glow_pad": 120,
+   "glow_scale": 2,
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     0.0,
+     -3.0
+    ],
+    "radii": [
+     54.4,
+     27.2
+    ]
+   }
+  },
+  {
+   "key": "tree_corkscrew_701",
+   "pos": [
+    -571.1,
+    -351.95
+   ],
+   "mirror": false,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    155,
+    403
+   ],
+   "foot": [
+    72.6,
+    381.6
+   ],
+   "emission": false,
+   "crown": {
+    "size": [
+     308,
+     194
+    ],
+    "foot": [
+     154.06,
+     154.77
+    ],
+    "emission": false,
+    "anchor": [
+     -3.1,
+     -373.6
+    ],
+    "key": "crown_tree_corkscrew_701"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     2.9,
+     -3.0
+    ],
+    "radii": [
+     37.5,
+     18.8
+    ]
+   }
+  },
+  {
+   "key": "tree_willow_721",
+   "pos": [
+    584.38,
+    212.5
+   ],
+   "mirror": false,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    240,
+    299
+   ],
+   "foot": [
+    112.92,
+    284.0
+   ],
+   "emission": true,
+   "glow_pad": 120,
+   "glow_scale": 2,
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     -7.4,
+     -3.0
+    ],
+    "radii": [
+     40.5,
+     20.2
+    ]
+   }
+  },
+  {
+   "key": "stump_shelf_711",
+   "pos": [
+    -517.97,
+    99.61
+   ],
+   "mirror": false,
+   "cat": "prop",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    138,
+    136
+   ],
+   "foot": [
+    71.4,
+    122.0
+   ],
+   "emission": false,
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     0.1,
+     -3.0
+    ],
+    "radii": [
+     36.8,
+     18.4
+    ]
+   }
+  },
+  {
+   "key": "rock_strata_771",
+   "pos": [
+    179.3,
+    -16.6
+   ],
+   "mirror": false,
+   "cat": "rock",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    58,
+    43
+   ],
+   "foot": [
+    28.0,
+    35.0
+   ],
+   "emission": false,
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     0.0,
+     -3.0
+    ],
+    "radii": [
+     18.4,
+     9.2
+    ]
+   }
+  },
+  {
+   "key": "rock_strata_772",
+   "pos": [
+    -192.58,
+    -162.7
+   ],
+   "mirror": false,
+   "cat": "rock",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    75,
+    53
+   ],
+   "foot": [
+    37.0,
+    43.0
+   ],
+   "emission": false,
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     -0.5,
+     -3.0
+    ],
+    "radii": [
+     24.8,
+     12.4
+    ]
+   }
+  },
+  {
+   "key": "rock_strata_773",
+   "pos": [
+    92.97,
+    219.14
+   ],
+   "mirror": false,
+   "cat": "rock",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    91,
+    43
+   ],
+   "foot": [
+    45.0,
+    34.0
+   ],
+   "emission": false,
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     -0.5,
+     -3.0
+    ],
+    "radii": [
+     30.8,
+     15.4
+    ]
+   }
+  },
+  {
+   "key": "rock_strata_774",
+   "pos": [
+    -245.7,
+    69.73
+   ],
+   "mirror": false,
+   "cat": "rock",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    57,
+    51
+   ],
+   "foot": [
+    28.0,
+    42.0
+   ],
+   "emission": false,
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     0.0,
+     -3.0
+    ],
+    "radii": [
+     18.4,
+     9.2
+    ]
+   }
+  },
+  {
+   "key": "rock_strata_775",
+   "pos": [
+    391.8,
+    222.46
+   ],
+   "mirror": false,
+   "cat": "rock",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    73,
+    43
+   ],
+   "foot": [
+    36.0,
+    34.0
+   ],
+   "emission": false,
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     0.0,
+     -3.0
+    ],
+    "radii": [
+     23.6,
+     11.8
+    ]
+   }
+  },
+  {
+   "key": "rock_strata_776",
+   "pos": [
+    -484.77,
+    -96.29
+   ],
+   "mirror": false,
+   "cat": "rock",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    89,
+    53
+   ],
+   "foot": [
+    44.0,
+    43.0
+   ],
+   "emission": false,
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     0.0,
+     -3.0
+    ],
+    "radii": [
+     30.4,
+     15.2
+    ]
+   }
+  },
+  {
+   "key": "glowcap_31",
+   "pos": [
+    -219.14,
+    -63.09
+   ],
+   "mirror": false,
+   "cat": "ingredient",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    88,
+    69
+   ],
+   "foot": [
+    41.5,
+    59.6
+   ],
+   "emission": true,
+   "glow_pad": 120,
+   "glow_scale": 2
+  },
+  {
+   "key": "glowcap_32",
+   "pos": [
+    119.53,
+    79.69
+   ],
+   "mirror": false,
+   "cat": "ingredient",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    88,
+    69
+   ],
+   "foot": [
+    41.5,
+    59.6
+   ],
+   "emission": true,
+   "glow_pad": 120,
+   "glow_scale": 2
+  },
+  {
+   "key": "glowcap_33",
+   "pos": [
+    524.61,
+    83.01
+   ],
+   "mirror": false,
+   "cat": "ingredient",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    87,
+    69
+   ],
+   "foot": [
+    40.5,
+    59.6
+   ],
+   "emission": true,
+   "glow_pad": 120,
+   "glow_scale": 2
+  },
+  {
+   "key": "creature_snoutroot_idle",
+   "pos": [
+    159.38,
+    146.09
+   ],
+   "mirror": false,
+   "cat": "creature",
+   "name": "snoutroot",
+   "in_vfb_frame": true,
+   "size": [
+    106,
+    79
+   ],
+   "foot": [
+    55.0,
+    73.0
+   ],
+   "emission": false
+  },
+  {
+   "key": "char_forager_neutral_s",
+   "pos": [
+    0.0,
+    0.0
+   ],
+   "mirror": false,
+   "cat": "player",
+   "name": "forager",
+   "in_vfb_frame": true,
+   "size": [
+    118,
+    142
+   ],
+   "foot": [
+    60.17,
+    136.45
+   ],
+   "emission": true,
+   "glow_pad": 120,
+   "glow_scale": 2
+  },
+  {
+   "key": "plant_pod_-36",
+   "pos": [
+    -92.97,
+    -192.58
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    88,
+    166
+   ],
+   "foot": [
+    44.6,
+    159.8
+   ],
+   "emission": true,
+   "glow_pad": 120,
+   "glow_scale": 2
+  },
+  {
+   "key": "plant_pod_46",
+   "pos": [
+    504.69,
+    53.13
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    88,
+    166
+   ],
+   "foot": [
+    44.6,
+    159.8
+   ],
+   "emission": true,
+   "glow_pad": 120,
+   "glow_scale": 2
+  },
+  {
+   "key": "plant_vine_-6",
+   "pos": [
+    -265.63,
+    92.97
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    101,
+    83
+   ],
+   "foot": [
+    39.0,
+    77.6
+   ],
+   "emission": true,
+   "glow_pad": 120,
+   "glow_scale": 2
+  },
+  {
+   "key": "plant_frond_56",
+   "pos": [
+    225.78,
+    258.99
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    95,
+    168
+   ],
+   "foot": [
+    44.0,
+    162.9
+   ],
+   "emission": true,
+   "glow_pad": 120,
+   "glow_scale": 2
+  },
+  {
+   "key": "plant_frond_-66",
+   "pos": [
+    -385.16,
+    -245.7
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    95,
+    168
+   ],
+   "foot": [
+    44.0,
+    162.9
+   ],
+   "emission": true,
+   "glow_pad": 120,
+   "glow_scale": 2
+  },
+  {
+   "key": "plant_vine_24",
+   "pos": [
+    332.03,
+    -6.64
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    101,
+    83
+   ],
+   "foot": [
+    39.0,
+    77.6
+   ],
+   "emission": true,
+   "glow_pad": 120,
+   "glow_scale": 2
+  },
+  {
+   "key": "plant_fern_lady_907",
+   "pos": [
+    -142.5,
+    -302.03
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    137,
+    56
+   ],
+   "foot": [
+    63.0,
+    49.6
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_moss_914",
+   "pos": [
+    -272.5,
+    -292.03
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    108,
+    43
+   ],
+   "foot": [
+    54.0,
+    35.8
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_sword_921",
+   "pos": [
+    -82.5,
+    -322.03
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    68,
+    96
+   ],
+   "foot": [
+    31.5,
+    90.4
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_bramble_928",
+   "pos": [
+    16.02,
+    -155.98
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    92,
+    71
+   ],
+   "foot": [
+    29.0,
+    66.8
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_moss_935",
+   "pos": [
+    286.02,
+    -149.98
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    91,
+    40
+   ],
+   "foot": [
+    43.0,
+    33.6
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_942",
+   "pos": [
+    336.02,
+    -161.98
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    83,
+    48
+   ],
+   "foot": [
+    40.0,
+    43.2
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_moss_949",
+   "pos": [
+    -441.88,
+    -130.09
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    89,
+    38
+   ],
+   "foot": [
+    45.0,
+    31.6
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_sword_956",
+   "pos": [
+    -301.88,
+    -140.09
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    60,
+    80
+   ],
+   "foot": [
+    27.0,
+    75.2
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_lady_963",
+   "pos": [
+    441.25,
+    -59.69
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    132,
+    48
+   ],
+   "foot": [
+    66.5,
+    42.4
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_moss_970",
+   "pos": [
+    611.25,
+    -55.69
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    96,
+    44
+   ],
+   "foot": [
+    48.0,
+    36.8
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_broadleaf_977",
+   "pos": [
+    681.25,
+    -89.69
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    99,
+    64
+   ],
+   "foot": [
+    47.0,
+    60.2
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_sword_984",
+   "pos": [
+    484.38,
+    242.5
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    83,
+    116
+   ],
+   "foot": [
+    39.0,
+    109.6
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_moss_991",
+   "pos": [
+    644.38,
+    242.5
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    91,
+    40
+   ],
+   "foot": [
+    48.0,
+    33.6
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_lady_998",
+   "pos": [
+    -427.97,
+    115.61
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    152,
+    57
+   ],
+   "foot": [
+    76.0,
+    50.6
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_bramble_1005",
+   "pos": [
+    -617.97,
+    109.61
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    98,
+    74
+   ],
+   "foot": [
+    50.0,
+    69.8
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_berry_1012",
+   "pos": [
+    817.03,
+    93.05
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    108,
+    72
+   ],
+   "foot": [
+    52.5,
+    66.4
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_1019",
+   "pos": [
+    687.03,
+    87.05
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    91,
+    45
+   ],
+   "foot": [
+    43.0,
+    40.2
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_broadleaf_1026",
+   "pos": [
+    -720.16,
+    -159.3
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    149,
+    93
+   ],
+   "foot": [
+    72.0,
+    89.8
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_sword_1033",
+   "pos": [
+    -850.16,
+    -139.3
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    72,
+    106
+   ],
+   "foot": [
+    35.0,
+    99.6
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_moss_1040",
+   "pos": [
+    -152.58,
+    -150.7
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    72,
+    30
+   ],
+   "foot": [
+    36.0,
+    25.2
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_lady_1047",
+   "pos": [
+    152.97,
+    227.14
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    108,
+    39
+   ],
+   "foot": [
+    52.0,
+    34.2
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_moss_1054",
+   "pos": [
+    42.97,
+    229.14
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    70,
+    30
+   ],
+   "foot": [
+    36.0,
+    25.2
+   ],
+   "emission": false
+  },
+  {
+   "key": "tree_corkscrew_560",
+   "pos": [
+    -974.22,
+    -410.03
+   ],
+   "mirror": true,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    114,
+    290
+   ],
+   "foot": [
+    53.41,
+    274.81
+   ],
+   "emission": false,
+   "crown": {
+    "size": [
+     252,
+     158
+    ],
+    "foot": [
+     136.75,
+     119.5
+    ],
+    "emission": false,
+    "anchor": [
+     -1.91,
+     -266.81
+    ],
+    "key": "crown_tree_corkscrew_560"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     -2.6,
+     -3.0
+    ],
+    "radii": [
+     28.1,
+     14.1
+    ]
+   }
+  },
+  {
+   "key": "plant_fern_1061",
+   "pos": [
+    -904.22,
+    -390.03
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    117,
+    61
+   ],
+   "foot": [
+    57.0,
+    54.6
+   ],
+   "emission": false
+  },
+  {
+   "key": "tree_pale_501",
+   "pos": [
+    -852.66,
+    -392.98
+   ],
+   "mirror": true,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    93,
+    258
+   ],
+   "foot": [
+    45.56,
+    244.0
+   ],
+   "emission": false,
+   "crown": {
+    "size": [
+     261,
+     184
+    ],
+    "foot": [
+     135.75,
+     136.5
+    ],
+    "emission": false,
+    "anchor": [
+     5.44,
+     -236.0
+    ],
+    "key": "crown_tree_pale_501"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     -1.9,
+     -3.0
+    ],
+    "radii": [
+     23.2,
+     11.6
+    ]
+   }
+  },
+  {
+   "key": "plant_berry_1068",
+   "pos": [
+    -782.66,
+    -372.98
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    122,
+    80
+   ],
+   "foot": [
+    60.0,
+    74.6
+   ],
+   "emission": false
+  },
+  {
+   "key": "tree_hero_522",
+   "pos": [
+    -679.84,
+    -451.32
+   ],
+   "mirror": false,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    199,
+    267
+   ],
+   "foot": [
+    102.28,
+    248.53
+   ],
+   "emission": true,
+   "glow_pad": 120,
+   "glow_scale": 2,
+   "crown": {
+    "size": [
+     315,
+     178
+    ],
+    "foot": [
+     153.94,
+     147.23
+    ],
+    "emission": false,
+    "anchor": [
+     0.22,
+     -240.53
+    ],
+    "key": "crown_tree_hero_522"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     0.7,
+     -3.0
+    ],
+    "radii": [
+     52.9,
+     26.4
+    ]
+   }
+  },
+  {
+   "key": "plant_fern_1075",
+   "pos": [
+    -609.84,
+    -431.32
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    128,
+    62
+   ],
+   "foot": [
+    64.0,
+    55.6
+   ],
+   "emission": false
+  },
+  {
+   "key": "tree_pale_503",
+   "pos": [
+    -540.13,
+    -450.13
+   ],
+   "mirror": true,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    121,
+    344
+   ],
+   "foot": [
+    58.84,
+    325.75
+   ],
+   "emission": false,
+   "crown": {
+    "size": [
+     263,
+     158
+    ],
+    "foot": [
+     138.75,
+     105.5
+    ],
+    "emission": false,
+    "anchor": [
+     7.16,
+     -317.75
+    ],
+    "key": "crown_tree_pale_503"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     -2.7,
+     -3.0
+    ],
+    "radii": [
+     30.0,
+     15.0
+    ]
+   }
+  },
+  {
+   "key": "plant_berry_1082",
+   "pos": [
+    -470.13,
+    -430.13
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    125,
+    82
+   ],
+   "foot": [
+    62.0,
+    76.6
+   ],
+   "emission": false
+  },
+  {
+   "key": "tree_corkscrew_566",
+   "pos": [
+    -50.91,
+    -339.08
+   ],
+   "mirror": false,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    111,
+    281
+   ],
+   "foot": [
+    52.35,
+    266.43
+   ],
+   "emission": false,
+   "crown": {
+    "size": [
+     269,
+     181
+    ],
+    "foot": [
+     131.75,
+     134.5
+    ],
+    "emission": false,
+    "anchor": [
+     -1.85,
+     -258.43
+    ],
+    "key": "crown_tree_corkscrew_566"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     2.1,
+     -3.0
+    ],
+    "radii": [
+     27.8,
+     13.9
+    ]
+   }
+  },
+  {
+   "key": "plant_fern_1089",
+   "pos": [
+    19.09,
+    -319.08
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    110,
+    63
+   ],
+   "foot": [
+    61.0,
+    56.6
+   ],
+   "emission": false
+  },
+  {
+   "key": "tree_corkscrew_567",
+   "pos": [
+    154.35,
+    -349.44
+   ],
+   "mirror": false,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    123,
+    315
+   ],
+   "foot": [
+    58.14,
+    298.17
+   ],
+   "emission": false,
+   "crown": {
+    "size": [
+     248,
+     180
+    ],
+    "foot": [
+     124.75,
+     133.5
+    ],
+    "emission": false,
+    "anchor": [
+     -1.64,
+     -290.17
+    ],
+    "key": "crown_tree_corkscrew_567"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     1.9,
+     -3.0
+    ],
+    "radii": [
+     30.4,
+     15.2
+    ]
+   }
+  },
+  {
+   "key": "plant_berry_1096",
+   "pos": [
+    224.35,
+    -329.44
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    122,
+    80
+   ],
+   "foot": [
+    60.0,
+    75.6
+   ],
+   "emission": false
+  },
+  {
+   "key": "tree_pale_508",
+   "pos": [
+    305.54,
+    -413.63
+   ],
+   "mirror": true,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    108,
+    304
+   ],
+   "foot": [
+    52.92,
+    288.3
+   ],
+   "emission": false,
+   "crown": {
+    "size": [
+     270,
+     174
+    ],
+    "foot": [
+     138.75,
+     133.5
+    ],
+    "emission": false,
+    "anchor": [
+     6.58,
+     -280.3
+    ],
+    "key": "crown_tree_pale_508"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     -2.1,
+     -3.0
+    ],
+    "radii": [
+     27.4,
+     13.7
+    ]
+   }
+  },
+  {
+   "key": "plant_fern_1103",
+   "pos": [
+    375.54,
+    -393.63
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    122,
+    62
+   ],
+   "foot": [
+    61.0,
+    55.6
+   ],
+   "emission": false
+  },
+  {
+   "key": "tree_hero_531",
+   "pos": [
+    746.29,
+    -471.56
+   ],
+   "mirror": false,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    195,
+    261
+   ],
+   "foot": [
+    99.91,
+    242.77
+   ],
+   "emission": true,
+   "glow_pad": 120,
+   "glow_scale": 2,
+   "crown": {
+    "size": [
+     323,
+     183
+    ],
+    "foot": [
+     158.38,
+     151.45
+    ],
+    "emission": false,
+    "anchor": [
+     1.09,
+     -234.77
+    ],
+    "key": "crown_tree_hero_531"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     1.1,
+     -3.0
+    ],
+    "radii": [
+     51.4,
+     25.7
+    ]
+   }
+  },
+  {
+   "key": "plant_berry_1110",
+   "pos": [
+    816.29,
+    -451.56
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    122,
+    79
+   ],
+   "foot": [
+    59.0,
+    74.6
+   ],
+   "emission": false
+  },
+  {
+   "key": "tree_corkscrew_572",
+   "pos": [
+    914.06,
+    -445.74
+   ],
+   "mirror": true,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    125,
+    322
+   ],
+   "foot": [
+    58.78,
+    304.89
+   ],
+   "emission": false,
+   "crown": {
+    "size": [
+     262,
+     168
+    ],
+    "foot": [
+     128.75,
+     120.5
+    ],
+    "emission": false,
+    "anchor": [
+     -1.28,
+     -296.89
+    ],
+    "key": "crown_tree_corkscrew_572"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     -2.2,
+     -3.0
+    ],
+    "radii": [
+     29.6,
+     14.8
+    ]
+   }
+  },
+  {
+   "key": "plant_fern_1117",
+   "pos": [
+    984.06,
+    -425.74
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    121,
+    61
+   ],
+   "foot": [
+    57.0,
+    54.6
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_bramble_1124",
+   "pos": [
+    1016.35,
+    -20.43
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    85,
+    72
+   ],
+   "foot": [
+    44.45,
+    68.17
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_berry_1131",
+   "pos": [
+    916.83,
+    144.16
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    107,
+    73
+   ],
+   "foot": [
+    52.65,
+    67.6
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_sword_1138",
+   "pos": [
+    808.7,
+    251.02
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    80,
+    114
+   ],
+   "foot": [
+    42.46,
+    108.78
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_broadleaf_1145",
+   "pos": [
+    643.53,
+    348.71
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    120,
+    81
+   ],
+   "foot": [
+    59.06,
+    77.26
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_lady_1152",
+   "pos": [
+    337.5,
+    414.53
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    156,
+    56
+   ],
+   "foot": [
+    78.14,
+    49.12
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_bramble_1159",
+   "pos": [
+    147.46,
+    428.72
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    157,
+    91
+   ],
+   "foot": [
+    68.91,
+    86.35
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_bramble_1166",
+   "pos": [
+    -32.34,
+    452.2
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    132,
+    86
+   ],
+   "foot": [
+    56.68,
+    81.19
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_1173",
+   "pos": [
+    -310.31,
+    411.35
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    108,
+    55
+   ],
+   "foot": [
+    51.37,
+    49.32
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_sword_1180",
+   "pos": [
+    -544.76,
+    377.37
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    90,
+    124
+   ],
+   "foot": [
+    47.19,
+    118.05
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_bramble_1187",
+   "pos": [
+    -748.16,
+    244.09
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    116,
+    72
+   ],
+   "foot": [
+    62.08,
+    67.7
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_1194",
+   "pos": [
+    -862.4,
+    107.11
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    123,
+    63
+   ],
+   "foot": [
+    64.36,
+    57.1
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_sword_1201",
+   "pos": [
+    -894.27,
+    -219.96
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    89,
+    118
+   ],
+   "foot": [
+    44.39,
+    112.37
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_berry_1208",
+   "pos": [
+    -744.8,
+    -369.36
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    144,
+    93
+   ],
+   "foot": [
+    71.26,
+    87.44
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_broadleaf_1215",
+   "pos": [
+    -649.58,
+    -416.49
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    146,
+    98
+   ],
+   "foot": [
+    72.78,
+    92.22
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_broadleaf_1222",
+   "pos": [
+    710.42,
+    -428.23
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    122,
+    76
+   ],
+   "foot": [
+    58.32,
+    72.54
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_1229",
+   "pos": [
+    903.01,
+    -283.58
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    112,
+    53
+   ],
+   "foot": [
+    59.14,
+    47.79
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_broadleaf_1236",
+   "pos": [
+    995.32,
+    -151.64
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": true,
+   "size": [
+    158,
+    101
+   ],
+   "foot": [
+    79.63,
+    97.15
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_bramble_1243",
+   "pos": [
+    -1307.72,
+    -752.37
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    153,
+    95
+   ],
+   "foot": [
+    86.15,
+    90.12
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_bramble_1250",
+   "pos": [
+    -1239.66,
+    -577.31
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    115,
+    74
+   ],
+   "foot": [
+    52.13,
+    69.3
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_bramble_1257",
+   "pos": [
+    -1372.62,
+    -315.59
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    95,
+    84
+   ],
+   "foot": [
+    47.86,
+    78.82
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_moss_1264",
+   "pos": [
+    -1338.65,
+    -43.64
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    94,
+    41
+   ],
+   "foot": [
+    49.08,
+    34.75
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_sword_1271",
+   "pos": [
+    -1211.35,
+    182.4
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    87,
+    113
+   ],
+   "foot": [
+    40.58,
+    107.68
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_1278",
+   "pos": [
+    -1290.27,
+    493.25
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    117,
+    51
+   ],
+   "foot": [
+    58.86,
+    45.41
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_berry_1285",
+   "pos": [
+    -1501.75,
+    768.35
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    135,
+    87
+   ],
+   "foot": [
+    65.29,
+    83.53
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_broadleaf_1292",
+   "pos": [
+    1387.21,
+    -769.82
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    158,
+    98
+   ],
+   "foot": [
+    77.76,
+    94.89
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_lady_1299",
+   "pos": [
+    1169.64,
+    -579.51
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    165,
+    61
+   ],
+   "foot": [
+    84.48,
+    53.78
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_moss_1306",
+   "pos": [
+    1203.11,
+    -372.74
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    86,
+    41
+   ],
+   "foot": [
+    45.39,
+    34.07
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_moss_1313",
+   "pos": [
+    1481.79,
+    -169.08
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    92,
+    40
+   ],
+   "foot": [
+    44.09,
+    33.69
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_moss_1320",
+   "pos": [
+    1260.27,
+    20.69
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    76,
+    41
+   ],
+   "foot": [
+    49.39,
+    34.07
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_1327",
+   "pos": [
+    1199.84,
+    247.49
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    146,
+    73
+   ],
+   "foot": [
+    71.49,
+    66.28
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_broadleaf_1334",
+   "pos": [
+    1158.89,
+    502.1
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    138,
+    93
+   ],
+   "foot": [
+    66.76,
+    88.77
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_lady_1341",
+   "pos": [
+    1127.61,
+    795.72
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    140,
+    58
+   ],
+   "foot": [
+    75.87,
+    51.68
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_broadleaf_1348",
+   "pos": [
+    -1119.9,
+    -679.01
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    145,
+    90
+   ],
+   "foot": [
+    72.76,
+    87.77
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_lady_1355",
+   "pos": [
+    -785.8,
+    -799.18
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    142,
+    59
+   ],
+   "foot": [
+    68.87,
+    52.68
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_1362",
+   "pos": [
+    -536.42,
+    -718.99
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    121,
+    60
+   ],
+   "foot": [
+    60.77,
+    54.08
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_sword_1369",
+   "pos": [
+    -94.94,
+    -818.72
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    93,
+    133
+   ],
+   "foot": [
+    43.68,
+    126.74
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_moss_1376",
+   "pos": [
+    176.31,
+    -792.33
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    93,
+    40
+   ],
+   "foot": [
+    44.44,
+    34.06
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_moss_1383",
+   "pos": [
+    372.71,
+    -787.0
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    67,
+    38
+   ],
+   "foot": [
+    46.07,
+    31.64
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_moss_1390",
+   "pos": [
+    761.23,
+    -837.27
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    93,
+    40
+   ],
+   "foot": [
+    46.44,
+    34.06
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_bramble_1397",
+   "pos": [
+    952.98,
+    -796.86
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    152,
+    84
+   ],
+   "foot": [
+    70.5,
+    79.24
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_broadleaf_1404",
+   "pos": [
+    1324.64,
+    -389.94
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    125,
+    81
+   ],
+   "foot": [
+    59.95,
+    78.46
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_1411",
+   "pos": [
+    1411.0,
+    -590.62
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    136,
+    66
+   ],
+   "foot": [
+    70.17,
+    59.03
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_bramble_1418",
+   "pos": [
+    -1381.46,
+    8.85
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    153,
+    79
+   ],
+   "foot": [
+    76.5,
+    73.9
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_1425",
+   "pos": [
+    897.44,
+    726.07
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    137,
+    65
+   ],
+   "foot": [
+    68.12,
+    58.17
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_berry_1432",
+   "pos": [
+    -1115.28,
+    -591.36
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    139,
+    93
+   ],
+   "foot": [
+    69.32,
+    88.83
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_lady_1439",
+   "pos": [
+    876.59,
+    712.35
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    121,
+    51
+   ],
+   "foot": [
+    57.75,
+    45.74
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_moss_1446",
+   "pos": [
+    -1044.87,
+    -504.56
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    88,
+    47
+   ],
+   "foot": [
+    57.21,
+    39.25
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_1453",
+   "pos": [
+    626.21,
+    519.41
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    111,
+    56
+   ],
+   "foot": [
+    59.21,
+    49.89
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_bramble_1460",
+   "pos": [
+    543.54,
+    664.99
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    111,
+    72
+   ],
+   "foot": [
+    59.52,
+    68.26
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_moss_1467",
+   "pos": [
+    -1354.54,
+    599.71
+   ],
+   "mirror": false,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    79,
+    48
+   ],
+   "foot": [
+    51.66,
+    40.62
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_fern_lady_1474",
+   "pos": [
+    1506.67,
+    -271.9
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    139,
+    53
+   ],
+   "foot": [
+    73.0,
+    47.38
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_berry_1481",
+   "pos": [
+    -507.19,
+    668.72
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    115,
+    74
+   ],
+   "foot": [
+    56.24,
+    70.64
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_broadleaf_1488",
+   "pos": [
+    1463.97,
+    -459.91
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    121,
+    79
+   ],
+   "foot": [
+    60.75,
+    75.84
+   ],
+   "emission": false
+  },
+  {
+   "key": "plant_bramble_1495",
+   "pos": [
+    1030.32,
+    -596.36
+   ],
+   "mirror": true,
+   "cat": "plant",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    98,
+    78
+   ],
+   "foot": [
+    66.36,
+    73.39
+   ],
+   "emission": false
+  },
+  {
+   "key": "tree_corkscrew_600",
+   "pos": [
+    -1335.47,
+    -801.74
+   ],
+   "mirror": true,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    146,
+    376
+   ],
+   "foot": [
+    68.39,
+    356.29
+   ],
+   "emission": false,
+   "crown": {
+    "size": [
+     269,
+     182
+    ],
+    "foot": [
+     133.31,
+     130.88
+    ],
+    "emission": false,
+    "anchor": [
+     -1.89,
+     -348.29
+    ],
+    "key": "crown_tree_corkscrew_600"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     -3.1,
+     -3.0
+    ],
+    "radii": [
+     36.0,
+     18.0
+    ]
+   }
+  },
+  {
+   "key": "tree_pale_601",
+   "pos": [
+    -1189.45,
+    -609.86
+   ],
+   "mirror": false,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    132,
+    376
+   ],
+   "foot": [
+    64.22,
+    355.97
+   ],
+   "emission": false,
+   "crown": {
+    "size": [
+     247,
+     181
+    ],
+    "foot": [
+     114.75,
+     135.5
+    ],
+    "emission": false,
+    "anchor": [
+     7.78,
+     -347.97
+    ],
+    "key": "crown_tree_pale_601"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     2.8,
+     -3.0
+    ],
+    "radii": [
+     31.9,
+     15.9
+    ]
+   }
+  },
+  {
+   "key": "tree_hero_602",
+   "pos": [
+    -1407.17,
+    -368.55
+   ],
+   "mirror": false,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    209,
+    281
+   ],
+   "foot": [
+    107.37,
+    260.9
+   ],
+   "emission": true,
+   "glow_pad": 120,
+   "glow_scale": 2,
+   "crown": {
+    "size": [
+     327,
+     217
+    ],
+    "foot": [
+     168.25,
+     174.9
+    ],
+    "emission": false,
+    "anchor": [
+     0.63,
+     -252.9
+    ],
+    "key": "crown_tree_hero_602"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     1.1,
+     -3.0
+    ],
+    "radii": [
+     53.2,
+     26.6
+    ]
+   }
+  },
+  {
+   "key": "tree_pale_603",
+   "pos": [
+    -1325.59,
+    -91.76
+   ],
+   "mirror": true,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    139,
+    398
+   ],
+   "foot": [
+    67.62,
+    376.77
+   ],
+   "emission": false,
+   "crown": {
+    "size": [
+     259,
+     174
+    ],
+    "foot": [
+     138.75,
+     118.5
+    ],
+    "emission": false,
+    "anchor": [
+     7.88,
+     -368.77
+    ],
+    "key": "crown_tree_pale_603"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     -2.9,
+     -3.0
+    ],
+    "radii": [
+     33.8,
+     16.9
+    ]
+   }
+  },
+  {
+   "key": "tree_pale_604",
+   "pos": [
+    -1162.86,
+    155.23
+   ],
+   "mirror": true,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    133,
+    378
+   ],
+   "foot": [
+    64.71,
+    358.26
+   ],
+   "emission": false,
+   "crown": {
+    "size": [
+     264,
+     181
+    ],
+    "foot": [
+     136.75,
+     127.5
+    ],
+    "emission": false,
+    "anchor": [
+     7.29,
+     -350.26
+    ],
+    "key": "crown_tree_pale_604"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     -2.8,
+     -3.0
+    ],
+    "radii": [
+     33.8,
+     16.9
+    ]
+   }
+  },
+  {
+   "key": "tree_pale_605",
+   "pos": [
+    -1318.23,
+    442.34
+   ],
+   "mirror": true,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    125,
+    353
+   ],
+   "foot": [
+    60.66,
+    334.39
+   ],
+   "emission": false,
+   "crown": {
+    "size": [
+     257,
+     121
+    ],
+    "foot": [
+     118.75,
+     94.5
+    ],
+    "emission": false,
+    "anchor": [
+     6.84,
+     -326.39
+    ],
+    "key": "crown_tree_pale_605"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     -2.8,
+     -3.0
+    ],
+    "radii": [
+     31.5,
+     15.8
+    ]
+   }
+  },
+  {
+   "key": "tree_hero_606",
+   "pos": [
+    -1427.77,
+    724.01
+   ],
+   "mirror": false,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    214,
+    289
+   ],
+   "foot": [
+    110.4,
+    268.27
+   ],
+   "emission": true,
+   "glow_pad": 120,
+   "glow_scale": 2,
+   "crown": {
+    "size": [
+     343,
+     244
+    ],
+    "foot": [
+     177.12,
+     193.35
+    ],
+    "emission": false,
+    "anchor": [
+     0.6,
+     -260.27
+    ],
+    "key": "crown_tree_hero_606"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     0.6,
+     -3.0
+    ],
+    "radii": [
+     55.9,
+     27.9
+    ]
+   }
+  },
+  {
+   "key": "tree_hero_607",
+   "pos": [
+    1398.16,
+    -790.25
+   ],
+   "mirror": true,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    285,
+    388
+   ],
+   "foot": [
+    146.3,
+    360.36
+   ],
+   "emission": true,
+   "glow_pad": 120,
+   "glow_scale": 2,
+   "crown": {
+    "size": [
+     452,
+     254
+    ],
+    "foot": [
+     219.12,
+     201.95
+    ],
+    "emission": false,
+    "anchor": [
+     1.7,
+     -352.36
+    ],
+    "key": "crown_tree_hero_607"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     -2.2,
+     -3.0
+    ],
+    "radii": [
+     74.2,
+     37.1
+    ]
+   }
+  },
+  {
+   "key": "tree_pale_608",
+   "pos": [
+    1224.41,
+    -623.69
+   ],
+   "mirror": true,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    106,
+    294
+   ],
+   "foot": [
+    51.82,
+    278.33
+   ],
+   "emission": false,
+   "crown": {
+    "size": [
+     266,
+     168
+    ],
+    "foot": [
+     127.75,
+     132.5
+    ],
+    "emission": false,
+    "anchor": [
+     5.18,
+     -270.33
+    ],
+    "key": "crown_tree_pale_608"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     -2.2,
+     -3.0
+    ],
+    "radii": [
+     25.9,
+     12.9
+    ]
+   }
+  },
+  {
+   "key": "tree_corkscrew_609",
+   "pos": [
+    1272.31,
+    -428.06
+   ],
+   "mirror": true,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    121,
+    308
+   ],
+   "foot": [
+    56.5,
+    291.5
+   ],
+   "emission": false,
+   "crown": {
+    "size": [
+     244,
+     168
+    ],
+    "foot": [
+     119.75,
+     136.5
+    ],
+    "emission": false,
+    "anchor": [
+     -2.0,
+     -283.5
+    ],
+    "key": "crown_tree_corkscrew_609"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     -2.5,
+     -3.0
+    ],
+    "radii": [
+     29.6,
+     14.8
+    ]
+   }
+  },
+  {
+   "key": "tree_pale_610",
+   "pos": [
+    1410.23,
+    -199.18
+   ],
+   "mirror": true,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    117,
+    329
+   ],
+   "foot": [
+    56.93,
+    311.99
+   ],
+   "emission": false,
+   "crown": {
+    "size": [
+     247,
+     181
+    ],
+    "foot": [
+     114.75,
+     135.5
+    ],
+    "emission": false,
+    "anchor": [
+     7.07,
+     -303.99
+    ],
+    "key": "crown_tree_pale_610"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     -2.1,
+     -3.0
+    ],
+    "radii": [
+     28.9,
+     14.4
+    ]
+   }
+  },
+  {
+   "key": "tree_hero_611",
+   "pos": [
+    1270.85,
+    -18.99
+   ],
+   "mirror": true,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    210,
+    283
+   ],
+   "foot": [
+    108.24,
+    263.02
+   ],
+   "emission": true,
+   "glow_pad": 120,
+   "glow_scale": 2,
+   "crown": {
+    "size": [
+     327,
+     217
+    ],
+    "foot": [
+     168.25,
+     174.9
+    ],
+    "emission": false,
+    "anchor": [
+     0.76,
+     -255.02
+    ],
+    "key": "crown_tree_hero_611"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     -0.8,
+     -3.0
+    ],
+    "radii": [
+     56.6,
+     28.3
+    ]
+   }
+  },
+  {
+   "key": "tree_corkscrew_612",
+   "pos": [
+    1260.76,
+    210.46
+   ],
+   "mirror": false,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    143,
+    369
+   ],
+   "foot": [
+    66.79,
+    349.78
+   ],
+   "emission": false,
+   "crown": {
+    "size": [
+     271,
+     165
+    ],
+    "foot": [
+     138.75,
+     128.5
+    ],
+    "emission": false,
+    "anchor": [
+     -1.79,
+     -341.78
+    ],
+    "key": "crown_tree_corkscrew_612"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     3.2,
+     -3.0
+    ],
+    "radii": [
+     34.9,
+     17.4
+    ]
+   }
+  },
+  {
+   "key": "tree_corkscrew_613",
+   "pos": [
+    1230.19,
+    464.67
+   ],
+   "mirror": false,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    132,
+    341
+   ],
+   "foot": [
+    62.15,
+    322.68
+   ],
+   "emission": false,
+   "crown": {
+    "size": [
+     276,
+     182
+    ],
+    "foot": [
+     137.75,
+     131.5
+    ],
+    "emission": false,
+    "anchor": [
+     -3.15,
+     -314.68
+    ],
+    "key": "crown_tree_corkscrew_613"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     2.4,
+     -3.0
+    ],
+    "radii": [
+     31.5,
+     15.8
+    ]
+   }
+  },
+  {
+   "key": "tree_corkscrew_614",
+   "pos": [
+    1156.8,
+    740.94
+   ],
+   "mirror": true,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    136,
+    351
+   ],
+   "foot": [
+    63.47,
+    332.14
+   ],
+   "emission": false,
+   "crown": {
+    "size": [
+     252,
+     158
+    ],
+    "foot": [
+     136.75,
+     119.5
+    ],
+    "emission": false,
+    "anchor": [
+     -1.97,
+     -324.14
+    ],
+    "key": "crown_tree_corkscrew_614"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     -3.5,
+     -3.0
+    ],
+    "radii": [
+     33.4,
+     16.7
+    ]
+   }
+  },
+  {
+   "key": "tree_pale_615",
+   "pos": [
+    -1108.92,
+    -736.74
+   ],
+   "mirror": false,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    106,
+    297
+   ],
+   "foot": [
+    51.51,
+    281.63
+   ],
+   "emission": false,
+   "crown": {
+    "size": [
+     261,
+     177
+    ],
+    "foot": [
+     138.75,
+     124.5
+    ],
+    "emission": false,
+    "anchor": [
+     5.99,
+     -273.63
+    ],
+    "key": "crown_tree_pale_615"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     2.5,
+     -3.0
+    ],
+    "radii": [
+     26.6,
+     13.3
+    ]
+   }
+  },
+  {
+   "key": "tree_corkscrew_616",
+   "pos": [
+    -731.3,
+    -828.42
+   ],
+   "mirror": true,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    135,
+    349
+   ],
+   "foot": [
+    62.99,
+    330.18
+   ],
+   "emission": false,
+   "crown": {
+    "size": [
+     256,
+     156
+    ],
+    "foot": [
+     125.75,
+     118.5
+    ],
+    "emission": false,
+    "anchor": [
+     -1.49,
+     -322.18
+    ],
+    "key": "crown_tree_corkscrew_616"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     -3.0,
+     -3.0
+    ],
+    "radii": [
+     33.4,
+     16.7
+    ]
+   }
+  },
+  {
+   "key": "tree_hero_617",
+   "pos": [
+    -542.07,
+    -755.27
+   ],
+   "mirror": false,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    211,
+    285
+   ],
+   "foot": [
+    107.94,
+    264.71
+   ],
+   "emission": true,
+   "glow_pad": 120,
+   "glow_scale": 2,
+   "crown": {
+    "size": [
+     344,
+     215
+    ],
+    "foot": [
+     169.69,
+     181.12
+    ],
+    "emission": false,
+    "anchor": [
+     0.56,
+     -256.71
+    ],
+    "key": "crown_tree_hero_617"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     2.1,
+     -3.0
+    ],
+    "radii": [
+     54.4,
+     27.2
+    ]
+   }
+  },
+  {
+   "key": "tree_corkscrew_618",
+   "pos": [
+    -162.93,
+    -860.8
+   ],
+   "mirror": true,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    133,
+    343
+   ],
+   "foot": [
+    62.6,
+    324.54
+   ],
+   "emission": false,
+   "crown": {
+    "size": [
+     244,
+     168
+    ],
+    "foot": [
+     119.75,
+     136.5
+    ],
+    "emission": false,
+    "anchor": [
+     -2.1,
+     -316.54
+    ],
+    "key": "crown_tree_corkscrew_618"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     -2.9,
+     -3.0
+    ],
+    "radii": [
+     32.2,
+     16.1
+    ]
+   }
+  },
+  {
+   "key": "tree_pale_619",
+   "pos": [
+    199.21,
+    -837.83
+   ],
+   "mirror": false,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    144,
+    412
+   ],
+   "foot": [
+    69.42,
+    390.03
+   ],
+   "emission": false,
+   "crown": {
+    "size": [
+     277,
+     173
+    ],
+    "foot": [
+     138.75,
+     131.5
+    ],
+    "emission": false,
+    "anchor": [
+     9.58,
+     -382.03
+    ],
+    "key": "crown_tree_pale_619"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     3.6,
+     -3.0
+    ],
+    "radii": [
+     36.4,
+     18.2
+    ]
+   }
+  },
+  {
+   "key": "tree_corkscrew_620",
+   "pos": [
+    372.49,
+    -816.13
+   ],
+   "mirror": false,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    136,
+    350
+   ],
+   "foot": [
+    63.42,
+    331.94
+   ],
+   "emission": false,
+   "crown": {
+    "size": [
+     263,
+     184
+    ],
+    "foot": [
+     138.75,
+     143.5
+    ],
+    "emission": false,
+    "anchor": [
+     -0.92,
+     -323.94
+    ],
+    "key": "crown_tree_corkscrew_620"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     3.1,
+     -3.0
+    ],
+    "radii": [
+     33.0,
+     16.5
+    ]
+   }
+  },
+  {
+   "key": "tree_hero_621",
+   "pos": [
+    773.84,
+    -875.96
+   ],
+   "mirror": true,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    242,
+    328
+   ],
+   "foot": [
+    124.42,
+    304.76
+   ],
+   "emission": true,
+   "glow_pad": 120,
+   "glow_scale": 2,
+   "crown": {
+    "size": [
+     379,
+     215
+    ],
+    "foot": [
+     186.88,
+     177.25
+    ],
+    "emission": false,
+    "anchor": [
+     1.58,
+     -296.76
+    ],
+    "key": "crown_tree_hero_621"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     -1.6,
+     -3.0
+    ],
+    "radii": [
+     62.6,
+     31.3
+    ]
+   }
+  },
+  {
+   "key": "tree_pale_622",
+   "pos": [
+    1001.96,
+    -842.67
+   ],
+   "mirror": true,
+   "cat": "tree",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    102,
+    284
+   ],
+   "foot": [
+    49.81,
+    268.83
+   ],
+   "emission": false,
+   "crown": {
+    "size": [
+     264,
+     181
+    ],
+    "foot": [
+     136.75,
+     127.5
+    ],
+    "emission": false,
+    "anchor": [
+     5.69,
+     -260.83
+    ],
+    "key": "crown_tree_pale_622"
+   },
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     -1.7,
+     -3.0
+    ],
+    "radii": [
+     24.8,
+     12.4
+    ]
+   }
+  },
+  {
+   "key": "rock_strata_880",
+   "pos": [
+    1286.66,
+    -379.49
+   ],
+   "mirror": false,
+   "cat": "rock",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    69,
+    47
+   ],
+   "foot": [
+    33.5,
+    38.0
+   ],
+   "emission": false,
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     0.0,
+     -3.0
+    ],
+    "radii": [
+     22.5,
+     11.2
+    ]
+   }
+  },
+  {
+   "key": "rock_strata_881",
+   "pos": [
+    -1250.25,
+    22.81
+   ],
+   "mirror": false,
+   "cat": "rock",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    81,
+    51
+   ],
+   "foot": [
+    39.5,
+    41.0
+   ],
+   "emission": false,
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     0.0,
+     -3.0
+    ],
+    "radii": [
+     27.0,
+     13.5
+    ]
+   }
+  },
+  {
+   "key": "rock_strata_882",
+   "pos": [
+    1183.8,
+    -117.74
+   ],
+   "mirror": false,
+   "cat": "rock",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    75,
+    55
+   ],
+   "foot": [
+    37.0,
+    46.0
+   ],
+   "emission": false,
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     0.5,
+     -3.0
+    ],
+    "radii": [
+     24.8,
+     12.4
+    ]
+   }
+  },
+  {
+   "key": "rock_strata_883",
+   "pos": [
+    -1189.01,
+    497.63
+   ],
+   "mirror": false,
+   "cat": "rock",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    76,
+    46
+   ],
+   "foot": [
+    37.5,
+    37.0
+   ],
+   "emission": false,
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     0.5,
+     -3.0
+    ],
+    "radii": [
+     25.1,
+     12.6
+    ]
+   }
+  },
+  {
+   "key": "rock_strata_884",
+   "pos": [
+    1312.46,
+    -187.98
+   ],
+   "mirror": false,
+   "cat": "rock",
+   "name": "",
+   "in_vfb_frame": false,
+   "size": [
+    65,
+    58
+   ],
+   "foot": [
+    32.0,
+    48.0
+   ],
+   "emission": false,
+   "footprint": {
+    "type": "ellipse",
+    "center": [
+     0.5,
+     -3.0
+    ],
+    "radii": [
+     21.0,
+     10.5
+    ]
+   }
+  }
+ ],
+ "lights": [
+  {
+   "name": "lantern",
+   "pool": [
+    43,
+    4
+   ],
+   "pos": [
+    43,
+    -92
+   ],
+   "radius": [
+    360,
+    180
+   ],
+   "color": "#ffb066",
+   "power": 1.55,
+   "height": 90,
+   "attach": "forager"
+  },
+  {
+   "name": "glowcap_0",
+   "pool": [
+    -219.14,
+    -63.09
+   ],
+   "pos": [
+    -219.14,
+    -93.09
+   ],
+   "radius": [
+    170,
+    85
+   ],
+   "color": "#4ee6d8",
+   "power": 0.85,
+   "height": 50
+  },
+  {
+   "name": "glowcap_1",
+   "pool": [
+    119.53,
+    79.69
+   ],
+   "pos": [
+    119.53,
+    49.69
+   ],
+   "radius": [
+    170,
+    85
+   ],
+   "color": "#4ee6d8",
+   "power": 0.85,
+   "height": 50
+  },
+  {
+   "name": "glowcap_2",
+   "pool": [
+    524.61,
+    83.01
+   ],
+   "pos": [
+    524.61,
+    53.01
+   ],
+   "radius": [
+    170,
+    85
+   ],
+   "color": "#4ee6d8",
+   "power": 0.85,
+   "height": 50
+  },
+  {
+   "name": "lantern_pod_0",
+   "pool": [
+    -92.97,
+    -192.58
+   ],
+   "pos": [
+    -92.97,
+    -272.58
+   ],
+   "radius": [
+    110,
+    55
+   ],
+   "color": "#ff9a4a",
+   "power": 0.5,
+   "height": 60
+  },
+  {
+   "name": "lantern_pod_1",
+   "pool": [
+    504.69,
+    53.13
+   ],
+   "pos": [
+    504.69,
+    -26.87
+   ],
+   "radius": [
+    110,
+    55
+   ],
+   "color": "#ff9a4a",
+   "power": 0.5,
+   "height": 60
+  },
+  {
+   "name": "mushroom_tree",
+   "pool": [
+    531.25,
+    -79.69
+   ],
+   "pos": [
+    531.25,
+    -379.69
+   ],
+   "radius": [
+    260,
+    120
+   ],
+   "color": "#5ad8e8",
+   "power": 0.42,
+   "height": 160
+  },
+  {
+   "name": "shrine_candle",
+   "pool": [
+    -371.88,
+    -146.09
+   ],
+   "pos": [
+    -341.88,
+    -206.09
+   ],
+   "radius": [
+    120,
+    60
+   ],
+   "color": "#ffb050",
+   "power": 0.45,
+   "height": 40
+  },
+  {
+   "name": "willow_tips",
+   "pool": [
+    584.38,
+    212.5
+   ],
+   "pos": [
+    584.38,
+    92.5
+   ],
+   "radius": [
+    200,
+    90
+   ],
+   "color": "#4ee6d8",
+   "power": 0.25,
+   "height": 120
+  },
+  {
+   "name": "lantern_spill",
+   "pool": [
+    43,
+    4
+   ],
+   "pos": [
+    43,
+    -92
+   ],
+   "radius": [
+    900,
+    450
+   ],
+   "color": "#ff9a5a",
+   "power": 0.18,
+   "height": 200,
+   "attach": "forager"
+  }
+ ],
+ "walkable": {
+  "_doc": "FS-2: the clearing floor inside VF-B's undergrowth ring (world px); exits arrive with B10",
+  "center": [
+   0,
+   25
+  ],
+  "radii": [
+   840,
+   375
+  ],
+  "points": 64
+ },
+ "sparkles": [
+  {
+   "pos": [
+    -450.92,
+    259.47
+   ],
+   "kind": "firefly",
+   "color": [
+    0.8033999800682068,
+    0.9484000205993652,
+    0.5133000016212463
+   ]
+  },
+  {
+   "pos": [
+    724.49,
+    332.09
+   ],
+   "kind": "firefly",
+   "color": [
+    0.9330999851226807,
+    1.1016000509262085,
+    0.5961999893188477
+   ]
+  },
+  {
+   "pos": [
+    46.16,
+    -28.58
+   ],
+   "kind": "firefly",
+   "color": [
+    0.6438999772071838,
+    0.7601000070571899,
+    0.4113999903202057
+   ]
+  },
+  {
+   "pos": [
+    -703.64,
+    328.15
+   ],
+   "kind": "firefly",
+   "color": [
+    0.9355999827384949,
+    1.1045000553131104,
+    0.5978000164031982
+   ]
+  },
+  {
+   "pos": [
+    472.21,
+    -75.41
+   ],
+   "kind": "firefly",
+   "color": [
+    0.9555000066757202,
+    1.128000020980835,
+    0.6104000210762024
+   ]
+  },
+  {
+   "pos": [
+    -14.83,
+    -48.72
+   ],
+   "kind": "firefly",
+   "color": [
+    0.7526999711990356,
+    0.8885999917984009,
+    0.48089998960494995
+   ]
+  },
+  {
+   "pos": [
+    -671.71,
+    -69.66
+   ],
+   "kind": "firefly",
+   "color": [
+    0.992900013923645,
+    1.1720999479293823,
+    0.6342999935150146
+   ]
+  },
+  {
+   "pos": [
+    -536.91,
+    175.3
+   ],
+   "kind": "firefly",
+   "color": [
+    0.8130000233650208,
+    0.9596999883651733,
+    0.5194000005722046
+   ]
+  },
+  {
+   "pos": [
+    -32.02,
+    -399.05
+   ],
+   "kind": "firefly",
+   "color": [
+    0.7494999766349792,
+    0.8848000168800354,
+    0.4787999987602234
+   ]
+  },
+  {
+   "pos": [
+    -875.18,
+    -1.33
+   ],
+   "kind": "firefly",
+   "color": [
+    0.7781000137329102,
+    0.9186000227928162,
+    0.49709999561309814
+   ]
+  },
+  {
+   "pos": [
+    927.16,
+    -405.29
+   ],
+   "kind": "firefly",
+   "color": [
+    0.6697999835014343,
+    0.7907000184059143,
+    0.4278999865055084
+   ]
+  },
+  {
+   "pos": [
+    336.89,
+    -22.34
+   ],
+   "kind": "firefly",
+   "color": [
+    0.6320000290870667,
+    0.7461000084877014,
+    0.40380001068115234
+   ]
+  },
+  {
+   "pos": [
+    792.3,
+    -198.7
+   ],
+   "kind": "firefly",
+   "color": [
+    0.9660999774932861,
+    1.1405999660491943,
+    0.6172000169754028
+   ]
+  },
+  {
+   "pos": [
+    827.52,
+    -170.39
+   ],
+   "kind": "firefly",
+   "color": [
+    0.5464000105857849,
+    0.6449999809265137,
+    0.3490999937057495
+   ]
+  },
+  {
+   "pos": [
+    -398.78,
+    253.95
+   ],
+   "kind": "firefly",
+   "color": [
+    0.6421999931335449,
+    0.7580999732017517,
+    0.41029998660087585
+   ]
+  },
+  {
+   "pos": [
+    -525.54,
+    -106.84
+   ],
+   "kind": "firefly",
+   "color": [
+    0.5619000196456909,
+    0.6633999943733215,
+    0.35899999737739563
+   ]
+  },
+  {
+   "pos": [
+    -144.77,
+    -399.02
+   ],
+   "kind": "firefly",
+   "color": [
+    0.6877999901771545,
+    0.8119999766349792,
+    0.43939998745918274
+   ]
+  },
+  {
+   "pos": [
+    -498.56,
+    -411.44
+   ],
+   "kind": "firefly",
+   "color": [
+    0.6366000175476074,
+    0.7516000270843506,
+    0.4066999852657318
+   ]
+  },
+  {
+   "pos": [
+    -847.24,
+    -327.74
+   ],
+   "kind": "firefly",
+   "color": [
+    0.7142000198364258,
+    0.8432000279426575,
+    0.4562999904155731
+   ]
+  },
+  {
+   "pos": [
+    -765.21,
+    -444.54
+   ],
+   "kind": "firefly",
+   "color": [
+    0.5181000232696533,
+    0.6115999817848206,
+    0.3310000002384186
+   ]
+  },
+  {
+   "pos": [
+    -359.08,
+    -273.48
+   ],
+   "kind": "firefly",
+   "color": [
+    0.8179000020027161,
+    0.9656000137329102,
+    0.522599995136261
+   ]
+  },
+  {
+   "pos": [
+    -600.64,
+    282.18
+   ],
+   "kind": "firefly",
+   "color": [
+    0.8317000269889832,
+    0.9818000197410583,
+    0.5314000248908997
+   ]
+  },
+  {
+   "pos": [
+    -1.31,
+    10.89
+   ],
+   "kind": "firefly",
+   "color": [
+    0.5357000231742859,
+    0.6324999928474426,
+    0.3422999978065491
+   ]
+  },
+  {
+   "pos": [
+    665.41,
+    -4.63
+   ],
+   "kind": "firefly",
+   "color": [
+    0.5911999940872192,
+    0.6978999972343445,
+    0.37770000100135803
+   ]
+  },
+  {
+   "pos": [
+    787.47,
+    -46.45
+   ],
+   "kind": "firefly",
+   "color": [
+    0.8967999815940857,
+    1.0586999654769897,
+    0.5730000138282776
+   ]
+  },
+  {
+   "pos": [
+    -868.07,
+    -103.8
+   ],
+   "kind": "firefly",
+   "color": [
+    0.9684000015258789,
+    1.1432000398635864,
+    0.6187000274658203
+   ]
+  },
+  {
+   "pos": [
+    -494.78,
+    12.93
+   ],
+   "kind": "firefly",
+   "color": [
+    0.9337000250816345,
+    1.1022000312805176,
+    0.5964999794960022
+   ]
+  },
+  {
+   "pos": [
+    -581.18,
+    306.98
+   ],
+   "kind": "firefly",
+   "color": [
+    0.7163000106811523,
+    0.8457000255584717,
+    0.4577000141143799
+   ]
+  },
+  {
+   "pos": [
+    22.33,
+    -0.2
+   ],
+   "kind": "firefly",
+   "color": [
+    0.9200999736785889,
+    1.086300015449524,
+    0.5878999829292297
+   ]
+  },
+  {
+   "pos": [
+    -43.72,
+    142.47
+   ],
+   "kind": "firefly",
+   "color": [
+    0.9246000051498413,
+    1.0915000438690186,
+    0.5906999707221985
+   ]
+  },
+  {
+   "pos": [
+    -673.71,
+    -157.23
+   ],
+   "kind": "firefly",
+   "color": [
+    0.5616000294685364,
+    0.663100004196167,
+    0.3587999939918518
+   ]
+  },
+  {
+   "pos": [
+    -656.12,
+    -160.37
+   ],
+   "kind": "firefly",
+   "color": [
+    0.5400000214576721,
+    0.6376000046730042,
+    0.3449999988079071
+   ]
+  },
+  {
+   "pos": [
+    309.47,
+    5.6
+   ],
+   "kind": "firefly",
+   "color": [
+    0.5435000061988831,
+    0.641700029373169,
+    0.3472000062465668
+   ]
+  },
+  {
+   "pos": [
+    -623.12,
+    82.5
+   ],
+   "kind": "firefly",
+   "color": [
+    0.5493999719619751,
+    0.6485999822616577,
+    0.35100001096725464
+   ]
+  },
+  {
+   "pos": [
+    47.15,
+    -209.5
+   ],
+   "kind": "firefly",
+   "color": [
+    1.0157999992370605,
+    1.1993000507354736,
+    0.6489999890327454
+   ]
+  },
+  {
+   "pos": [
+    -612.9,
+    -389.0
+   ],
+   "kind": "firefly",
+   "color": [
+    0.5600000023841858,
+    0.6610999703407288,
+    0.3578000068664551
+   ]
+  },
+  {
+   "pos": [
+    -424.09,
+    41.43
+   ],
+   "kind": "firefly",
+   "color": [
+    0.9700999855995178,
+    1.1452000141143799,
+    0.6197999715805054
+   ]
+  },
+  {
+   "pos": [
+    -142.86,
+    -136.55
+   ],
+   "kind": "firefly",
+   "color": [
+    0.6477000117301941,
+    0.7646999955177307,
+    0.4138000011444092
+   ]
+  },
+  {
+   "pos": [
+    -215.22,
+    -110.21
+   ],
+   "kind": "spore",
+   "color": [
+    0.3172000050544739,
+    0.5993000268936157,
+    0.5794000029563904
+   ]
+  },
+  {
+   "pos": [
+    -245.81,
+    -196.51
+   ],
+   "kind": "spore",
+   "color": [
+    0.28839999437332153,
+    0.5449000000953674,
+    0.5267999768257141
+   ]
+  },
+  {
+   "pos": [
+    -228.54,
+    -81.71
+   ],
+   "kind": "spore",
+   "color": [
+    0.3422999978065491,
+    0.6467999815940857,
+    0.6252999901771545
+   ]
+  },
+  {
+   "pos": [
+    -268.51,
+    -82.28
+   ],
+   "kind": "spore",
+   "color": [
+    0.3183000087738037,
+    0.6015999913215637,
+    0.5814999938011169
+   ]
+  },
+  {
+   "pos": [
+    -232.72,
+    -69.63
+   ],
+   "kind": "spore",
+   "color": [
+    0.27230000495910645,
+    0.5145999789237976,
+    0.4973999857902527
+   ]
+  },
+  {
+   "pos": [
+    -268.18,
+    -107.46
+   ],
+   "kind": "spore",
+   "color": [
+    0.3131999969482422,
+    0.5918999910354614,
+    0.5722000002861023
+   ]
+  },
+  {
+   "pos": [
+    -236.01,
+    -87.5
+   ],
+   "kind": "spore",
+   "color": [
+    0.27129998803138733,
+    0.5127000212669373,
+    0.49559998512268066
+   ]
+  },
+  {
+   "pos": [
+    -172.57,
+    -154.32
+   ],
+   "kind": "spore",
+   "color": [
+    0.3628999888896942,
+    0.6858000159263611,
+    0.6628999710083008
+   ]
+  },
+  {
+   "pos": [
+    -268.46,
+    -103.31
+   ],
+   "kind": "spore",
+   "color": [
+    0.39640000462532043,
+    0.7490000128746033,
+    0.7239999771118164
+   ]
+  },
+  {
+   "pos": [
+    -244.95,
+    -201.61
+   ],
+   "kind": "spore",
+   "color": [
+    0.49619999527931213,
+    0.9377999901771545,
+    0.906499981880188
+   ]
+  },
+  {
+   "pos": [
+    -224.17,
+    -210.12
+   ],
+   "kind": "spore",
+   "color": [
+    0.30640000104904175,
+    0.5791000127792358,
+    0.5598000288009644
+   ]
+  },
+  {
+   "pos": [
+    -265.04,
+    -79.2
+   ],
+   "kind": "spore",
+   "color": [
+    0.43309998512268066,
+    0.8184999823570251,
+    0.7911999821662903
+   ]
+  },
+  {
+   "pos": [
+    -225.61,
+    -111.5
+   ],
+   "kind": "spore",
+   "color": [
+    0.35030001401901245,
+    0.6620000004768372,
+    0.6399999856948853
+   ]
+  },
+  {
+   "pos": [
+    -232.46,
+    -132.22
+   ],
+   "kind": "spore",
+   "color": [
+    0.4814999997615814,
+    0.9099000096321106,
+    0.8795999884605408
+   ]
+  },
+  {
+   "pos": [
+    -228.67,
+    -137.08
+   ],
+   "kind": "spore",
+   "color": [
+    0.33730000257492065,
+    0.637499988079071,
+    0.6161999702453613
+   ]
+  },
+  {
+   "pos": [
+    -162.03,
+    -113.58
+   ],
+   "kind": "spore",
+   "color": [
+    0.44830000400543213,
+    0.847100019454956,
+    0.8188999891281128
+   ]
+  },
+  {
+   "pos": [
+    -167.24,
+    -89.58
+   ],
+   "kind": "spore",
+   "color": [
+    0.3675999939441681,
+    0.694599986076355,
+    0.671500027179718
+   ]
+  },
+  {
+   "pos": [
+    -213.3,
+    -185.11
+   ],
+   "kind": "spore",
+   "color": [
+    0.3788999915122986,
+    0.7160999774932861,
+    0.6922000050544739
+   ]
+  },
+  {
+   "pos": [
+    -219.22,
+    -212.94
+   ],
+   "kind": "spore",
+   "color": [
+    0.4120999872684479,
+    0.7788000106811523,
+    0.7529000043869019
+   ]
+  },
+  {
+   "pos": [
+    -241.13,
+    -197.61
+   ],
+   "kind": "spore",
+   "color": [
+    0.3321000039577484,
+    0.6274999976158142,
+    0.6065999865531921
+   ]
+  },
+  {
+   "pos": [
+    -203.56,
+    -120.57
+   ],
+   "kind": "spore",
+   "color": [
+    0.36959999799728394,
+    0.6984000205993652,
+    0.6751000285148621
+   ]
+  },
+  {
+   "pos": [
+    -217.17,
+    -145.26
+   ],
+   "kind": "spore",
+   "color": [
+    0.4537999927997589,
+    0.8575000166893005,
+    0.8289999961853027
+   ]
+  },
+  {
+   "pos": [
+    -200.9,
+    -143.38
+   ],
+   "kind": "spore",
+   "color": [
+    0.44620001316070557,
+    0.8432999849319458,
+    0.8151999711990356
+   ]
+  },
+  {
+   "pos": [
+    -230.64,
+    -71.16
+   ],
+   "kind": "spore",
+   "color": [
+    0.39100000262260437,
+    0.7390000224113464,
+    0.7142999768257141
+   ]
+  },
+  {
+   "pos": [
+    -269.85,
+    -148.94
+   ],
+   "kind": "spore",
+   "color": [
+    0.39169999957084656,
+    0.7401999831199646,
+    0.715499997138977
+   ]
+  },
+  {
+   "pos": [
+    -270.1,
+    -208.77
+   ],
+   "kind": "spore",
+   "color": [
+    0.2777999937534332,
+    0.5249000191688538,
+    0.5073999762535095
+   ]
+  },
+  {
+   "pos": [
+    94.86,
+    -0.36
+   ],
+   "kind": "spore",
+   "color": [
+    0.387800008058548,
+    0.7328000068664551,
+    0.7084000110626221
+   ]
+  },
+  {
+   "pos": [
+    124.03,
+    -0.57
+   ],
+   "kind": "spore",
+   "color": [
+    0.391400009393692,
+    0.7396000027656555,
+    0.714900016784668
+   ]
+  },
+  {
+   "pos": [
+    101.7,
+    -24.67
+   ],
+   "kind": "spore",
+   "color": [
+    0.3361000120639801,
+    0.6351000070571899,
+    0.6139000058174133
+   ]
+  },
+  {
+   "pos": [
+    168.07,
+    3.42
+   ],
+   "kind": "spore",
+   "color": [
+    0.3986999988555908,
+    0.7534000277519226,
+    0.7282999753952026
+   ]
+  },
+  {
+   "pos": [
+    128.53,
+    38.1
+   ],
+   "kind": "spore",
+   "color": [
+    0.4368000030517578,
+    0.8255000114440918,
+    0.7979999780654907
+   ]
+  },
+  {
+   "pos": [
+    65.02,
+    -13.04
+   ],
+   "kind": "spore",
+   "color": [
+    0.37529999017715454,
+    0.7092000246047974,
+    0.6855000257492065
+   ]
+  },
+  {
+   "pos": [
+    67.26,
+    -34.33
+   ],
+   "kind": "spore",
+   "color": [
+    0.49470001459121704,
+    0.9350000023841858,
+    0.9038000106811523
+   ]
+  },
+  {
+   "pos": [
+    113.39,
+    -11.01
+   ],
+   "kind": "spore",
+   "color": [
+    0.3312999904155731,
+    0.6259999871253967,
+    0.6051999926567078
+   ]
+  },
+  {
+   "pos": [
+    157.58,
+    75.37
+   ],
+   "kind": "spore",
+   "color": [
+    0.30889999866485596,
+    0.5837000012397766,
+    0.5641999840736389
+   ]
+  },
+  {
+   "pos": [
+    101.64,
+    -55.84
+   ],
+   "kind": "spore",
+   "color": [
+    0.48910000920295715,
+    0.9243000149726868,
+    0.8934000134468079
+   ]
+  },
+  {
+   "pos": [
+    87.91,
+    -70.46
+   ],
+   "kind": "spore",
+   "color": [
+    0.4503999948501587,
+    0.8511000275611877,
+    0.8227999806404114
+   ]
+  },
+  {
+   "pos": [
+    126.12,
+    22.78
+   ],
+   "kind": "spore",
+   "color": [
+    0.45980000495910645,
+    0.8690000176429749,
+    0.8399999737739563
+   ]
+  },
+  {
+   "pos": [
+    122.96,
+    -36.42
+   ],
+   "kind": "spore",
+   "color": [
+    0.39890000224113464,
+    0.7537999749183655,
+    0.7286999821662903
+   ]
+  },
+  {
+   "pos": [
+    102.07,
+    -27.83
+   ],
+   "kind": "spore",
+   "color": [
+    0.45089998841285706,
+    0.8521000146865845,
+    0.8237000107765198
+   ]
+  },
+  {
+   "pos": [
+    135.64,
+    45.98
+   ],
+   "kind": "spore",
+   "color": [
+    0.34369999170303345,
+    0.6495000123977661,
+    0.6279000043869019
+   ]
+  },
+  {
+   "pos": [
+    156.61,
+    69.76
+   ],
+   "kind": "spore",
+   "color": [
+    0.26989999413490295,
+    0.5099999904632568,
+    0.49300000071525574
+   ]
+  },
+  {
+   "pos": [
+    115.19,
+    12.27
+   ],
+   "kind": "spore",
+   "color": [
+    0.37220001220703125,
+    0.7034000158309937,
+    0.6800000071525574
+   ]
+  },
+  {
+   "pos": [
+    135.43,
+    -0.12
+   ],
+   "kind": "spore",
+   "color": [
+    0.249099999666214,
+    0.4708000123500824,
+    0.45509999990463257
+   ]
+  },
+  {
+   "pos": [
+    135.71,
+    -59.62
+   ],
+   "kind": "spore",
+   "color": [
+    0.34470000863075256,
+    0.6514000296592712,
+    0.6297000050544739
+   ]
+  },
+  {
+   "pos": [
+    84.84,
+    39.85
+   ],
+   "kind": "spore",
+   "color": [
+    0.4498000144958496,
+    0.8500999808311462,
+    0.8217999935150146
+   ]
+  },
+  {
+   "pos": [
+    152.79,
+    23.9
+   ],
+   "kind": "spore",
+   "color": [
+    0.40959998965263367,
+    0.7741000056266785,
+    0.748199999332428
+   ]
+  },
+  {
+   "pos": [
+    153.84,
+    19.16
+   ],
+   "kind": "spore",
+   "color": [
+    0.27799999713897705,
+    0.5253000259399414,
+    0.5077999830245972
+   ]
+  },
+  {
+   "pos": [
+    139.84,
+    -72.03
+   ],
+   "kind": "spore",
+   "color": [
+    0.35690000653266907,
+    0.6744999885559082,
+    0.6520000100135803
+   ]
+  },
+  {
+   "pos": [
+    162.34,
+    41.03
+   ],
+   "kind": "spore",
+   "color": [
+    0.47780001163482666,
+    0.902899980545044,
+    0.8727999925613403
+   ]
+  },
+  {
+   "pos": [
+    99.84,
+    -70.14
+   ],
+   "kind": "spore",
+   "color": [
+    0.44519999623298645,
+    0.8414000272750854,
+    0.8133999705314636
+   ]
+  },
+  {
+   "pos": [
+    82.49,
+    18.62
+   ],
+   "kind": "spore",
+   "color": [
+    0.33070001006126404,
+    0.625,
+    0.604200005531311
+   ]
+  },
+  {
+   "pos": [
+    512.21,
+    18.88
+   ],
+   "kind": "spore",
+   "color": [
+    0.3082999885082245,
+    0.5827000141143799,
+    0.5631999969482422
+   ]
+  },
+  {
+   "pos": [
+    566.49,
+    69.24
+   ],
+   "kind": "spore",
+   "color": [
+    0.38670000433921814,
+    0.7307999730110168,
+    0.7064999938011169
+   ]
+  },
+  {
+   "pos": [
+    549.4,
+    -35.5
+   ],
+   "kind": "spore",
+   "color": [
+    0.39320001006126404,
+    0.7429999709129333,
+    0.7182000279426575
+   ]
+  },
+  {
+   "pos": [
+    539.09,
+    -12.81
+   ],
+   "kind": "spore",
+   "color": [
+    0.42649999260902405,
+    0.805899977684021,
+    0.7791000008583069
+   ]
+  },
+  {
+   "pos": [
+    501.82,
+    -72.92
+   ],
+   "kind": "spore",
+   "color": [
+    0.487199991941452,
+    0.9207000136375427,
+    0.8899999856948853
+   ]
+  },
+  {
+   "pos": [
+    553.05,
+    -5.19
+   ],
+   "kind": "spore",
+   "color": [
+    0.444599986076355,
+    0.8402000069618225,
+    0.8122000098228455
+   ]
+  },
+  {
+   "pos": [
+    582.01,
+    -62.65
+   ],
+   "kind": "spore",
+   "color": [
+    0.4138000011444092,
+    0.7818999886512756,
+    0.7558000087738037
+   ]
+  },
+  {
+   "pos": [
+    506.79,
+    -3.21
+   ],
+   "kind": "spore",
+   "color": [
+    0.46389999985694885,
+    0.8766000270843506,
+    0.8474000096321106
+   ]
+  },
+  {
+   "pos": [
+    467.74,
+    9.31
+   ],
+   "kind": "spore",
+   "color": [
+    0.2879999876022339,
+    0.5442000031471252,
+    0.5260999798774719
+   ]
+  },
+  {
+   "pos": [
+    502.47,
+    -24.25
+   ],
+   "kind": "spore",
+   "color": [
+    0.41999998688697815,
+    0.7936999797821045,
+    0.7671999931335449
+   ]
+  },
+  {
+   "pos": [
+    535.01,
+    -67.43
+   ],
+   "kind": "spore",
+   "color": [
+    0.40689998865127563,
+    0.7688999772071838,
+    0.7433000206947327
+   ]
+  },
+  {
+   "pos": [
+    510.95,
+    -21.88
+   ],
+   "kind": "spore",
+   "color": [
+    0.38600000739097595,
+    0.7293999791145325,
+    0.7049999833106995
+   ]
+  },
+  {
+   "pos": [
+    555.91,
+    -23.36
+   ],
+   "kind": "spore",
+   "color": [
+    0.29249998927116394,
+    0.5527999997138977,
+    0.5343999862670898
+   ]
+  },
+  {
+   "pos": [
+    474.13,
+    -11.15
+   ],
+   "kind": "spore",
+   "color": [
+    0.35420000553131104,
+    0.6693999767303467,
+    0.6470999717712402
+   ]
+  },
+  {
+   "pos": [
+    557.03,
+    49.38
+   ],
+   "kind": "spore",
+   "color": [
+    0.3531999886035919,
+    0.6674000024795532,
+    0.6452000141143799
+   ]
+  },
+  {
+   "pos": [
+    559.2,
+    -57.25
+   ],
+   "kind": "spore",
+   "color": [
+    0.3961000144481659,
+    0.7486000061035156,
+    0.7236999869346619
+   ]
+  },
+  {
+   "pos": [
+    500.57,
+    -75.14
+   ],
+   "kind": "spore",
+   "color": [
+    0.39320001006126404,
+    0.7430999875068665,
+    0.7184000015258789
+   ]
+  },
+  {
+   "pos": [
+    558.31,
+    60.82
+   ],
+   "kind": "spore",
+   "color": [
+    0.44269999861717224,
+    0.8366000056266785,
+    0.8087000250816345
+   ]
+  },
+  {
+   "pos": [
+    496.28,
+    13.08
+   ],
+   "kind": "spore",
+   "color": [
+    0.45829999446868896,
+    0.8659999966621399,
+    0.8371000289916992
+   ]
+  },
+  {
+   "pos": [
+    580.0,
+    -23.09
+   ],
+   "kind": "spore",
+   "color": [
+    0.42480000853538513,
+    0.8027999997138977,
+    0.7760999798774719
+   ]
+  },
+  {
+   "pos": [
+    573.29,
+    15.68
+   ],
+   "kind": "spore",
+   "color": [
+    0.31360000371932983,
+    0.5925999879837036,
+    0.5728999972343445
+   ]
+  },
+  {
+   "pos": [
+    568.13,
+    -47.16
+   ],
+   "kind": "spore",
+   "color": [
+    0.2676999866962433,
+    0.5059000253677368,
+    0.48899999260902405
+   ]
+  },
+  {
+   "pos": [
+    544.06,
+    -29.31
+   ],
+   "kind": "spore",
+   "color": [
+    0.2563000023365021,
+    0.4844000041484833,
+    0.4681999981403351
+   ]
+  },
+  {
+   "pos": [
+    492.75,
+    -10.09
+   ],
+   "kind": "spore",
+   "color": [
+    0.3718000054359436,
+    0.7024999856948853,
+    0.679099977016449
+   ]
+  },
+  {
+   "pos": [
+    578.59,
+    70.17
+   ],
+   "kind": "spore",
+   "color": [
+    0.4196000099182129,
+    0.792900025844574,
+    0.7664999961853027
+   ]
+  },
+  {
+   "pos": [
+    486.3,
+    47.37
+   ],
+   "kind": "spore",
+   "color": [
+    0.4284999966621399,
+    0.8097000122070312,
+    0.7827000021934509
+   ]
+  },
+  {
+   "pos": [
+    529.53,
+    -298.18
+   ],
+   "kind": "spore",
+   "color": [
+    0.3799000084400177,
+    0.7179999947547913,
+    0.6940000057220459
+   ]
+  },
+  {
+   "pos": [
+    550.6,
+    -347.14
+   ],
+   "kind": "spore",
+   "color": [
+    0.2953999936580658,
+    0.5582000017166138,
+    0.5396000146865845
+   ]
+  },
+  {
+   "pos": [
+    546.6,
+    -417.66
+   ],
+   "kind": "spore",
+   "color": [
+    0.4036000072956085,
+    0.7627999782562256,
+    0.7373999953269958
+   ]
+  },
+  {
+   "pos": [
+    527.32,
+    -357.57
+   ],
+   "kind": "spore",
+   "color": [
+    0.37369999289512634,
+    0.7063000202178955,
+    0.682699978351593
+   ]
+  },
+  {
+   "pos": [
+    568.95,
+    -289.47
+   ],
+   "kind": "spore",
+   "color": [
+    0.3138999938964844,
+    0.5931000113487244,
+    0.5733000040054321
+   ]
+  },
+  {
+   "pos": [
+    554.33,
+    -387.87
+   ],
+   "kind": "spore",
+   "color": [
+    0.30889999866485596,
+    0.5837000012397766,
+    0.564300000667572
+   ]
+  },
+  {
+   "pos": [
+    576.08,
+    -313.46
+   ],
+   "kind": "spore",
+   "color": [
+    0.3711000084877014,
+    0.7013999819755554,
+    0.6779999732971191
+   ]
+  },
+  {
+   "pos": [
+    524.09,
+    -357.89
+   ],
+   "kind": "spore",
+   "color": [
+    0.428600013256073,
+    0.8098999857902527,
+    0.7828999757766724
+   ]
+  },
+  {
+   "pos": [
+    581.59,
+    -399.31
+   ],
+   "kind": "spore",
+   "color": [
+    0.3287000060081482,
+    0.6211000084877014,
+    0.6003999710083008
+   ]
+  },
+  {
+   "pos": [
+    554.77,
+    -287.89
+   ],
+   "kind": "spore",
+   "color": [
+    0.32589998841285706,
+    0.6158999800682068,
+    0.595300018787384
+   ]
+  },
+  {
+   "pos": [
+    478.49,
+    -360.81
+   ],
+   "kind": "spore",
+   "color": [
+    0.32760000228881836,
+    0.6191999912261963,
+    0.5985000133514404
+   ]
+  },
+  {
+   "pos": [
+    566.88,
+    -301.06
+   ],
+   "kind": "spore",
+   "color": [
+    0.3610000014305115,
+    0.6820999979972839,
+    0.6593999862670898
+   ]
+  },
+  {
+   "pos": [
+    517.52,
+    -385.6
+   ],
+   "kind": "spore",
+   "color": [
+    0.39750000834465027,
+    0.7512000203132629,
+    0.7261999845504761
+   ]
+  },
+  {
+   "pos": [
+    473.29,
+    -358.06
+   ],
+   "kind": "spore",
+   "color": [
+    0.43459999561309814,
+    0.8213000297546387,
+    0.7939000129699707
+   ]
+  },
+  {
+   "pos": [
+    572.37,
+    -352.38
+   ],
+   "kind": "spore",
+   "color": [
+    0.34540000557899475,
+    0.6527000069618225,
+    0.6309000253677368
+   ]
+  },
+  {
+   "pos": [
+    529.46,
+    -308.71
+   ],
+   "kind": "spore",
+   "color": [
+    0.3621000051498413,
+    0.6843000054359436,
+    0.6614999771118164
+   ]
+  },
+  {
+   "pos": [
+    562.03,
+    -342.93
+   ],
+   "kind": "spore",
+   "color": [
+    0.25279998779296875,
+    0.47780001163482666,
+    0.4618000090122223
+   ]
+  },
+  {
+   "pos": [
+    519.87,
+    -363.74
+   ],
+   "kind": "spore",
+   "color": [
+    0.3093000054359436,
+    0.5845000147819519,
+    0.5649999976158142
+   ]
+  },
+  {
+   "pos": [
+    504.89,
+    -335.57
+   ],
+   "kind": "spore",
+   "color": [
+    0.3837999999523163,
+    0.7253000140190125,
+    0.7010999917984009
+   ]
+  },
+  {
+   "pos": [
+    493.75,
+    -427.27
+   ],
+   "kind": "spore",
+   "color": [
+    0.2849999964237213,
+    0.5385000109672546,
+    0.5206000208854675
+   ]
+  },
+  {
+   "pos": [
+    576.99,
+    -400.25
+   ],
+   "kind": "spore",
+   "color": [
+    0.439300000667572,
+    0.8300999999046326,
+    0.8023999929428101
+   ]
+  },
+  {
+   "pos": [
+    564.93,
+    -369.63
+   ],
+   "kind": "spore",
+   "color": [
+    0.4462999999523163,
+    0.843500018119812,
+    0.8154000043869019
+   ]
+  },
+  {
+   "pos": [
+    567.2,
+    -308.17
+   ],
+   "kind": "spore",
+   "color": [
+    0.4684999883174896,
+    0.8853999972343445,
+    0.85589998960495
+   ]
+  },
+  {
+   "pos": [
+    574.54,
+    -327.71
+   ],
+   "kind": "spore",
+   "color": [
+    0.4537000060081482,
+    0.8574000000953674,
+    0.8288000226020813
+   ]
+  },
+  {
+   "pos": [
+    538.25,
+    -289.2
+   ],
+   "kind": "spore",
+   "color": [
+    0.36629998683929443,
+    0.692300021648407,
+    0.6692000031471252
+   ]
+  },
+  {
+   "pos": [
+    584.97,
+    -281.9
+   ],
+   "kind": "spore",
+   "color": [
+    0.3944000005722046,
+    0.7452999949455261,
+    0.7204999923706055
+   ]
+  }
+ ],
+ "fx": {
+  "mist": {
+   "texture": "fx/mist.png",
+   "scale": 4
+  },
+  "shafts": {
+   "texture": "fx/shafts.png",
+   "scale": 4
+  },
+  "far_fog": "fx/far_fog.png",
+  "frame": "fx/frame.png",
+  "vignette": "fx/vignette_grain.png",
+  "shadows": {
+   "player": "fx/shadow_forager.png",
+   "creature": "fx/shadow_snoutroot.png"
+  }
+ }
+}
