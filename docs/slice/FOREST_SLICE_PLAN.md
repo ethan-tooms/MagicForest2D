@@ -1,6 +1,6 @@
 # Forest Slice Plan — validating the approved look through gameplay (D-033)
 
-**Status:** FS-1 complete (accepted 2026-12-08, `FS1_CHECKPOINT.md`). FS-2 complete (accepted 2026-12-08, `FS2_CHECKPOINT.md`). FS-3a done (`FS3A_CHECKPOINT.md`): **D-034 = A, rendered frames** (owner, 2026-12-08). **FS-3b-1 (view design keys) accepted 2026-12-08** (SE redrawn; W/SW/NW mirrored, D-037). **FS-3b-2 (walk in all 8 directions) approved 2026-12-08, building; FS-3b-3 (idle, run, secondary motion) after it.** FS-3…FS-8 proposed. Every later bucket is planned again in full (objective, dependencies, exact scope, acceptance, risks) and approved before it starts.
+**Status:** FS-1 complete (accepted 2026-12-08, `FS1_CHECKPOINT.md`). FS-2 complete (accepted 2026-12-08, `FS2_CHECKPOINT.md`). FS-3a done (`FS3A_CHECKPOINT.md`): **D-034 = A, rendered frames** (owner, 2026-12-08). **FS-3b-1 (view design keys) accepted 2026-12-08** (SE redrawn; W/SW/NW mirrored, D-037). **FS-3b-2 (walk in all 8 directions) accepted 2026-12-08. FS-3b-3 (idle, run, stopping, secondary motion) detailed below for approval.** FS-3…FS-8 proposed. Every later bucket is planned again in full (objective, dependencies, exact scope, acceptance, risks) and approved before it starts.
 
 **References:**
 - VF-A `docs/art/approved/VF-A_forager_character.png`
@@ -381,7 +381,7 @@ No new tools.
 - each view in the clearing
 - my notes on each view's open points
 
-## FS-3b-2 — Walk in every direction (APPROVED 2026-12-08; built, checkpoint `FS3B2_CHECKPOINT.md`, awaiting review)
+## FS-3b-2 — Walk in every direction (COMPLETE — accepted 2026-12-08, `FS3B2_CHECKPOINT.md`)
 
 I propose splitting the old FS-3b-2 outline in two, like FS-3a and FS-3b-1:
 - **FS-3b-2 (this bucket):** she walks in all 8 directions in game.
@@ -476,18 +476,130 @@ No new tools. ffmpeg is still not installed, so review clips stay GIF + AVI.
 - foot-slide and flicker numbers
 - benchmarks and texture memory
 
-## FS-3b-3 — Idle, run and secondary motion (outline; planned in full after FS-3b-2)
+## FS-3b-3 — Idle, run, stopping and secondary motion (FOR APPROVAL)
 
-- **Idle per view:** about 8 frames, breathing and a blink.
-- **Run per view:** about 12 frames, ground-locked.
-- **Secondary motion:** the hood tip and bell, lantern swing, basket bounce.
-- **Transitions:** walk/run blending by speed, a short settle into idle.
-- **Acceptance:** the original FS-3 criteria:
-  - the face is readable at gameplay scale
-  - the proportions match VF-A
-  - no foot sliding (≤ 2 px)
-  - direction changes read clearly
-  - you approve the motion
+**Objective:** She stands, breathes and blinks when idle, runs in all 8 directions, and settles when she stops, with the hood tip, bell, lantern, basket and scarf following through. This completes FS-3's acceptance criteria.
+
+**Dependencies:**
+- FS-3b-2: posable views, per-view walk sheets, ForagerAnim, the lantern light per direction
+- D-034 = A, D-037
+
+No new tools.
+
+### What will be implemented
+
+**1. Idle (5 views): 12 frames, a 2.4 s loop on a clock** (one frame per 0.2 s, a calm painted hold).
+- Breathing: the body rises about 0.8 units, and the head lags slightly.
+- A slow hood-tip sway with the bell, a gentle lantern swing (±0.05 rad), a slight scarf drift.
+- The moth flutters round the lantern.
+- Frame 0 is the accepted still, pixel for pixel, so going from standing to idle never pops.
+- Feet stay planted (idle has no foot offsets).
+
+**2. Blinks (S, SE, E: the views that show her eyes):** two extra frames per view at the rest pose, eyes half-closed and closed.
+- **Timing:** a blink every 2.5–6 s at random, only while idle and only on idle frame 0. It plays half → closed → half, about 60 ms each, then the loop continues.
+- **Drawing:** the face rig's own blink (relaxed lid, lashes down).
+  - S already has it.
+  - SE and E get it through the same face functions.
+  - NE and N don't show her eyes.
+
+**3. Run (5 views), distance-driven like the walk:**
+- **The cycle:** 90 ground px per cycle (each step 1.5× the walk's), so the cadence at run speed (375 px/s) is about 4.2 cycles/s.
+- **The pose:**
+  - The feet are planted 35% of the cycle, with a flight phase between; the boots lift higher (12 units).
+  - The body is high in flight and drops at contact.
+  - Arms swing about twice as far.
+  - Her upper body leans into the run by a forward shear (head, scarf and basket shifted a few units ahead), not by rotating, so the brush texture stays put.
+  - The hood tip and bell trail. The lantern swings wider and the basket bounces more. The scarf tail and hem trail behind.
+- **Frames per cycle, by the 2 px rule** (slide within a frame = screen distance per frame):
+
+  | View | Screen distance per cycle | Frames | Slide per frame |
+  |---|---|---|---|
+  | S / N | 45 px | 24 | 1.9 px |
+  | SE / NE | 71 px | 36 | 2.0 px |
+  | E | 90 px | 48 | 1.9 px |
+
+**4. Stopping (5 views): a 6-frame settle, about 0.3 s, on a clock.** It plays when she stops from walking or running.
+- A small dip at the knees, then:
+  - the lantern swings forward and back
+  - the hood tip and bell overshoot and return
+  - the basket bumps once
+- The last frame is the accepted still, so the settle runs straight into idle.
+
+**5. In game (ForagerAnim):**
+- **States:** idle / walk / run / settle.
+- **Walk ↔ run by ground speed, with hysteresis:** she runs above 300 px/s and returns to walking below 260 px/s, so a speed hovering at the boundary doesn't flicker.
+- **The switch waits for the next heel strike** (phase 0 or 0.5 in both cycles), so the feet don't pop. The phase carries over.
+- **Stop:** speed falls below the walk threshold → settle → idle. Starting to walk during the settle cuts straight to the walk.
+- 8-way facing, mirrors and the lantern light work as in FS-3b-2. The lantern light also takes the frame's lantern swing from the JSON.
+
+**6. Exporter:** `export_forager_views.py --idle --run --settle` (blink frames come with idle).
+- **Estimated paint time:** about 300 frames × ~2.3 s ≈ 12 min.
+- **Estimated texture memory (cropped glow, as in FS-3b-2):**
+
+  | Set | Frames | MB |
+  |---|---|---|
+  | Run | 168 | ~43 |
+  | Idle | 60 | ~15 |
+  | Settle | 30 | ~8 |
+  | Blink | 6 | ~1.5 |
+
+  With the walk and the stills that's about **98 MB** for the forager, and the clearing's total about 257 MB, inside the 400 MB budget (T-5).
+
+**7. Checking tools** (`fs3b2_capture.gd`, extended):
+- the route adds run legs in all 8 directions, walk→run→walk speed ramps, stops into idle with a blink, and a speed-hover leg at the walk/run boundary
+- probes:
+  - run foot slide per direction
+  - walk/run switches on the hover leg
+  - blink timing
+  - idle-loop and settle seams, compared pixel for pixel with the stills
+- benchmarks normal and stress against FS-3b-2
+- texture memory
+- GIFs per direction for idle, run and stop, plus the route recording
+
+### Acceptance criteria
+
+1. **Run is ground-locked:** planted-boot slide ≤ 2 px in every direction.
+2. **No pops:**
+   - idle frame 0 and the settle's last frame match the accepted stills exactly
+   - walk↔run switches happen at heel strike, and the hover leg causes at most one switch each way
+   - stopping runs walk/run → settle → idle without a jump
+3. **Blink reads at gameplay scale** in S, SE and E, at random 2.5–6 s intervals, only while idle.
+4. **On-model:**
+   - the run lean, the follow-through and the breathing keep her proportions and face
+   - the run reads as a run and not a fast walk
+   - the idle doesn't look frozen or steppy
+5. **Performance:** no measurable drop from FS-3b-2, normal and stress (avg / 1%-low FPS within noise, worst frame not worse). Forager textures ≤ 105 MB; I'll report the measured figure.
+6. **Original FS-3 criteria all met:**
+   - the face is readable at gameplay scale
+   - the proportions match VF-A
+   - no foot sliding (≤ 2 px)
+   - direction changes read clearly
+7. **You approve the motion.**
+
+### Not in FS-3b-3
+
+- **FS-4/5:** harvest, startled and other actions.
+- **FS-5:** expressions.
+- A turn-in-place animation; she switches facing directly, as in FS-3b-2.
+- Run-start anticipation; the walk→run switch covers the speed-up.
+
+### Risks
+
+| Risk | Kind | Mitigation |
+|---|---|---|
+| Run frames are the biggest memory cost (~43 MB) | Performance | Measured and reported. If it matters later, a ≤ 3 px rule for running only would cut it to ~29 MB; your call, not assumed |
+| A lean without rotation reads stiff | Art | Shear the upper body plus a bigger bob and trailing hood tip; you judge it in the GIFs |
+| The profile run's long stride slants the legs further (seen in the walk) | Art | Higher boot lift and the flight phase shorten the visible stride; reviewed in `run_e` |
+| Idle at 5 fps looks steppy | Feel | Small motions with holds; the hold length is a JSON value I can retune |
+| Walk↔run switch pops because the strides differ | Visual | Switch only at heel strike, where both cycles have the feet in the same place |
+| Export time (~12 min) | Schedule | Run in the background; per-view re-export flag |
+
+**Checkpoint deliverables:**
+- GIFs per direction for idle, run and stop
+- the route recording
+- frame strips
+- slide, switch and blink numbers
+- benchmarks and texture memory
 
 ## FS-4 — Depth sorting & occlusion
 

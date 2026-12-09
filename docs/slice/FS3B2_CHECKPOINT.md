@@ -1,6 +1,6 @@
 # FS-3b-2 checkpoint: walk in all 8 directions
 
-**Status:** built 2026-12-08, **waiting for your review**.
+**Status:** **Accepted** (owner, 2026-12-08), including the per-view frame counts and the profile stride as built.
 
 ## Run it
 
@@ -96,7 +96,7 @@ With the margin she makes one turn per leg (the turn into it) and no back-and-fo
 - Average FPS is 4–5 % lower and the 1 % lows are higher. The routes differ (FS-3a only walked north–south), so it's not a strict comparison.
 - **Forager texture memory: 30.4 MB** (5 stills + 5 walk sheets, all maps). The budget was ≤ 35 MB.
 
-**6. Your approval of the motion:** pending.
+**6. Your approval of the motion:** accepted 2026-12-08.
 
 ## Deviations
 
