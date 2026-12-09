@@ -1,6 +1,6 @@
 # Forest Slice Plan — validating the approved look through gameplay (D-033)
 
-**Status:** FS-1 complete (accepted 2026-12-08, `FS1_CHECKPOINT.md`). FS-2 complete (accepted 2026-12-08, `FS2_CHECKPOINT.md`). FS-3a done (`FS3A_CHECKPOINT.md`): **D-034 = A, rendered frames** (owner, 2026-12-08). **FS-3b-1 (view design keys) accepted 2026-12-08** (SE redrawn; W/SW/NW mirrored, D-037). **FS-3b-2 (walk in all 8 directions) accepted 2026-12-08. FS-3b-3 (idle, run, stopping, secondary motion) accepted 2026-12-08. FS-3 complete; FS-4 next (to be planned).** FS-3…FS-8 proposed. Every later bucket is planned again in full (objective, dependencies, exact scope, acceptance, risks) and approved before it starts.
+**Status:** FS-1 complete (accepted 2026-12-08, `FS1_CHECKPOINT.md`). FS-2 complete (accepted 2026-12-08, `FS2_CHECKPOINT.md`). FS-3a done (`FS3A_CHECKPOINT.md`): **D-034 = A, rendered frames** (owner, 2026-12-08). **FS-3b-1 (view design keys) accepted 2026-12-08** (SE redrawn; W/SW/NW mirrored, D-037). **FS-3b-2 (walk in all 8 directions) accepted 2026-12-08. FS-3b-3 (idle, run, stopping, secondary motion) accepted 2026-12-08. FS-3 complete. FS-4 (depth sorting & occlusion) detailed below for approval.** FS-3…FS-8 proposed. Every later bucket is planned again in full (objective, dependencies, exact scope, acceptance, risks) and approved before it starts.
 
 **References:**
 - VF-A `docs/art/approved/VF-A_forager_character.png`
@@ -601,18 +601,96 @@ No new tools.
 - slide, switch and blink numbers
 - benchmarks and texture memory
 
-## FS-4 — Depth sorting & occlusion
+## FS-4 — Depth sorting & occlusion (FOR APPROVAL)
 
-- **Objective:** Reliable sorting and readable occlusion everywhere in the clearing.
-- **Depends on:** FS-3 (real sprite bounds).
-- **Scope:**
-  - An audit of foot points for every asset.
-  - Multi-footprint props (log, willow curtain), split or given custom sort points.
-  - Fade of tall props in front of the player and creatures.
-  - A forager silhouette when hidden.
-  - A debug view of sort points.
-- **Acceptance:** a scripted walk around every prop shows no sorting errors; the player is never lost; a recording is provided.
-- **Risks:** long diagonal props (the log) need splitting; the silhouette costs an extra draw.
+**Objective:** She is drawn correctly in front of or behind everything in the clearing, and she is never lost behind a tall prop.
+
+**Dependencies:**
+- FS-3: the real animation frames, which the silhouette must match
+- the FS-1/2 clearing data (foot points, footprints)
+
+No new tools.
+
+**Where it stands:** the world is one y-sorted layer; each sprite sorts by its foot point, and crowns and glows draw with their sprite. That works for compact props but fails in two ways:
+
+| Problem | Example |
+|---|---|
+| Long diagonal props sort wrongly | The mossy log's right end lies about 30 px further back than its foot point. If she stands just in front of that end, the log is still drawn over her. |
+| Tall props hide her completely | The hero tree, the pale trees, the mushroom tree, the willow curtain, the shrine. |
+
+### What will be implemented
+
+**1. Foot-point audit** (offline, `check_sort.py`, seconds):
+- For every sprite in the clearing, compare its foot point with the bottom of its opaque base, and its collision footprint with its foot.
+- It reports outliers. I fix each one in the clearing data, or note why it's right as it is: some roots and leaves legitimately reach below the foot.
+
+**2. Sliced sorting for long props:** the mossy log is cut into 4 vertical strips.
+- Each strip is the same texture (a region of it) with its own sort point on the log's centre line at that strip's position.
+- The pixels stay exactly where they are, so it looks identical; only the draw order changes along its length.
+- The clearing data gets a general `sort_line` option, so later long props (fallen trees, fences) work the same way.
+- The willow keeps one sort point: its curtain is painted nearly flat at ground level, so a split wouldn't change the order. Item 3 handles walking into it.
+
+**3. See-through window:** tall props in front of her (painted 150 px or taller, configurable) turn translucent in a soft ellipse around her body.
+- About 40% opacity at the centre, fading out at the edge, so only the part over her becomes see-through, not the whole tree.
+- It eases in over about 0.15 s as she moves behind, and it fades with how far behind the prop she is, so crossing a prop's foot line doesn't pop.
+- Done in the shared world shader with global uniforms. No extra draw.
+- The windows take up to 4 actors: her, plus creatures later (FS-7). The snoutroot is wired in now.
+
+**4. Silhouette:** where a prop in front still covers her, that prop draws her shape over itself.
+- The look is a plum-ink fill at about 45% with a soft moonlit edge, from the Art Bible palette (tunable).
+- The prop's shader samples her current animation frame, so the silhouette matches her pose, direction and mirroring exactly.
+- It's drawn only by props that are actually in front of her, so it never tints her visible parts.
+- No extra pass: one more texture read in the props' shader, only for pixels near her.
+
+**5. Debug view (F9):**
+- every sprite's sort point
+- the log's strip sort points
+- the windows
+- each prop's in front / behind state relative to her
+
+**6. Tests** (fast while iterating, full at the checkpoint, as agreed):
+- **Offline:** `check_sort.py` (foot audit, log strips line up pixel for pixel with the original sprite).
+- **Quick game probe** (`--fs4 --quick`, about 40 s):
+  - she walks circles round the log, the willow, the mushroom tree, the hero tree and the shrine
+  - a **sorting probe** counts every frame where her draw order against a prop she overlaps disagrees with their true depth from the footprints. Must be 0.
+  - fps
+- **Checkpoint:**
+  - a circle round every prop inside the walkable area
+  - normal and stress benchmarks against FS-3b-3 on the same route
+  - a labelled recording and GIFs: behind trees, inside the willow, along the log
+
+### Acceptance criteria
+
+1. **No sorting errors:** the sorting probe finds 0 wrong-order frames on the full route, including along the whole log.
+2. **She is never lost:** behind every tall prop she's visible through the window, or as a silhouette where the window doesn't reach. You check this in the recording.
+3. **It looks right:** the window and silhouette read clearly and suit the painted style. The log looks identical after slicing (pixel check). No pop when she crosses a prop's foot line.
+4. **Foot audit:** every flagged sprite is fixed or justified in the checkpoint.
+5. **Performance:** no measurable drop from FS-3b-3 on the same route, normal and stress.
+6. **You approve.**
+
+### Not in FS-4
+
+- **FS-5:** interactable highlighting.
+- **FS-7:** creature behaviour. The snoutroot only gets the window.
+- **B9:** hiding gameplay (being hidden from creatures). FS-4 only does the visuals.
+- Repainting any prop.
+
+### Risks
+
+| Risk | Kind | Mitigation |
+|---|---|---|
+| Global texture uniforms or shader branching behave differently in GL Compatibility | Technical | A quick test first; fallback: a per-prop uniform set from script for the few props near her |
+| Faint seams between log strips (filtering at the strip edges) | Visual | Strips share the sprite's sub-pixel origin; verified by pixel check and on screen; fallback is overlapping strip edges by 1 px |
+| The window pops as she crosses a foot line | Visual | The window strength ramps over about 12 px of depth; checked in the recording |
+| The silhouette competes with the interactive highlight colour (Art Bible §5) | Art | Cool plum and moonlight, not the warm interactive rim; you judge it |
+| Glows (mushroom caps) aren't windowed | Visual | They're small and high up; noted if it shows |
+
+**Checkpoint deliverables:**
+- GIFs: behind trees, inside the willow, along the log, the debug view
+- the sorting-probe result
+- the foot-audit list
+- benchmarks
+- the recording
 
 ## FS-5 — Ingredient interaction & gathering
 
