@@ -1,6 +1,6 @@
 # B10: The forest run and its areas (plan, for approval)
 
-**Status:** PROPOSED 2026-12-09. Awaiting owner approval. Nothing is built yet.
+**Status:** **APPROVED 2026-12-09** (owner), building. One look-check stop after R-1.
 
 **Objective:** Turn the single clearing into a **run**: a chain of clearings you walk through, choosing your route at forks, across **four areas of the Overwood**, each with its own plants, look, ingredient and creature. At the end, you go home with your basket.
 
