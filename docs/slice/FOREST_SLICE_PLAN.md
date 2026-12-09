@@ -1,6 +1,6 @@
 # Forest Slice Plan — validating the approved look through gameplay (D-033)
 
-**Status:** FS-1 complete (accepted 2026-12-08, `FS1_CHECKPOINT.md`). FS-2 complete (accepted 2026-12-08, `FS2_CHECKPOINT.md`). FS-3a done (`FS3A_CHECKPOINT.md`): **D-034 = A, rendered frames** (owner, 2026-12-08). **FS-3b-1 (view design keys) approved 2026-12-08: SE redrawn properly (option b), mirroring accepted for W/SW/NW with the lantern light set per direction.** FS-3…FS-8 proposed. Every later bucket is planned again in full (objective, dependencies, exact scope, acceptance, risks) and approved before it starts.
+**Status:** FS-1 complete (accepted 2026-12-08, `FS1_CHECKPOINT.md`). FS-2 complete (accepted 2026-12-08, `FS2_CHECKPOINT.md`). FS-3a done (`FS3A_CHECKPOINT.md`): **D-034 = A, rendered frames** (owner, 2026-12-08). **FS-3b-1 (view design keys) accepted 2026-12-08** (SE redrawn; W/SW/NW mirrored, D-037). **FS-3b-2 (walk in all 8 directions) detailed below for approval; FS-3b-3 (idle, run, secondary motion) after it.** FS-3…FS-8 proposed. Every later bucket is planned again in full (objective, dependencies, exact scope, acceptance, risks) and approved before it starts.
 
 **References:**
 - VF-A `docs/art/approved/VF-A_forager_character.png`
@@ -321,7 +321,7 @@ FS-3b has two parts, each approved on its own:
 
 Every non-front view is a new drawing, so the designs are approved before any frames are made from them.
 
-## FS-3b-1 — View design keys (APPROVED 2026-12-08; built, checkpoint `FS3B1_CHECKPOINT.md`, awaiting review)
+## FS-3b-1 — View design keys (COMPLETE — accepted as is 2026-12-08, `FS3B1_CHECKPOINT.md`)
 
 **Objective:** On-model standing designs of the forager in the 4 views beyond the front (SE, E, NE, N), approved by you before animation. Each one reuses the approved parts, palette, materials and face A, so the views stay one character.
 
@@ -381,16 +381,108 @@ No new tools.
 - each view in the clearing
 - my notes on each view's open points
 
-## FS-3b-2 — Animation production (outline; planned in full after FS-3b-1)
+## FS-3b-2 — Walk in every direction (FOR APPROVAL)
 
-- For each of the 5 views:
-  - idle (about 8 frames, with blinks)
-  - walk (16 frames, ground-locked)
-  - run (about 12 frames)
-  - secondary motion on the hood tip, bell, lantern and basket
-- 8-way direction switching with hysteresis, so she doesn't flicker on diagonals. Walk/run blending by speed. A short settle into idle.
-- The lantern light offset is set per direction. The FS-2 step-bob is removed.
-- **Acceptance (from the original FS-3 outline):**
+I propose splitting the old FS-3b-2 outline in two, like FS-3a and FS-3b-1:
+- **FS-3b-2 (this bucket):** she walks in all 8 directions in game.
+- **FS-3b-3 (next):** idle, run and secondary motion.
+
+The walk and the direction switching carry the most risk, so you judge them before idle and run are built on top.
+
+**Objective:** In game she faces and walks in all 8 directions with the approved views, ground-locked, switching direction cleanly, with the lantern light following the painted lantern.
+
+**Dependencies:**
+- the accepted view designs (FS-3b-1, D-037)
+- D-034 = A (rendered frames, 16 per walk cycle)
+- the FS-3a walk curve (`forager_walk.py`) and ForagerAnim
+
+No new tools. ffmpeg is still not installed, so review clips stay GIF + AVI.
+
+### What will be implemented
+
+**1. Make the new views posable** (`forager_views.py`):
+- Each view painter gets the same `part(name)` calls the front painter has, so the walk pose moves the boots, legs, cloak hem, arms, staff, lantern, hood tip and basket.
+- Gate: each view's rest pose must stay **pixel-identical** to the accepted still. Checked automatically, as for the front in FS-3a.
+
+**2. One walk cycle per painted view: S, SE, E, NE, N, 16 frames each.**
+- The same distance-driven phase and ground-locked boot curve as the front. The boot's step runs along the facing direction:
+
+  | View | Boot travels |
+  |---|---|
+  | S / N | Up and down the screen (in depth) |
+  | E | Sideways |
+  | SE / NE | Both, in the 2:1 ground ratio |
+
+- In the profile the far leg passes behind the near leg and the cloak hem swings front-to-back. That is the one new piece of drawing.
+- Exporter: `export_forager_views.py --walk` writes one sheet set per view to `anim/walk/`: colour, normal, emission, glow + JSON.
+  - Estimated export: 80 frames at ~2.7 s each, about 4 min.
+  - The S sheet replaces the FS-3a test sheet.
+
+**3. 8-way facing in game** (`forager_anim.gd`):
+- The direction comes from the movement on the ground, with 45° sectors.
+- **Hysteresis:** she changes direction only once the movement is about 10° past a sector edge. Moving along a diagonal won't make her flicker.
+- When she stops, she keeps facing the last direction and shows that view's accepted still. Proper idle comes in FS-3b-3.
+- W / SW / NW use the E / SE / NE sheets with `scale.x = -1`.
+- Walk phase carries over through a direction change, so the feet don't jump.
+
+**4. Lantern light per direction:**
+- The lantern point light moves to the painted lantern of the current direction (offsets already in `views.json`).
+- On a direction change it slides there over about 0.1 s instead of jumping.
+
+**5. Clean-up from FS-3a:**
+- Remove the FS-2 step-bob; the frames carry the motion.
+- **Retire method B** (D-034 chose A): delete the cut-out code path, `fs_part.gdshader`, the `cutout/` assets and the F9 toggle. They stay in git history.
+- Keep the FS-3a capture, pointed at method A only.
+
+**6. Checking tools** (`fs3b_capture.gd`, extended):
+- **Route:** a loop through all 8 directions plus a long diagonal.
+- **Foot-slide probe in every direction:** the planted boot against the ground.
+- **Flicker count:** direction changes per second on the diagonal.
+- **Benchmarks:** normal and stress, compared with FS-3a.
+- **Reports:** texture memory (VRAM) for the walk sheets.
+- **Clips:** a GIF per direction, and the AVI of the route.
+
+### Acceptance criteria
+
+1. **Ground-locked:** planted-boot slide ≤ 2 px in every direction (FS-3a front: 3.4 px at 8 frames; 16 frames should give ≈ 1.9 px).
+2. **Direction changes read clearly and don't flicker:** on the diagonal leg, at most one change, and no back-and-forth.
+3. **On-model in motion:**
+   - each walk's rest frame matches the accepted still exactly
+   - no frame breaks the silhouette, face or proportions
+   - the profile walk reads as the same character
+4. **Lantern light matches the painted lantern** in every direction, with no visible jump when she turns.
+5. **Performance:** no measurable drop from FS-3a: average and 1%-low FPS within noise, normal and stress. Walk sheets ≤ 35 MB of texture memory; I'll report the measured figure.
+6. **You approve the motion.**
+
+### Not in FS-3b-2
+
+- **FS-3b-3:** idle with breathing and blinks, run, the hood tip / bell / lantern / basket secondary motion, walk–run blending, settling into idle.
+- **FS-5:** expressions.
+
+### Risks
+
+| Risk | Kind | Mitigation |
+|---|---|---|
+| Profile walk: legs crossing under the cloak is the hardest new drawing | Art | Same boot curve, near and far legs on separate layers; you judge it in the GIFs |
+| Mirrored diagonals swap the lantern hand mid-turn (e.g. SE→SW) | Visual | Accepted in D-037; the light follows the lantern so it stays consistent |
+| Posing the new views changes their rest pixels | Technical | Automatic pixel-identity gate per view before any frames are made |
+| Texture memory (5 sheets × 4 maps) on the Intel iGPU | Performance | Estimate ~29 MB; measured and reported; crop the glow maps to the lantern if needed |
+| Direction switching feels laggy with hysteresis | Feel | The 10° margin is a tuning value in the F6 panel |
+
+**Checkpoint deliverables:**
+- a walk GIF per direction
+- the route AVI
+- a frame strip per view
+- foot-slide and flicker numbers
+- benchmarks and texture memory
+
+## FS-3b-3 — Idle, run and secondary motion (outline; planned in full after FS-3b-2)
+
+- **Idle per view:** about 8 frames, breathing and a blink.
+- **Run per view:** about 12 frames, ground-locked.
+- **Secondary motion:** the hood tip and bell, lantern swing, basket bounce.
+- **Transitions:** walk/run blending by speed, a short settle into idle.
+- **Acceptance:** the original FS-3 criteria:
   - the face is readable at gameplay scale
   - the proportions match VF-A
   - no foot sliding (≤ 2 px)

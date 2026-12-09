@@ -1,6 +1,6 @@
 # FS-3b-1 checkpoint: forager view design keys
 
-**Status:** built 2026-12-08, **waiting for your review**. Nothing is animated yet. FS-3b-2 (animation) is planned after you approve these designs.
+**Status:** **Accepted as is** (owner, 2026-12-08), including the profile face as drawn. Nothing is animated yet. FS-3b-2 (animation) is planned after you approve these designs.
 
 **Decisions in force:** D-034 = A (rendered frames); D-037: SE is redrawn properly, and W/SW/NW mirror E/SE/NE with the lantern light set per direction.
 
@@ -58,7 +58,7 @@ The turnaround shows one height and one ground line.
    - NE: the cheek and nose tip glimpse reads, but it's small.
 3. **Silhouette reads at 1×:** the hood tip, bell, staff, lantern and basket identify her from every side. Yes.
 4. **Turnaround lines up and lantern recorded per direction:** yes (table above).
-5. **Your approval of each view:** pending.
+5. **Your approval of each view:** accepted as is, 2026-12-08.
 
 ## Deviations and notes
 
