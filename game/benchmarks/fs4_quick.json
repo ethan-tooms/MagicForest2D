@@ -1,13 +1,13 @@
 {
-  "avg_gpu_ms": 5.29,
+  "avg_gpu_ms": 5.67,
   "occlusion": true,
   "route": {
-    "avg_fps": 166.4,
-    "frames": 1662,
-    "one_percent_low_fps": 127.9,
-    "worst_frame_ms": 10.04
+    "avg_fps": 153.5,
+    "frames": 1532,
+    "one_percent_low_fps": 88.3,
+    "worst_frame_ms": 24.17
   },
-  "sort_checks": 4153,
+  "sort_checks": 3817,
   "sort_errors": 0,
   "sort_errors_by_prop": {},
   "stress": false,

@@ -22,7 +22,7 @@ Status key: `Planned` · `Style test` · `In production` · `Awaiting review` ·
 | FS-A05 | Forager directional idle/walk/run (5 views mirrored to 8) | FS-3 | sheets + JSON | FS-3b-1: view stills S/SE/E/NE/N (+ mirrors) in anim/views/ with views.json (lantern offset per direction), accepted 2026-12-08. FS-3b-2: walk sheets in anim/walk/ (S/N 16, SE/NE 24, E 32 frames; colour, normal, emission, cropped glow) + walk.json. FS-3a test sheet and method-B cut-outs removed. FS-3b-3: run (S/N 24, SE/NE 36, E 48), idle (12 + blink frames for S/SE/E), settle (4 entries × 6) in anim/run, anim/idle, anim/settle with per-view JSON; all sheets repainted on one canvas with headroom (stills and walk included) |
 | FS-A06 | Forager harvest + face A expressions at gameplay scale | FS-5 | sheets | Built: 5 views × 16 frames (colour, _n, _e, _g; `anim/harvest/`), determined → pleased, held cap; 22.9 MB |
 | FS-A07 | Glowcap clusters (2–3 variants) + picked state | FS-5 | colour, _n, _e | Built: 3 clusters (variants B and flat-cap C), 15 pick states with cut stubs (1.8 MB), HUD icon `assets/ui/icon_glowcap.png` |
-| FS-A08 | Environmental animation (sway/pulse frames or shader params), fireflies, spores | FS-6 | sheets / particles | Planned |
+| FS-A08 | Environmental animation (sway/pulse frames or shader params), fireflies, spores | FS-6 | shader params | Built: shader sway/drape/pulse (no new textures), fireflies, spores and shaft motes moved from script (shaft motes reuse `fx/spark_spore.png`); 0 MB added |
 | FS-A09 | Snoutroot: idle sniff, walk, alert, flee, burrow (directional) | FS-7 | sheets + JSON | Planned |
 
 ## VX-1 visual exploration set (same subjects in each approach)

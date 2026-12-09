@@ -1,0 +1,16 @@
+{
+  "avg_gpu_ms": 5.71,
+  "occlusion": true,
+  "route": {
+    "avg_fps": 148.5,
+    "frames": 4451,
+    "one_percent_low_fps": 80.9,
+    "worst_frame_ms": 26.56
+  },
+  "sort_checks": 8279,
+  "sort_errors": 0,
+  "sort_errors_by_prop": {},
+  "stress": false,
+  "tag": "fs6",
+  "targets": 16
+}

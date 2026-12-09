@@ -1,0 +1,50 @@
+{
+  "changed_motion_off": 0.0,
+  "changed_motion_on": 0.0412837411387158,
+  "fails": 0,
+  "fps_motion_off": 138.5,
+  "fps_motion_on": 135.2,
+  "glowcap_light_pulse": [
+    0.880000448917325,
+    1.11999925632791
+  ],
+  "log": [
+    "PASS  still with motion off  0.0000 of pixels changed in 0.7 s",
+    "PASS  moves with motion on  0.0413 of pixels changed in 0.7 s",
+    "PASS  VF-B value: lantern pool / outside >= 2.3 with motion  min 2.534 max 2.603 (still 2.574)",
+    "PASS  outside-pool mean within 3% of still  max drift 0.8%",
+    "PASS  glowcap light pulses about +-12%  power x 0.880 .. 1.120",
+    "PASS  lantern dims  power 0.524 (want 0.542 +- flicker), spill 0.000",
+    "INFO  dim lantern pool / outside ratio 1.680",
+    "PASS  lantern back to bright  power 1.524, spill 0.177",
+    "PASS  fireflies wander  max 35.0 px from home",
+    "PASS  spores stop over an empty cluster  cluster 0: 20/20 gone, 84 others still showing",
+    "PASS  fps with motion  135.2 fps on, 138.5 off (-2.4%)"
+  ],
+  "outside_mean_max_drift": 0.00810547448708954,
+  "ratios_moving": [
+    2.567,
+    2.569,
+    2.553,
+    2.561,
+    2.603,
+    2.586,
+    2.591,
+    2.534,
+    2.552,
+    2.585,
+    2.589,
+    2.579
+  ],
+  "values_dim": {
+    "mean": 0.121549822397026,
+    "pool": 0.204226074700337,
+    "ratio": 1.68018406504339
+  },
+  "values_static": {
+    "mean": 0.144584060247387,
+    "pool": 0.372199725741412,
+    "ratio": 2.57427910866917
+  },
+  "values_static_ratio": 2.57427910866917
+}

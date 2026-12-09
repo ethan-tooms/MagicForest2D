@@ -56,3 +56,6 @@ func _add_gamepad() -> void:
 	var ia := InputEventJoypadButton.new()          # FS-5: A gathers
 	ia.button_index = JOY_BUTTON_A
 	InputMap.action_add_event("interact", ia)
+	var iy := InputEventJoypadButton.new()          # FS-6: Y dims / brightens the lantern
+	iy.button_index = JOY_BUTTON_Y
+	InputMap.action_add_event("toggle_lantern", iy)

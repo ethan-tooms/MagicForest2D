@@ -1,0 +1,67 @@
+{
+  "changed_motion_off": 0.0,
+  "changed_motion_on": 0.0258869198245451,
+  "fails": 0,
+  "fps_motion_off": 137.4,
+  "fps_motion_on": 138.4,
+  "glowcap_light_pulse": [
+    0.880002702463184,
+    1.11988237768748
+  ],
+  "log": [
+    "PASS  sway within the plan's range per kind  peaks { \"crown\": 2.71, \"tree_willow\": 1.01, \"plant_pod\": 1.72, \"plant_vine\": 1.37, \"plant_frond\": 1.65, \"plant_fern_lady\": 0.93, \"plant_fern_sword\": 1.96, \"plant_bramble\": 0.83, \"plant_fern\": 1.03, \"plant_broadleaf\": 0.92, \"plant_berry\": 0.83 } []",
+    "PASS  willow strand tips 3-4 px  peak 4.00 px",
+    "PASS  neighbours not in lockstep  mean nearest-neighbour correlation 0.20, 0 pairs above 0.9 (of 113 swaying sprites)",
+    "PASS  still with motion off  0.0000 of pixels changed in 0.7 s",
+    "PASS  moves with motion on  0.0259 of pixels changed in 0.7 s",
+    "PASS  VF-B value: lantern pool / outside >= 2.3 with motion  min 2.531 max 2.613 (still 2.574)",
+    "PASS  outside-pool mean within 3% of still  max drift 0.7%",
+    "PASS  glowcap light pulses about +-12%  power x 0.880 .. 1.120",
+    "PASS  lantern dims  power 0.525 (want 0.542 +- flicker), spill 0.000",
+    "INFO  dim lantern pool / outside ratio 1.680",
+    "PASS  lantern back exactly to bright  power 1.5274 (bright 1.5274), spill 0.1774",
+    "PASS  fireflies wander  max 35.0 px from home",
+    "PASS  spores stop over an empty cluster  cluster 0: 20/20 gone, 84 others still showing",
+    "PASS  fps with motion  138.4 fps on, 137.4 off (+0.8%)"
+  ],
+  "neighbour_sway_correlation": 0.195,
+  "outside_mean_max_drift": 0.00732554655482554,
+  "ratios_moving": [
+    2.587,
+    2.577,
+    2.539,
+    2.531,
+    2.584,
+    2.59,
+    2.613,
+    2.561,
+    2.562,
+    2.579,
+    2.571,
+    2.561
+  ],
+  "sway_peak_px": {
+    "crown": 2.71,
+    "plant_berry": 0.83,
+    "plant_bramble": 0.83,
+    "plant_broadleaf": 0.92,
+    "plant_fern": 1.03,
+    "plant_fern_lady": 0.93,
+    "plant_fern_sword": 1.96,
+    "plant_frond": 1.65,
+    "plant_pod": 1.72,
+    "plant_vine": 1.37,
+    "tree_willow": 1.01
+  },
+  "values_dim": {
+    "mean": 0.123214939134465,
+    "pool": 0.206966874896162,
+    "ratio": 1.67972225080839
+  },
+  "values_static": {
+    "mean": 0.144584060247387,
+    "pool": 0.372199725741412,
+    "ratio": 2.57427910866917
+  },
+  "values_static_ratio": 2.57427910866917
+}

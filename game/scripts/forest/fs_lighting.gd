@@ -11,6 +11,11 @@ var lights: Array[Dictionary] = []      # {pool, pos, radius, color, power, heig
 var _img: Image
 var _tex: ImageTexture
 var _dirty := true
+# FS-6 (scripts/forest/fs_env.gd): motion clock, pulse strength, lantern state
+var uploaded := {}                      # light name -> power sent this frame (probes; absent = left out)
+var _clock := 0.0
+var _pulse_k := 0.0
+var _lantern := {"power": 1.0, "radius": 1.0, "spill": 1.0, "flicker": 0.0, "jitter": Vector2.ZERO}
 
 
 func _ready() -> void:
@@ -58,6 +63,33 @@ func set_power(light_name: String, power: float) -> void:
 		_dirty = true
 
 
+func set_pulse(light_name: String, amount: float, period: float, phase: float, mode: float, root: Vector2) -> void:
+	## FS-6: the light pulses with the glow that casts it (same formula as fs_pulse_at in fs_light.gdshaderinc)
+	var l := find(light_name)
+	if not l.is_empty():
+		l["pulse"] = [amount, period * (0.85 + 0.3 * fposmod(absf(root.x) * 0.0137, 1.0)),
+			phase + root.x * 0.013 + root.y * 0.021, mode]
+
+
+func set_clock(t: float, pulse_k: float) -> void:
+	_clock = t
+	_pulse_k = pulse_k
+	_dirty = true
+
+
+func set_lantern(power_k: float, radius_k: float, spill_k: float, flicker: float, jitter: Vector2) -> void:
+	## FS-6: bright/dim easing (power and radius) and the flame's flicker (power and a sub-pixel jitter)
+	_lantern = {"power": power_k, "radius": radius_k, "spill": spill_k, "flicker": flicker, "jitter": jitter}
+	_dirty = true
+
+
+static func pulse_value(p: Array, t: float) -> float:
+	if float(p[3]) < 0.5:
+		return sin(TAU * t / float(p[1]) + float(p[2]))
+	var ph := float(p[2])
+	return 0.5 * sin(t * 13.1 + ph) + 0.3 * sin(t * 23.7 + ph * 2.0) + 0.2 * sin(t * 7.3 + ph * 0.5)
+
+
 func light_count() -> int:
 	var n := 0
 	for l in lights:
@@ -78,6 +110,8 @@ func _process(_delta: float) -> void:
 func _upload() -> void:
 	## lights at power 0 (FS-5: an empty glowcap cluster, the held-cap light when nothing is held) are left out
 	var n := 0
+	uploaded.clear()
+	uploaded["_flicker"] = _lantern["flicker"]
 	for l: Dictionary in lights:
 		if n >= MAX_LIGHTS:
 			break
@@ -104,8 +138,22 @@ func _upload() -> void:
 				pool = Vector2(pos.x, off.y + l["pool"].y)
 		var r: Vector2 = l["radius"]
 		var c: Color = l["color"]
+		var pw := float(l["power"])
+		if l.has("pulse") and _pulse_k > 0.0:
+			pw *= 1.0 + float(l["pulse"][0]) * _pulse_k * pulse_value(l["pulse"], _clock)
+		if l["node"] != null and l["name"] in ["lantern", "lantern_spill"]:
+			if l["name"] == "lantern":
+				pw *= float(_lantern["power"]) * (1.0 + float(_lantern["flicker"]))
+				r *= float(_lantern["radius"])
+				pos += _lantern["jitter"]
+			else:
+				pw *= float(_lantern["spill"]) * (1.0 + float(_lantern["flicker"]))
+			if pw <= 0.001:
+				n -= 1
+				continue
 		_img.set_pixel(0, i, Color(pool.x, pool.y, r.x, r.y))
-		_img.set_pixel(1, i, Color(pos.x, pos.y, l["height"], l["power"]))
+		_img.set_pixel(1, i, Color(pos.x, pos.y, l["height"], pw))
+		uploaded[l["name"]] = pw
 		_img.set_pixel(2, i, Color(c.r, c.g, c.b, 1.0))
 	_tex.update(_img)
 	RenderingServer.global_shader_parameter_set("fs_light_count", n)

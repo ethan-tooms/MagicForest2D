@@ -71,6 +71,7 @@ fx/frame.png, fx/vignette_grain.png                 →   CanvasLayer 1 (frame),
   4. follow camera 0
   5. light upload 10
 
+  FS-6 adds the environment clock (`FsEnv`) at −8, before everything that reads the lantern or the lights.
   This gives no jitter at any frame rate and no input lag (FS-2 recording analysis).
 - **Forager animation (FS-3b-2/3, `scripts/forest/forager_anim.gd`):**
   - **States (FS-3b-3):** idle (clock loop + random blinks) / walk / run (both distance-driven, one shared phase) / settle (clock, then idle). Walk ↔ run by ground speed with hysteresis (`run_on_speed` 300 / `run_off_speed` 260), switched only at a heel strike.
@@ -100,6 +101,14 @@ fx/frame.png, fx/vignette_grain.png                 →   CanvasLayer 1 (frame),
   - **Data:** clusters come from the clearing JSON `pick` blocks (`export_forest.py --glowcaps`). Pick-state textures are preloaded at setup.
   - **Lights:** lights at power 0 are left out of the light upload.
   - **Checks:** `check_anim.py` (harvest sheets, glowcap states) and `--fs5 [--quick]` (counts, states, lights, highlight, cancel and queue, draw order, fps).
+- **Environment motion (FS-6, `scripts/forest/fs_env.gd`, `env_tuning.gd`):**
+  - **One clock:** `FsEnv` advances a motion clock (frozen when motion is off: F6 switch or `--no-motion`) and sets the shader globals `fs_env` (clock, sway strength, pulse strength) and `fs_mist_move` (mist drift + density).
+  - **Sway** (world shader, vertex stage): a shear that is 0 at the bottom of the quad and full at the top, so roots stay planted and the sort point never moves. Per-material `sway` (px, speed, reference height); crowns sway about their trunk join, trunks stay still. The willow's strands use `drape` instead: a fragment-stage UV offset growing down each strand, per 6 px column. `fs_sway()` in `fs_light.gdshaderinc` mixes each plant's own rhythm (phase and speed from its position) with a slow wind field and a travelling gust.
+  - **Materials:** shared per (occluder, motion profile) (`clearing_builder._mat`); profiles by sprite key prefix in `ClearingBuilder.MOTION`. Blooms get matching sway/pulse (`_glow_for`). The forager has her own material pair so only her lantern glass dims.
+  - **Pulses:** `pulse` (amount, period, phase, breath/flicker) on the emission; `fs_pulse_at()` derives each sprite's period and phase from its position, and `FsLighting.set_pulse` applies the same formula to the light it casts, so glow and light stay in step. FS-5's cluster dimming multiplies underneath.
+  - **Sparkles:** fireflies wander (Lissajous) and blink; spores rise and fade over their cluster and stop once it is empty (`FsGathering.remaining`); ~20 cool motes drift in the moon shafts; the shafts shimmer.
+  - **Lantern:** `FsLighting.set_lantern` (power and radius easing for bright ↔ dim, the spill fading out, flicker, sub-pixel jitter); the glass glow follows through the forager's `emission_k`/`glow_k`. `toggle_lantern` = L / gamepad Y.
+  - **Checks:** `--fs6 [--quick]` (still with motion off, moving with it on, sway range per kind and neighbour correlation from a CPU copy of `fs_sway`, VF-B values with motion, light pulse range, lantern dim and exact restore, fireflies, spores over an emptied cluster, fps on vs off). `--fs6-shots`, and `--fixed-fps 15 -- --fs6-clips` + `tools/frames_to_gif.py`.
 - **Testing (owner, 2026-12-08: keep it fast):**
   - **While iterating (about 1 minute):**
     1. `python tools/art/paintkit/export_forager_views.py --all`: repaints only the sheet sets whose poses or painter code changed (`anim/export_cache.json`), with frames spread over all cores. Unchanged: 0.3 s; one set: 1–3 min; everything (`--force`): about 7 min.
@@ -107,6 +116,7 @@ fx/frame.png, fx/vignette_grain.png                 →   CanvasLayer 1 (frame),
     3. `godot --path game -- --fs3b3 --quick` (35 s): state switching, heel-strike timing, the threshold-jitter test, blinks, a 10 s fps check; prints PASS/FAIL.
     4. FS-4 and later: `python tools/checks/check_sort.py` (seconds) and `godot --path game -- --fs4 --quick` (30 s).
     5. FS-5 and later: `godot --path game -- --fs5 --quick` (about 25 s).
+    6. FS-6 and later: `godot --path game -- --fs6 --quick` (about 30 s). Older captures that need a still scene take `--no-motion`.
   - **Checkpoints only:** the full probe, normal and `--stress` (30 s benchmark each), and the route movie (`--fs3b3-route` with `--write-movie`), cut into GIFs with `tools/cut_route_gifs.py`.
 - **Benchmark timing:** under vsync Godot smooths `delta`, so benchmarks time frames with `Time.get_ticks_usec()`.
 

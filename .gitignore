@@ -11,6 +11,7 @@ Thumbs.db
 .vscode/
 # Full-size route recordings (large; previews are committed as GIF)
 /docs/slice/*/movie/
+/docs/slice/*/clips/
 # Paintkit caches (regenerable: the ground plate repaint takes ~47 min, kept locally only)
 /tools/art/paintkit/_cache/
 __pycache__/

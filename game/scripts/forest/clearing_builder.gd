@@ -8,9 +8,9 @@ extends Node2D
 ##
 ## FS-2: the forager is a ForestPlayer (scenes/forest/player.tscn) with collision; FollowCamera; footprints from the JSON.
 ##
-## Keys: WASD/arrows/left stick move · Shift/B/RT run · F3 stats · F4 compare with VF-B (stand at the start)
+## Keys: WASD/arrows/left stick move · Shift/B/RT run · E/A gather · L/Y lantern bright/dim · F3 stats · F4 compare with VF-B (stand at the start)
 ##       F6 tuning panel · F7 colliders · F8 free camera · F9 sort points & occlusion (arrows pan) · Home snap camera · F10 VX-1 archive · Esc quit
-## Command line:  godot --path game -- --fs1-capture | --fs2-capture | --fs2-route | --fs3b-views | --fs3b-walk | --fs3b-route | --fs3b3 | --fs3b3-route | --fs4 | --fs4-shots | --fs4-route | --fs5 | --fs5-shots | --fs5-route  [--stress] [--bench-seconds=60] [--tag=name]
+## Command line:  godot --path game -- --fs1-capture | --fs2-capture | --fs2-route | --fs3b-views | --fs3b-walk | --fs3b-route | --fs3b3 | --fs3b3-route | --fs4 | --fs4-shots | --fs4-route | --fs5 | --fs5-shots | --fs5-route | --fs6 | --fs6-shots | --fs6-clips  [--stress] [--no-motion] [--bench-seconds=60] [--tag=name]
 
 @export_file("*.json") var clearing_json := "res://assets/forest/clearing_01/clearing_01.json"
 @export var reference_image := "res://assets/forest/clearing_01/debug/vfb_reference.png"
@@ -46,6 +46,35 @@ var _stats: Label
 var _counts := {"sprites": 0, "glows": 0, "sparkles": 0}
 var _tuning_panel: Control
 const TUNING_PATH := "res://data/player_tuning.tres"
+const ENV_TUNING_PATH := "res://data/env_tuning.tres"
+var env_tuning: EnvTuning                    # FS-6
+var env: FsEnv
+var _mats := {}
+var _player_mat: ShaderMaterial               # FS-6: the forager's own (her lantern glass dims and flickers)
+var _player_glow_mat: ShaderMaterial                              # FS-6: world materials by (occluder, motion profile)
+
+# FS-6 motion profiles by sprite key prefix (FOREST_SLICE_PLAN FS-6 §1–2).  sway = [px, speed rad/s, reference
+# height px]: the sway at the top of a sprite that tall; a gust can lift it to 1.65x, so px = the plan's peak / 1.6.
+# pulse = [amount, period s, phase, mode 0 breath / 1 flicker]; twinkle per column; drape = the willow's strands.
+const SWAY_FERN := [1.25, 1.3, 120.0]        # ferns and small plants: 1-2 px
+const SWAY_BUSH := [0.75, 1.0, 120.0]        # bushes: about 1 px
+const SWAY_CROWN := [1.8, 0.6, 220.0]        # crowns: 1.5-3 px at the top, slower
+const SWAY_TREE := [1.0, 0.5, 300.0]         # whole trees without a separate crown (their tops)
+const MOTION := {
+	"plant_fern": {"sway": SWAY_FERN}, "plant_fern_lady": {"sway": SWAY_FERN}, "plant_fern_sword": {"sway": SWAY_FERN},
+	"plant_frond": {"sway": SWAY_FERN}, "plant_vine": {"sway": SWAY_FERN},
+	"plant_broadleaf": {"sway": SWAY_BUSH}, "plant_bramble": {"sway": SWAY_BUSH}, "plant_berry": {"sway": SWAY_BUSH},
+	"plant_moss": {},
+	"plant_pod": {"sway": SWAY_FERN, "pulse": [0.08, 5.0, 0.0, 0.0]},          # lantern-pods: slow warm breath +-8%
+	"glowcap": {"pulse": [0.12, 3.7, 0.0, 0.0]},                               # +-12%, 3.1-4.3 s
+	"landmark_mushroom": {"pulse": [0.05, 7.0, 0.5, 0.0]},                     # very slow, +-5%
+	"landmark": {"pulse": [0.10, 1.0, 0.0, 1.0]},                              # the shrine candle's flame
+	"tree_willow": {"sway": [0.8, 0.5, 300.0], "drape": [2.75, 0.9, 0.3, 0.13], "pulse": [0.04, 4.0, 0.0, 0.0],
+		"twinkle": 0.25},                                                       # strand tips 3-4 px, faint twinkle
+}
+# lights that pulse with a glow: light name prefix -> sprite key prefix
+const LIGHT_GLOW := {"glowcap_": "glowcap", "lantern_pod_": "plant_pod", "mushroom_tree": "landmark_mushroom",
+	"shrine_candle": "landmark", "willow_tips": "tree_willow"}
 
 
 func _ready() -> void:
@@ -73,6 +102,7 @@ func _ready() -> void:
 	_set_atmosphere_globals()
 
 	tuning = load(TUNING_PATH) if ResourceLoader.exists(TUNING_PATH) else PlayerTuning.new()
+	env_tuning = load(ENV_TUNING_PATH) if ResourceLoader.exists(ENV_TUNING_PATH) else EnvTuning.new()
 	_build_ground()
 	_build_world()
 	_build_player()
@@ -80,6 +110,7 @@ func _ready() -> void:
 	_build_lights()
 	_build_gathering()
 	_build_atmosphere()
+	_build_env()
 	_build_screen_layers()
 	_build_camera()
 	_build_debug()
@@ -101,6 +132,11 @@ func _ready() -> void:
 		cap5.name = "FS5Capture"
 		cap5.clearing = self
 		add_child(cap5)
+	elif "--fs6" in OS.get_cmdline_user_args() or "--fs6-shots" in OS.get_cmdline_user_args() or "--fs6-clips" in OS.get_cmdline_user_args():
+		var cap6 := preload("res://scripts/forest/fs6_capture.gd").new()
+		cap6.name = "FS6Capture"
+		cap6.clearing = self
+		add_child(cap6)
 	elif "--fs3b3" in OS.get_cmdline_user_args() or "--fs3b3-route" in OS.get_cmdline_user_args():
 		var cap3b3 := preload("res://scripts/forest/fs3b3_capture.gd").new()
 		cap3b3.name = "FS3b3Capture"
@@ -187,7 +223,17 @@ func _build_world() -> void:
 		sp.position = Vector2(s["pos"][0], s["pos"][1])
 		if s["mirror"]:
 			sp.scale.x = -1.0
-		sp.material = _occ_mat if occ else _world_mat
+		var mo := motion_for(key)
+		var sway: Array = mo.get("sway", [])
+		if s.has("crown") and not sway.is_empty():
+			sway = []                        # the trunk stays put, its crown sways
+		elif s.has("crown") and s["cat"] == "tree":
+			mo = mo.duplicate()
+			mo.erase("sway")
+		if s["cat"] == "tree" and not s.has("crown") and not mo.has("sway"):
+			mo = mo.duplicate()
+			mo["sway"] = SWAY_TREE
+		sp.material = _mat(occ, mo)
 		sp.set_meta("occluder", occ)
 		sp.set_meta("cat", s["cat"])
 		world.add_child(sp)
@@ -204,7 +250,7 @@ func _build_world() -> void:
 			cr.texture = cct
 			cr.centered = false
 			cr.offset = Vector2(c["anchor"][0], c["anchor"][1]) - Vector2(c["foot"][0], c["foot"][1])
-			cr.material = _occ_mat if occ else _world_mat
+			cr.material = _mat(occ, {"sway": SWAY_CROWN})
 			sp.add_child(cr)
 			_counts["crowns"] = _counts.get("crowns", 0) + 1
 		if s["cat"] == "player":
@@ -231,9 +277,79 @@ func _build_world() -> void:
 			var k := float(s["glow_scale"])
 			gl.offset = -(Vector2(s["foot"][0], s["foot"][1]) + Vector2(pad, pad)) / k
 			gl.scale = Vector2(k, k)
-			gl.material = _glow_mat
+			gl.material = _glow_for(mo, float(s["size"][1]))
 			sp.add_child(gl)
 			_counts["glows"] += 1
+
+
+func motion_for(key: String) -> Dictionary:
+	## FS-6: the motion profile for a sprite key (longest matching prefix; numbered suffix ignored)
+	var best := ""
+	for k: String in MOTION:
+		if key.begins_with(k) and k.length() > best.length():
+			best = k
+	return MOTION.get(best, {}) if best != "" else {}
+
+
+func _mat(occ: bool, mo: Dictionary) -> ShaderMaterial:
+	## shared world materials, one per (occluder, motion profile)
+	var id := "%s|%s" % [occ, mo]
+	if not _mats.has(id):
+		var m: ShaderMaterial = (_occ_mat if occ else _world_mat)
+		if not mo.is_empty():
+			m = m.duplicate()
+			var sw: Array = mo.get("sway", [])
+			if not sw.is_empty():
+				m.set_shader_parameter("sway", Vector4(sw[0], sw[1], sw[2], 0.0))
+			var dr: Array = mo.get("drape", [])
+			if not dr.is_empty():
+				m.set_shader_parameter("drape", Vector4(dr[0], dr[1], dr[2], dr[3]))
+			var pu: Array = mo.get("pulse", [])
+			if not pu.is_empty():
+				m.set_shader_parameter("pulse", Vector4(pu[0], pu[1], pu[2], pu[3]))
+			m.set_shader_parameter("twinkle", float(mo.get("twinkle", 0.0)))
+		_mats[id] = m
+	return _mats[id]
+
+
+func _glow_for(mo: Dictionary, h: float) -> ShaderMaterial:
+	## the bloom of a glowing sprite sways and pulses with it
+	var sw: Array = mo.get("sway", [])
+	var pu: Array = mo.get("pulse", [])
+	if sw.is_empty() and pu.is_empty():
+		return _glow_mat
+	var m: ShaderMaterial = _glow_mat.duplicate()
+	if not sw.is_empty():
+		m.set_shader_parameter("sway", Vector4(float(sw[0]) * clampf(h / float(sw[2]), 0.4, 1.0), sw[1], sw[2], 0.0))
+	if not pu.is_empty():
+		m.set_shader_parameter("pulse", Vector4(pu[0], pu[1], pu[2], pu[3]))
+	return m
+
+
+func _build_env() -> void:
+	## FS-6: the motion clock, sparkle motion, lantern; lights pulse with the glow that casts them
+	for l: Dictionary in lighting.lights:
+		var lname: String = l["name"]
+		for lp: String in LIGHT_GLOW:
+			if not lname.begins_with(lp):
+				continue
+			var mo := motion_for(LIGHT_GLOW[lp])
+			var best: Vector2 = Vector2.INF
+			for s: Dictionary in data["sprites"]:
+				if motion_for(s["key"]) != mo or not s.get("emission", false):
+					continue
+				var sp := Vector2(s["pos"][0], s["pos"][1])
+				if sp.distance_to(l["pool"]) < best.distance_to(l["pool"]):
+					best = sp
+			if best != Vector2.INF:
+				var pu: Array = mo["pulse"]
+				lighting.set_pulse(lname, pu[0], pu[1], pu[2], pu[3], best)
+	env = FsEnv.new()
+	env.name = "Env"
+	add_child(env)
+	env.setup(self, env_tuning)
+	if anim:
+		env.set_player_materials(_player_mat, _player_glow_mat)
 
 
 func _build_strips(s: Dictionary, ct: CanvasTexture, occ: bool) -> void:
@@ -284,12 +400,14 @@ func _build_lights() -> void:
 		for l: Dictionary in data["lights"].duplicate(true):
 			if l.get("attach", "") == "forager":
 				continue
+			l["name"] = String(l["name"]) + "_x2"      # FS-6: unique names (pulses, probes look lights up by name)
 			l["pool"] = [l["pool"][0] + 140.0, l["pool"][1] + 70.0]
 			l["pos"] = [l["pos"][0] + 140.0, l["pos"][1] + 70.0]
 			lighting.add_light(l)
 		for l: Dictionary in data["lights"]:
 			if l.get("attach", "") == "forager":
 				var l2: Dictionary = l.duplicate(true)
+				l2["name"] = String(l2["name"]) + "_x2"
 				l2["pool"] = [l2["pool"][0] - 300.0, l2["pool"][1] + 120.0]
 				l2["pos"] = [l2["pos"][0] - 300.0, l2["pos"][1] + 120.0]
 				lighting.add_light(l2)
@@ -317,7 +435,9 @@ func _build_player() -> void:
 		anim = ForagerAnim.new()
 		anim.name = "ForagerAnim"
 		player.add_child(anim)
-		anim.setup(player, forager, base_dir.path_join("anim"), _world_mat, _glow_mat, data["look"])
+		_player_mat = _world_mat.duplicate()
+		_player_glow_mat = _glow_mat.duplicate()
+		anim.setup(player, forager, base_dir.path_join("anim"), _player_mat, _player_glow_mat, data["look"])
 		player.sprite = anim
 		occlusion = FsOcclusion.new()
 		occlusion.name = "Occlusion"
@@ -534,7 +654,9 @@ func set_compare(on: bool) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("toggle_debug"):
+	if event.is_action_pressed("toggle_lantern") and env:
+		env.toggle_lantern()
+	elif event.is_action_pressed("toggle_debug"):
 		_stats.visible = not _stats.visible
 	elif event.is_action_pressed("compare_reference"):
 		set_compare(not (_compare and _compare.visible))
@@ -556,6 +678,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_tuning_panel = TuningPanel.new()
 			_tuning_panel.tuning = tuning
 			_tuning_panel.save_path = TUNING_PATH
+			_tuning_panel.env_tuning = env_tuning
+			_tuning_panel.env_path = ENV_TUNING_PATH
 			get_node("Debug").add_child(_tuning_panel)
 		else:
 			_tuning_panel.visible = not _tuning_panel.visible

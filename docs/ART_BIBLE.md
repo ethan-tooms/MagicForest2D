@@ -246,6 +246,11 @@ Eyes are warm brown `#6a3e22` with an amber glaze.
   - Snoutroot: idle sniff, walk, alert, flee, burrow.
   - Glowcap: pulse, picked.
 - **Pivot:** the foot point for every frame; identical frame size per sheet.
+- **Environment motion (FS-6):** done in the shaders, not as painted frames, so the brushwork never changes.
+  - **Sway:** ferns and small plants 1–2 px at the top, bushes about 1 px, crowns 1.5–3 px and slower, willow strand tips 3–4 px; trunks, rocks, landmarks and the forager stay still. Roots never move. Every plant keeps its own rhythm; a slow gust crosses the clearing every ~12 s.
+  - **Glow pulses:** glowcaps ±12% over 3–4 s, lantern-pods ±8%, the mushroom tree ±5% (very slow), a faint twinkle down the willow, a small flame flicker on the shrine candle. The light a glow casts pulses with it.
+  - **Lantern:** bright (the VF-B lantern, ≥ 2.3× its surroundings) with a ±4% flicker, and dim (35% power, 60% radius, no spill, glass lowered), eased over 0.3 s.
+  - **Rule:** motion is ambient. Nothing may pull the eye from the lantern or the forager; new kinds start low and get their own slider.
 
 ## 12. Export spec
 

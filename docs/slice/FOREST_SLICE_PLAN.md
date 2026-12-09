@@ -805,7 +805,7 @@ No new tools.
 - **The reach won't touch every cap exactly:** the stand point lines her hand up with the cap she picks; small caps at the back may need a slightly longer reach (the `bhand` offset), which the rig supports.
 - **Cyan overlap with decoration:** this is why the signal is warm (rim, motes, prompt) and not more cyan.
 
-## FS-6 — Environmental animation & lighting (PROPOSED 2026-12-08, awaiting approval)
+## FS-6 — Environmental animation & lighting (BUILT 2026-12-09, checkpoint awaiting review: slice/FS6_CHECKPOINT.md)
 
 **Objective:** Bring the clearing to life (plants breathing in a light wind, glows pulsing, fireflies wandering, mist drifting, the lantern flickering) without losing VF-B's mood, and give the lantern its dim setting.
 

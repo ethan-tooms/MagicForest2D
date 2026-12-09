@@ -1,0 +1,16 @@
+{
+  "avg_gpu_ms": 5.57,
+  "occlusion": true,
+  "route": {
+    "avg_fps": 153.4,
+    "frames": 4597,
+    "one_percent_low_fps": 73.1,
+    "worst_frame_ms": 22.9
+  },
+  "sort_checks": 8473,
+  "sort_errors": 0,
+  "sort_errors_by_prop": {},
+  "stress": false,
+  "tag": "fs6_nomotion",
+  "targets": 16
+}
