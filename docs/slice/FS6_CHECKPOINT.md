@@ -1,6 +1,6 @@
 # FS-6 checkpoint: environmental animation & lighting
 
-**Status:** awaiting owner review (2026-12-09).
+**Status:** **Accepted** (owner, 2026-12-09).
 
 ## Run it
 

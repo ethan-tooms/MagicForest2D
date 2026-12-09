@@ -805,7 +805,7 @@ No new tools.
 - **The reach won't touch every cap exactly:** the stand point lines her hand up with the cap she picks; small caps at the back may need a slightly longer reach (the `bhand` offset), which the rig supports.
 - **Cyan overlap with decoration:** this is why the signal is warm (rim, motes, prompt) and not more cyan.
 
-## FS-6 — Environmental animation & lighting (BUILT 2026-12-09, checkpoint awaiting review: slice/FS6_CHECKPOINT.md)
+## FS-6 — Environmental animation & lighting (ACCEPTED 2026-12-09: slice/FS6_CHECKPOINT.md)
 
 **Objective:** Bring the clearing to life (plants breathing in a light wind, glows pulsing, fireflies wandering, mist drifting, the lantern flickering) without losing VF-B's mood, and give the lantern its dim setting.
 
@@ -907,20 +907,123 @@ No new tools.
 - **Shader cost:** the vertex sway is cheap, but I'll measure stress against FS-5.
 - **Willow strands** are one painted sprite, not separate strands, so their sway is a height-weighted bend with per-column phase. If that looks rubbery I'll drop it to a gentler sway rather than repaint.
 
-## FS-7 — Snoutroot movement & behaviour
+## FS-7 — Snoutroot movement & behaviour (PROPOSED 2026-12-09, awaiting approval)
 
-- **Objective:** The first creature feels alive and readable.
-- **Depends on:** FS-4 (sorting); FS-5 is useful.
-- **Scope:**
-  - Directional sheets: idle sniff, walk, alert (tendrils up), flee, burrow.
-  - A state machine: wander → sniff → notice (player distance, lantern light) → alert → flee/burrow → return.
-  - Tracks; the packed-soil home patch.
-- **Acceptance:**
-  - The behaviour reads without UI.
-  - The creature separates from the background (rim, shadow, motion).
-  - No sorting errors.
-  - Performance is held.
-- **Risks:** a small, dark creature can be lost against the floor (already noted in Check-in G).
+**Objective:** The snoutroot feels alive and readable. It wanders, sniffs, notices you (more readily when your lantern is bright), freezes, then flees and burrows, and comes back once you've gone. All of this reads without UI.
+
+**Depends on:** FS-4 (sorting and the see-through window already handle the creature), FS-6 (the dim lantern gets its first gameplay use here). It uses the approved snoutroot design (`designs2.snoutroot`, variant B) and the forager's posable-painter method (D-034).
+
+### What exists now
+- **One still sprite:** the idle snoutroot at (159, 146), side-on, about 75 px long. It has a contact shadow and the moon rim, and sorts and goes see-through correctly (FS-4).
+- **An alert pose** exists only as a design-sheet painting (`state="alert"`: body low, back tendrils up).
+- **No movement, no behaviour, no tracks, no home patch.**
+
+### What will be implemented
+
+**1. Posable snoutroot painter** (`tools/art/paintkit/snoutroot_rig.py`)
+- Same method as the forager: a posable version of `designs2.snoutroot` whose rest pose reproduces the approved sprite pixel for pixel (checked).
+- **Pose controls:**
+  - body lift and squash
+  - each of the 4 legs (hip swing, knee bend, foot plant)
+  - star-nose feelers (spread and twitch)
+  - back tendrils (lie flat → raised)
+  - tail
+  - eyes (open, wide)
+  - burrow depth (the body sinks behind a soil lip)
+- Parts are bent and moved rather than rotated, so the brush texture stays put.
+
+**2. Directions: 3 painted views, mirrored to 6** (proposed D-040)
+- **Views:**
+  - **E** (side-on): the approved sprite.
+  - **SE** (3/4 front): nose toward the camera.
+  - **NE** (3/4 back): crop and tendrils most visible.
+- W / SW / NW are mirrors.
+- Straight up and down the screen use the nearer diagonal. At about 75 px and quick movement, I think 6 directions read fine. Five views like the forager would roughly double the art time for little gain.
+- **Your call if you want 5.** The rig would make it a straight addition later.
+
+**3. Animations** (colour and normal maps per view; no emission or bloom maps, since the snoutroot doesn't glow)
+
+| State | Frames | Notes |
+|---|---|---|
+| Idle sniff | 16-frame loop (about 2.7 s) | Feelers twitch and spread, nose dips, small breathing; frame 0 = the still |
+| Walk | 12 per cycle, distance-driven | 4-legged walk (diagonal pairs); feet planted (≤ 2 px slide, checked like the forager's) |
+| Alert | 6 in + held pose | Body drops low, tendrils rise, eyes widen, feelers stop; matches the approved alert design |
+| Flee | 8 per cycle, distance-driven | Low, stretched bounding run, tendrils flat back |
+| Burrow | 14 frames (about 0.8 s) | Digs nose-first and sinks behind a soil lip, with a dirt puff; played in reverse to emerge, with a shake-off at the end |
+
+- **Exporter:** `export_snoutroot.py`, using the same cached, all-cores pipeline as the forager. Sheets go in `assets/forest/clearing_01/anim/snoutroot/`.
+- **Checks:** `check_anim.py` gets the snoutroot sheets (consistency, seams against the still, edge clipping, foot slide).
+
+**4. Behaviour** (`scripts/creatures/snoutroot.gd`, a small state machine)
+- **Wander:** short walks between points in its home range (about 260 × 130 px around the home patch), avoiding the FS-2 colliders, then a pause.
+- **Sniff:** at each stop it plays 1–3 idle-sniff loops, sometimes turning toward the nearest glowcap cluster or root.
+- **Notice:** it notices you by distance. How far depends on your lantern and how you move:
+
+  | You | Notice distance |
+  |---|---|
+  | Walking, lantern bright | about 260 px |
+  | Walking, lantern dim | about 150 px |
+  | Running | +40% |
+  | Standing still | −30% |
+
+- **Alert:** it freezes in the alert pose for 0.6–1.2 s and faces you.
+  - If you back off past the notice distance plus a margin, it calms down (alert played out) and goes back to sniffing.
+  - If you keep coming, or get within about 110 px, it flees.
+- **Flee:** it runs away from you toward the nearer of its 2 burrows, then burrows.
+- **Hidden:** it stays underground until you've been more than about 400 px away for 6–10 s, then emerges at a burrow, shakes off and resumes wandering.
+- **Never cornered:** if no burrow is reachable away from you, it flees to open ground and burrows on the spot.
+- **Tuning:** every distance and time goes in a `SnoutrootTuning` resource with a section in the F6 panel.
+- **Light behaviour** (art bible §8 asks each species for one): the snoutroot is **light-shy**. This is why the dim lantern lets you get closer. It's the first gameplay hook for the dim setting (oil and its rules stay in B5).
+
+**5. Home patch, burrows and tracks**
+- **Home patch:** a lighter, packed-soil ground decal where it habitually wanders (art bible §8: separation from the background). It's painted by Paintkit and blended into the ground plate.
+- **Burrows:** 2 small burrow mounds with a dark mouth (new painted props, lit and sorted like other props).
+- **Tracks:** small root-toed footprints left as it walks, fading over about 8 s (at most 40 at a time, one shared texture).
+- **Dirt puffs** when it burrows or emerges (CPU particles, earth-toned).
+
+**6. Readability** (no UI)
+- The alert has to read at gameplay zoom and in the dark: the tendrils rise and the body drops, which is a clear silhouette change.
+- The cool moon rim is slightly stronger on the snoutroot than on props, an existing per-sprite shader value. This keeps it separate from the floor (the Check-in G risk).
+- Its contact shadow and FS-4 see-through window follow it.
+- F9 shows its state, notice circle, home range and burrows.
+
+**7. Testing** (lean, per the owner's 2026-12-09 note)
+- **While building:** `check_anim.py` plus one `--fs7 --quick` probe (about 30 s) per change set.
+- **The probe** scripts the player through:
+  - an approach with the bright lantern, then with the dim one (the notice distance should be in range, and dim should be closer)
+  - backing off during the alert (it should calm down)
+  - pressing on (it flees, burrows, then emerges after you leave)
+- **It also checks:**
+  - it stays inside its home range while wandering
+  - it never ends up inside a collider
+  - foot slide
+  - 0 draw-order errors around it
+  - fps
+- **At the checkpoint, once each:**
+  - one normal and one stress run of the FS-4 route benchmark
+  - one clip of the behaviour sequence, as a GIF
+
+### Acceptance criteria
+1. **The behaviour reads without UI:** your call, from playing it and the clip.
+2. **Separation:** the creature separates from the background (rim, shadow, motion, home patch) at gameplay zoom.
+3. **Dim lantern:** lets you get noticeably closer than bright.
+4. **Sorting:** no sorting errors, and the see-through window still works on the moving creature.
+5. **Performance:** held, normal and stress within a few percent of FS-6.
+6. **Your approval.**
+
+### Not in FS-7
+- Snares, catching and the Startled quality (B9b).
+- Sound.
+- More creatures.
+- Lantern oil (B5).
+
+### Texture memory
+- **Estimate:** about 30–40 MB for the sheets (5 states × 3 views × 2 maps at about 220 × 160 per frame). Burrows, the home patch and tracks add under 1 MB.
+
+### Risks
+- **Lost against the floor:** a small, dark creature (Check-in G). The rim, home patch and alert silhouette are the counters, and they're checked in greyscale.
+- **Four-legged walk at 75 px:** may read as shuffling. The walk is distance-driven with planted feet, and the flee is a bound, which reads at any size.
+- **3/4 views of an approved design:** SE and NE are new paintings of it. I'll show them as a sheet with the still before animating, inside the bucket. If they drift from the design I'll fix them, not restyle.
 
 ## FS-8 — Performance validation & slice capture
 
