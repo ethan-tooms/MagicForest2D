@@ -1,6 +1,6 @@
 # Forest slice: the production standard
 
-**Status:** proposed with FS-8 (2026-12-09), for the owner's approval. Once approved, this page is the bar new content is held to. The detail lives in the docs linked here.
+**Status:** **Approved 2026-12-09** (with FS-8). This page is the bar new content is held to. The detail lives in the docs linked here.
 
 ## What the slice is
 One forest clearing, playable from start to finish:

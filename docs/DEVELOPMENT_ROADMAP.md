@@ -29,7 +29,7 @@
 | FS-5 | Ingredient interaction & gathering: glowcaps, in-range highlight, harvest animation, picked state, basket count | FS-4 | **Accepted 2026-12-08** (slice/FS5_CHECKPOINT.md) |
 | FS-6 | Environmental animation & lighting: sway, pulse, particles, lantern on/dim, light tuning vs VF-B | FS-1 (best after FS-5) | **Accepted 2026-12-09** (slice/FS6_CHECKPOINT.md) |
 | FS-7 | Snoutroot movement & behaviour: wander/sniff/alert/flee/burrow, reacts to player & lantern | FS-4 | **Accepted 2026-12-09** (slice/FS7_CHECKPOINT.md) |
-| FS-8 | Performance validation & slice capture: stress test, profiling, fixes, recorded playthrough | FS-1…FS-7 | **Built 2026-12-09, checkpoint awaiting review** (slice/FS8_CHECKPOINT.md, slice/SLICE_STANDARD.md) |
+| FS-8 | Performance validation & slice capture: stress test, profiling, fixes, recorded playthrough | FS-1…FS-7 | **Accepted 2026-12-09**; forest slice complete (slice/FS8_CHECKPOINT.md, slice/SLICE_STANDARD.md) |
 | VX-2 | Market stall + one dish in the approved style | after FS-8 | Proposed |
 | B5 | Lantern: oil timer & gameplay rules (visuals done in FS-2/FS-6) | FS-8 | Proposed |
 | B7 | Basket/inventory + camp return flow | FS-5 | Proposed |

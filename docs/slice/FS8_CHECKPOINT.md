@@ -1,6 +1,6 @@
 # FS-8 checkpoint: performance validation & slice capture
 
-**Status:** awaiting owner review (2026-12-09). This is the last forest-slice bucket. Approving it approves the slice as the production standard (slice/SLICE_STANDARD.md).
+**Status:** **Accepted by the owner 2026-12-09.** This was the last forest-slice bucket; its acceptance makes the slice the production standard (slice/SLICE_STANDARD.md). The 128-frame hitch stays recorded as a known engine/driver issue, not a blocker.
 
 ## Run it
 - `godot --path game -- --fs8 [--stress] [--tag=name]`: the "typical play" route, scripted, about 73 s. The report goes to `game/benchmarks/fs8_<tag>.json`, and `python tools/fs8_report.py <tag>` draws the frame-time graph.
