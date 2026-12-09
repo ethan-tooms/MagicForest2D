@@ -249,7 +249,7 @@
      true
     ]
    ],
-   "paint_seconds_per_frame": 6.09
+   "paint_seconds_per_frame": 0.08
   },
   "se": {
    "key": "char_forager_walk_se",
@@ -606,7 +606,7 @@
      true
     ]
    ],
-   "paint_seconds_per_frame": 5.88
+   "paint_seconds_per_frame": 0.07
   },
   "e": {
    "key": "char_forager_walk_e",
@@ -1075,7 +1075,7 @@
      true
     ]
    ],
-   "paint_seconds_per_frame": 4.68
+   "paint_seconds_per_frame": 0.08
   },
   "ne": {
    "key": "char_forager_walk_ne",
@@ -1432,7 +1432,7 @@
      true
     ]
    ],
-   "paint_seconds_per_frame": 3.86
+   "paint_seconds_per_frame": 0.07
   },
   "n": {
    "key": "char_forager_walk_n",
@@ -1677,7 +1677,7 @@
      true
     ]
    ],
-   "paint_seconds_per_frame": 3.9
+   "paint_seconds_per_frame": 0.07
   }
  },
  "directions": {

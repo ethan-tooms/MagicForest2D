@@ -13,15 +13,20 @@ FS-3b-2 walk sheets: game/assets/forest/clearing_01/anim/walk/char_forager_walk_
 Run:    python tools/art/paintkit/export_forager_views.py            (stills + sheets, FS-3b-1)
         python tools/art/paintkit/export_forager_views.py --walk [--views=s,e] [--strips]
         python tools/art/paintkit/export_forager_views.py --run|--idle|--settle [--views=s,e]   (FS-3b-3)
+        python tools/art/paintkit/export_forager_views.py --all [--kinds=run,idle] [--views=s] [--force]
+            every Godot sheet set, cached (only sets whose poses or painter code changed) and painted in parallel
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sys
 import time
 
-import numpy as np
+for _k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):   # one thread per worker process
+    os.environ.setdefault(_k, "1")
+import numpy as np  # noqa: E402
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -60,8 +65,7 @@ def export_godot():
     meta = {"foot": None, "glow_pad": GLOW_PAD, "glow_scale": 2, "px_per_unit": W.PX_PER_UNIT, "views": {}, "directions": {}}
     for v in VIEWS:
         t0 = time.time()
-        c = paint(v, SCALE, R.ANIM_SIZE)
-        rgb, a, e, n = maps(c)
+        rgb, a, e, n = _mp(v, R.pose())
         key = "char_forager_" + v
         Image.fromarray(np.dstack([u8(rgb), u8(a)]), "RGBA").save(os.path.join(OUT, key + ".png"))
         Image.fromarray(nrm_img(n, a), "RGBA").save(os.path.join(OUT, key + "_n.png"))
@@ -161,6 +165,25 @@ def _locked_merge(path, meta, v):
         os.remove(lock)
 
 
+_PRE = {}                            # (view, pose key) -> 1x maps, filled by export_all's worker pool
+
+
+def _pkey(P):
+    return repr(sorted(P.items()))
+
+
+def _mp(view, P):
+    """1x maps of one frame: from the pool's results if export_all painted it, else painted here."""
+    got = _PRE.get((view, _pkey(P)))
+    return got if got is not None else maps(_posed(view, P, SCALE))
+
+
+def _paint_one(task):
+    view, key, P = task
+    m = maps(_posed(view, P, SCALE))
+    return view, key, (m, FV.LANTERN.get(view))          # the painters fill FV.LANTERN as a side effect
+
+
 def export_walk(views=VIEWS):
     """FS-3b-2: 16-frame walk sheets per painted view (colour, _n, _e, _g) + walk.json.
     Frame 0 is heel strike of her right foot; per-frame boot offsets (1x px from the foot point) are stored so the game
@@ -177,7 +200,7 @@ def export_walk(views=VIEWS):
     for v in views:
         t0 = time.time()
         poses = W.cycle_view(v)
-        frames = [maps(_posed(v, P, SCALE)) for P in poses]
+        frames = [_mp(v, P) for P in poses]
         union = np.max([f[1] for f in frames], axis=0)
         ys, xs = np.nonzero(union > 1 / 255)
         y0, y1, x0, x1 = max(0, ys.min() - 2), ys.max() + 3, max(0, xs.min() - 2), xs.max() + 3
@@ -268,7 +291,7 @@ def export_set(kind, v):
     os.makedirs(out, exist_ok=True)
     t0 = time.time()
     poses = set_poses(kind, v)
-    frames = [maps(_posed(v, P, SCALE)) for P in poses]
+    frames = [_mp(v, P) for P in poses]
     union = np.max([f[1] for f in frames], axis=0)
     ys, xs = np.nonzero(union > 1 / 255)
     y0, y1, x0, x1 = max(0, ys.min() - 2), min(union.shape[0], ys.max() + 3), max(0, xs.min() - 2), min(union.shape[1], xs.max() + 3)
@@ -292,7 +315,7 @@ def export_set(kind, v):
         w8 = e.max(-1)
         yy, xx = np.mgrid[0:w8.shape[0], 0:w8.shape[1]]
         cents.append(((xx * w8).sum() / w8.sum(), (yy * w8).sum() / w8.sum()))
-    rest = maps(_posed(v, R.pose(), SCALE))[2].max(-1)
+    rest = _mp(v, R.pose())[2].max(-1)
     yy, xx = np.mgrid[0:rest.shape[0], 0:rest.shape[1]]
     rc = ((xx * rest).sum() / rest.sum(), (yy * rest).sum() / rest.sum())
     gw, gh = glows[0].size
@@ -324,7 +347,82 @@ def export_set(kind, v):
     print("%s %s: %d frames %dx%d, %.1f s/frame" % (kind, v, n, fw, fh, (time.time() - t0) / n), flush=True)
 
 
+# ---------------------------------------------------------------------------------------------- cached parallel export
+PAINTER_SOURCES = ["paintkit.py", "paintkit2.py", "designs2.py", "face.py", "forager_rig.py", "forager_views.py",
+                   "export_forager_anim.py", "export_forager_views.py"]
+CACHE = os.path.join(ROOT, "game", "assets", "forest", "clearing_01", "anim", "export_cache.json")
+KINDS = ["still", "walk", "run", "idle", "settle"]
+
+
+def _job_poses(kind, v):
+    if kind == "still":
+        return [R.pose()]
+    if kind == "walk":
+        return W.cycle_view(v)
+    return set_poses(kind, v) + [R.pose()]           # + the rest pose (lantern baseline)
+
+
+def export_all(kinds=KINDS, views=VIEWS, force=False, workers=None):
+    """Repaint only the sheet sets whose poses or painter code changed (export_cache.json), painting every needed
+    frame in a pool of worker processes, then write the sheets exactly as the single-set exporters do."""
+    from multiprocessing import Pool
+    t0 = time.time()
+    here = os.path.dirname(os.path.abspath(__file__))
+    painter = hashlib.sha1(b"".join(open(os.path.join(here, f), "rb").read() for f in PAINTER_SOURCES)).hexdigest()
+    cache = json.load(open(CACHE)) if os.path.exists(CACHE) and not force else {}
+    todo, keys = [], {}
+    for kind in kinds:
+        for v in views:
+            poses = _job_poses(kind, v)
+            keys[(kind, v)] = hashlib.sha1((painter + kind + v + "".join(_pkey(P) for P in poses)).encode()).hexdigest()
+            if cache.get("%s/%s" % (kind, v)) != keys[(kind, v)]:
+                todo.append((kind, v, poses))
+    if "still" in [k for k, _, _ in todo]:            # views.json needs all five stills together
+        todo = [t for t in todo if t[0] != "still"] + [("still", v, [R.pose()]) for v in VIEWS]
+    if not todo:
+        print("export: nothing changed (%.1f s)" % (time.time() - t0))
+        return
+    tasks, seen = [], set()
+    for kind, v, poses in todo:
+        for P in poses:
+            k = (v, _pkey(P))
+            if k not in seen:
+                seen.add(k)
+                tasks.append((v, k[1], P))
+    tasks.sort(key=lambda t: VIEWS.index(t[0]))        # S / SE are the slowest to paint: start them first
+    n = workers or max(1, (os.cpu_count() or 2) - 1)
+    print("export: %d sets, %d frames on %d workers" % (len(todo), len(tasks), n), flush=True)
+    with Pool(n) as pool:
+        for i, (v, k, (m, lan)) in enumerate(pool.imap_unordered(_paint_one, tasks, chunksize=1)):
+            _PRE[(v, k)] = m
+            if lan is not None:
+                FV.LANTERN[v] = lan
+            if (i + 1) % 50 == 0:
+                print("  %d / %d frames (%.0f s)" % (i + 1, len(tasks), time.time() - t0), flush=True)
+    for kind, v, _ in todo:
+        if kind == "walk":
+            export_walk([v])
+        elif kind in ("run", "idle", "settle"):
+            export_set(kind, v)
+    if any(k == "still" for k, _, _ in todo):
+        export_godot()
+    cache = json.load(open(CACHE)) if os.path.exists(CACHE) else {}
+    for kind, v, _ in todo:
+        cache["%s/%s" % (kind, v)] = keys.get((kind, v)) or hashlib.sha1(b"").hexdigest()
+    for v in VIEWS:
+        if ("still", v) in keys:
+            cache["still/%s" % v] = keys[("still", v)]
+    json.dump(cache, open(CACHE, "w"), indent=1, sort_keys=True)
+    _PRE.clear()
+    print("export: done in %.0f s" % (time.time() - t0))
+
+
 if __name__ == "__main__":
+    if "--all" in sys.argv:
+        arg = lambda name: [a.split("=")[1].split(",") for a in sys.argv if a.startswith("--%s=" % name)]
+        export_all(arg("kinds")[0] if arg("kinds") else KINDS, arg("views")[0] if arg("views") else VIEWS,
+                   force="--force" in sys.argv)
+        sys.exit(0)
     for kind in ("run", "idle", "settle"):
         if "--" + kind in sys.argv:
             only = [a.split("=")[1].split(",") for a in sys.argv if a.startswith("--views=")]

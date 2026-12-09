@@ -1,0 +1,54 @@
+{
+  "avg_draw_calls": 222.6,
+  "avg_gpu_ms": 5.44,
+  "blink_intervals_long_idle_s": [
+    3.71
+  ],
+  "blinks_outside_idle": 0,
+  "blinks_total": 2,
+  "forager_textures_mb": 140.2,
+  "hover_legs": {
+    "hover_out": {
+      "phases": [
+        0.52
+      ],
+      "switches": 1
+    }
+  },
+  "planted_boot_slide_px": {
+    "run_e": {
+      "contacts": 8,
+      "max": 1.76,
+      "mean": 1.62
+    },
+    "run_n": {
+      "contacts": 5,
+      "max": 1.64,
+      "mean": 1.62
+    },
+    "walk_se": {
+      "contacts": 7,
+      "max": 1.91,
+      "mean": 1.77
+    }
+  },
+  "planted_boot_slide_worst_px": {
+    "run": 1.76,
+    "walk": 1.91
+  },
+  "route": {
+    "avg_fps": 169.8,
+    "avg_frame_ms": 5.89,
+    "frames": 1695,
+    "one_percent_low_fps": 139.3,
+    "worst_frame_ms": 8.4
+  },
+  "run_off_speed": 260.0,
+  "run_on_speed": 300.0,
+  "run_speed": 375.0,
+  "stress": false,
+  "tag": "quick",
+  "texture_mem_mb": 317.2,
+  "video_mem_mb": 349.8,
+  "walk_speed": 205.0
+}

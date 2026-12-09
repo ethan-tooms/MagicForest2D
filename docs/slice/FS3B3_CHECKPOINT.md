@@ -1,6 +1,6 @@
 # FS-3b-3 checkpoint: idle, blinks, run, stopping, secondary motion
 
-**Status:** built 2026-12-08, **waiting for your review**. This completes FS-3.
+**Status:** **Accepted** (owner, 2026-12-08: "I approve for now"). FS-3 is complete.
 
 ## Run it
 
@@ -130,7 +130,7 @@ The clearing's total texture memory is 317.2 MB (budget 400). You said size isn'
 - **No foot sliding:** ≤ 2 px for walk and run, in all 8 directions.
 - **Direction changes read clearly:** 1 turn per wobbling edge leg (FS-3b-2 route re-run on this build: {'edge_back': 1, 'edge_back_nohyst': 11, 'edge_out': 1, 'edge_out_nohyst': 11}).
 
-**7. Your approval of the motion:** pending.
+**7. Your approval of the motion:** accepted 2026-12-08 ("for now").
 
 ## Deviations
 

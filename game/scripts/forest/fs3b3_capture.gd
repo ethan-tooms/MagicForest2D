@@ -3,6 +3,8 @@ extends Node
 ##   godot --path game -- --fs3b3-route [--write-movie f.avi --fixed-fps 60]   one labelled pass, then quit; writes
 ##       docs/slice/fs3b/fs3b3_route_log.json (movie frame range of every leg and of the stop after it, for GIFs)
 ##   godot --path game -- --fs3b3 [--stress] [--bench-seconds=30] [--tag=plugged]
+##   godot --path game -- --fs3b3 --quick      (~35 s) a short route: walk, run, ramp, threshold jitter, a stop into an
+##       8 s idle; 10 s benchmark; prints PASS / FAIL lines.  Foot slide is checked offline (check_anim.py).
 ##       the same route with probes, then benchmarks while it loops.  Report: game/benchmarks/fs3b3_<tag>.json
 ## Probes:
 ##   planted-boot slide per gait and direction (steady speed only; the boot offsets come from the sheet JSON)
@@ -18,6 +20,7 @@ const SHOT_H := 170
 const DIR8 := [["s", 90.0], ["n", -90.0], ["e", 0.0], ["w", 180.0], ["se", 45.0], ["nw", -135.0], ["ne", -45.0], ["sw", 135.0]]
 
 var _mode := "probe"
+var _quick := false
 var _tag := "default"
 var _bench_seconds := 30.0
 var _benching := false
@@ -42,6 +45,7 @@ var _saved := {}
 var _long_idle := [0.0, 0.0]     # clock window of the final long idle (blink intervals)
 var _blinks_outside_idle := 0
 var _blinks0 := 0
+var _seen := {}                  # states seen during the probe pass
 # run close frames
 var _sheet: Image
 var _shot_dist := 0.0
@@ -59,6 +63,10 @@ func _ready() -> void:
 	process_priority = -20
 	var args := OS.get_cmdline_user_args()
 	_mode = "probe" if "--fs3b3" in args else "route"
+	_quick = "--quick" in args
+	if _quick:
+		_bench_seconds = 10.0
+		_tag = "quick"
 	for a in args:
 		if a.begins_with("--bench-seconds="):
 			_bench_seconds = float(a.get_slice("=", 1))
@@ -94,6 +102,14 @@ func _leg_def(name: String, ang: float, dur: float, run: bool, pause: float, ext
 
 func _build_legs() -> void:
 	_legs.clear()
+	if _quick:
+		_legs.append(_leg_def("walk_se", 45.0, 1.0, false, 0.45))
+		_legs.append(_leg_def("run_e", 0.0, 1.0, true, 0.7))
+		_legs.append(_leg_def("run_n", -90.0, 1.0, true, 0.5))
+		_legs.append(_leg_def("ramp_s", 90.0, 2.6, false, 0.5, {"ramp": true}))
+		_legs.append(_leg_def("hover_out", 0.0, 3.0, true, 0.5, {"hover": true}))
+		_legs.append(_leg_def("stop_walk_s", 90.0, 0.9, false, 8.0))
+		return
 	for l in DIR8:
 		_legs.append(_leg_def("walk_" + l[0], l[1], 1.3, false, 0.45))
 	for l in DIR8:
@@ -122,6 +138,8 @@ func _process(delta: float) -> void:
 		_dc += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 		_gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()))
 	var anim: ForagerAnim = clearing.anim
+	if not _benching:
+		_seen[anim.state] = true
 	if anim.blinks != _blinks0:
 		if anim.state != "idle":
 			_blinks_outside_idle += 1
@@ -254,7 +272,7 @@ func _end_segment() -> void:
 # ------------------------------------------------------------------------------------------- run close frames
 func _close_frames(L: Dictionary) -> void:
 	var nm: String = L["name"]
-	if not nm.begins_with("run_") or _shot_next >= 8:
+	if _quick or not nm.begins_with("run_") or _shot_next >= 8:
 		return
 	var idx := -1
 	for i in DIR8.size():
@@ -350,4 +368,26 @@ func _finish() -> void:
 	f.store_string(JSON.stringify(r, "  "))
 	f.close()
 	print("FS3B3 ", JSON.stringify(r))
+	if _quick:
+		_print_verdict(r, anim)
 	get_tree().quit()
+
+
+func _print_verdict(r: Dictionary, anim: ForagerAnim) -> void:
+	var lines: Array[String] = []
+	var ok := true
+	var h: Dictionary = r["hover_legs"].get("hover_out", {"switches": -1, "phases": []})
+	var far := 0.0
+	for p: float in anim.switch_phases:
+		far = maxf(far, minf(minf(absf(p), absf(p - 0.5)), absf(p - 1.0)))
+	var checks := [
+		[int(h["switches"]) <= 1, "walk/run: %d switch(es) with speed jittering at the threshold (limit 1)" % h["switches"]],
+		[anim.gait_switches >= 2 and far <= 0.06, "walk/run: %d switches, all within %.3f of a heel strike (limit 0.06)" % [anim.gait_switches, far]],
+		[r["blinks_total"] >= 1 and r["blinks_outside_idle"] == 0, "blinks: %d while idle, %d outside idle" % [r["blinks_total"], r["blinks_outside_idle"]]],
+		[_seen.size() == 4, "states reached: %s (need idle, walk, run, settle)" % ", ".join(_seen.keys())],
+		[r["route"].get("avg_fps", 0.0) >= 60.0, "fps: avg %s, 1%% low %s, worst %s ms" % [r["route"].get("avg_fps"), r["route"].get("one_percent_low_fps"), r["route"].get("worst_frame_ms")]],
+	]
+	for c in checks:
+		ok = ok and c[0]
+		print(("PASS  " if c[0] else "FAIL  ") + c[1])
+	print("QUICK PROBE: ALL PASS" if ok else "QUICK PROBE: FAILED")

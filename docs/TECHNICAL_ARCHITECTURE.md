@@ -83,6 +83,12 @@ fx/frame.png, fx/vignette_grain.png                 →   CanvasLayer 1 (frame),
     - `anim/views/`: the stills
     - `anim/walk/`: one sheet set per painted view (colour, normal, emission, cropped glow) plus `walk.json` (frames per view, foot point, per-frame boot offsets and contact flags, used by the slide probe)
     - `anim/run/`, `anim/idle/`, `anim/settle/`: the same per view, with one `<view>.json` each (adds per-frame lantern offsets; idle: blink frame table; settle: entry phases)
+- **Testing (owner, 2026-12-08: keep it fast):**
+  - **While iterating (about 1 minute):**
+    1. `python tools/art/paintkit/export_forager_views.py --all`: repaints only the sheet sets whose poses or painter code changed (`anim/export_cache.json`), with frames spread over all cores. Unchanged: 0.3 s; one set: 1–3 min; everything (`--force`): about 7 min.
+    2. `python tools/art/paintkit/check_anim.py` (0.5 s): sheet/JSON consistency, seams against the stills, edge clipping, planted-boot slide for walk and run in 8 directions (same frame logic as ForagerAnim, sampled at 240 Hz), blink tables.
+    3. `godot --path game -- --fs3b3 --quick` (35 s): state switching, heel-strike timing, the threshold-jitter test, blinks, a 10 s fps check; prints PASS/FAIL.
+  - **Checkpoints only:** the full probe, normal and `--stress` (30 s benchmark each), and the route movie (`--fs3b3-route` with `--write-movie`), cut into GIFs with `tools/cut_route_gifs.py`.
 - **Benchmark timing:** under vsync Godot smooths `delta`, so benchmarks time frames with `Time.get_ticks_usec()`.
 
 ## 4. Project structure

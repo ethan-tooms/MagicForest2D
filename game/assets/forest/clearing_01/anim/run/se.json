@@ -524,7 +524,7 @@
    -1.05
   ]
  ],
- "paint_seconds_per_frame": 6.3,
+ "paint_seconds_per_frame": 0.08,
  "cycle_ground_px": 90.0,
  "contact": 0.35,
  "contacts": [
