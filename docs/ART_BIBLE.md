@@ -31,8 +31,16 @@ Background and history: `docs/vx1/r/CHECKIN_F.md`, `CHECKIN_G.md`.
 |---|---|---|
 | Hades / Hades II | Isometric diorama rooms, dramatic selective light, faces built from planes, confident line weight | Designs, characters, UI, mythology, its rendering look |
 | Don't Starve | Quirky proportions, asymmetry, one exaggerated signature per design, wobbly hand line | Its characters, gothic paper style, shapes |
+| Cult of the Lamb (added 2026-12-09, art/REFERENCE_STUDY_COTL.md) | Expressive, readable creatures with silhouette first and faces that act; charming-but-unsettling (one odd detail on an appealing base); each region keyed to one hue; characters standing clear of backgrounds | Its characters, cult and occult imagery, flat-colour cartoon rendering, thick uniform outlines, its camera and 3D scene |
 | Delicious in Dungeon | Warmth, wide acting range with natural-sized eyes, food and creature ecology | Its characters, proportions system, manga look |
 | ref_01 / ref_03 / ref_04 (owner-supplied) | Forest mood, eerie-cute creatures, market mood | Any specific artwork or character |
+
+**How the three main references work together:**
+- **Hades:** composition, light, depth and atmosphere.
+- **Don't Starve:** strange vegetation and organic creature concepts.
+- **Cult of the Lamb:** expressive, readable creatures and illustrated visual language.
+
+They're reference points, not templates. The approved forager and foundation are never redesigned to resemble any of them.
 
 **Reference rule:** references are never traced, sampled, painted over or shipped. They are viewed only in scratch folders, never stored in the repo.
 
@@ -192,6 +200,11 @@ Eyes are warm brown `#6a3e22` with an amber glaze.
   - a lighter ground patch where it habitually stands (FS-7: the home patch, plus 2 burrow mounds and fading root-toed tracks)
   - a moon rim 1.6× the props' (FS-7)
   - motion
+- **Design rules for new creatures (from B10, informed by the Cult of the Lamb study):**
+  - **Silhouette first:** recognisable as solid black at game size in every view, with one signature shape.
+  - **A face that acts:** large, simple eyes whose shape changes with state, with at least 2 face regions changing per state.
+  - **Charming base plus one unsettling detail:** never gore, never grim.
+  - **Overwood family language:** round-to-pear bodies, mismatched or extra eyes, something growing on the back, glowing or moon-catching eyes, root-like toes.
 - **Originality guardrail:** no stock types tied to the tonal references (walking mushrooms, mandrakes, slimes, mimics and so on).
 - **Hunting depiction:** stylised, no gore (D-018).
 
@@ -266,3 +279,24 @@ Eyes are warm brown `#6a3e22` with an amber glaze.
 - Forest UI: carved wood and moss, cool tones.
 - Market UI: paper tags and a chalkboard menu, warm tones.
 - Forager's Almanac: naturalist sketchbook.
+
+## 14. Areas of the Overwood (B10 R-1, proposed for the look check)
+
+**Status:** proposed 2026-12-09, awaiting owner review. The stills are in docs/run/r1/.
+
+Each area is a variation inside VF-B, not a new style:
+- **What stays the same:** camera, painter, ground stroke passes, grade, atmosphere, foreground and finish (`tools/art/paintkit/areas.py`).
+- **What changes:** the palette, the ground features and the plant kit.
+- **Colour key:** each area is owned by one hue family, plus the lantern's warm pool and one accent (from the Cult of the Lamb study).
+- **Amber** stays reserved for interactables (D-039).
+
+| Area | Colour key | Ground | Plant kit (painter module) | Landmark | Ingredient | Creature |
+|---|---|---|---|---|---|---|
+| Glowcap Hollow | cyan | loam, moss, paths | VF-B kit (designs2/3) | mushroom tree | glowcap | snoutroot, Lampwick moths |
+| Mirror Fen | teal-green + moon-white | shallow still water (reflections, D-042), wet banks, hummocks | mirror reeds, moonlily, stilt tree, drowned snag, hummock (designs_fen) | drowned willow with glowing roots | fen-pearl rice | Glasswader |
+| Thornwood | plum + crimson, bone thorns | dry leaf litter, narrow paths between thicket walls | thorn thicket (an occluder), thorn tree, plum shrub, thorn log (designs_thorn) | antler stone | thornberry | Brambleback |
+| Moonroot Deep | silver-blue + violet | pale root floor, violet moss, moonpool | moonroot arch, giant root, braided column, silver fern, violet moss, pool stones (designs_deep) | moonroot arch over the moonpool | moonroot sap | Gloamjaw |
+
+**Look constants** (ambient, rim, fog, water) are in each `area_<name>.py` and will move into the clearing JSON `look` block in R-2.
+
+**Creatures** follow §8's design rules. The design sheets show each one in three states, with a silhouette test and the forager for scale (designs_creatures.py, creature_sheets.py).
