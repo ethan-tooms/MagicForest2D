@@ -10,7 +10,7 @@ extends Node2D
 ##
 ## Keys: WASD/arrows/left stick move · Shift/B/RT run · F3 stats · F4 compare with VF-B (stand at the start)
 ##       F6 tuning panel · F7 colliders · F8 free camera (arrows pan) · Home snap camera · F10 VX-1 archive · Esc quit
-## Command line:  godot --path game -- --fs1-capture | --fs2-capture | --fs2-route | --fs3b-views  [--stress] [--bench-seconds=60] [--tag=name]
+## Command line:  godot --path game -- --fs1-capture | --fs2-capture | --fs2-route | --fs3b-views | --fs3b-walk | --fs3b-route  [--stress] [--bench-seconds=60] [--tag=name]
 
 @export_file("*.json") var clearing_json := "res://assets/forest/clearing_01/clearing_01.json"
 @export var reference_image := "res://assets/forest/clearing_01/debug/vfb_reference.png"
@@ -24,7 +24,7 @@ var world: Node2D
 var camera: FollowCamera
 var forager: Node2D          # the painted forager sprite
 var player: ForestPlayer
-var anim: ForagerAnim        # FS-3a walk-cycle test (F9: A frames / B cut-out / off)
+var anim: ForagerAnim        # FS-3b-2: 8-way facing + walk frames (D-034 = A)
 var tuning: PlayerTuning
 var colliders: Node2D
 var stress := false
@@ -80,6 +80,10 @@ func _ready() -> void:
 		var cap3 := preload("res://scripts/forest/fs3_capture.gd").new()
 		cap3.clearing = self
 		add_child(cap3)
+	elif "--fs3b-walk" in OS.get_cmdline_user_args() or "--fs3b-route" in OS.get_cmdline_user_args():
+		var cap3b2 := preload("res://scripts/forest/fs3b2_capture.gd").new()
+		cap3b2.clearing = self
+		add_child(cap3b2)
 	elif "--fs3b-views" in OS.get_cmdline_user_args():
 		var cap3b := preload("res://scripts/forest/fs3b_capture.gd").new()
 		cap3b.clearing = self
@@ -237,7 +241,7 @@ func _build_player() -> void:
 	sh.material = _mul_mat
 	sh.z_index = -5            # under every standing sprite, above the ground (-10)
 	player.add_child(sh)
-	if DirAccess.dir_exists_absolute(base_dir.path_join("anim")):
+	if FileAccess.file_exists(base_dir.path_join("anim/walk/walk.json")):
 		anim = ForagerAnim.new()
 		anim.name = "ForagerAnim"
 		player.add_child(anim)
@@ -404,7 +408,9 @@ func stats_text() -> String:
 		"   STRESS x2" if stress else "",
 		camera.position, "\nplayer %s  speed %.0f px/s%s%s" % [player.position.round(), player.ground_speed(),
 			"  RUN" if player.is_running() else "", "\nF8 FREE CAMERA" if not camera.follow else ""]
-			+ (("\nF9 walk: " +{"a": "A rendered frames", "b": "B cut-out", "off": "off (FS-2 placeholder)"}[anim.mode]) if anim else "")
+			+ (("
+facing %s  %s  frame %d  turns %d" % [anim.direction.to_upper(), "walk" if anim.walking else "stand",
+				anim.shown_frame(), anim.turns]) if anim else "")
 			+ ("\nF4: showing VF-B reference" if _compare and _compare.visible else ""),
 	]
 
@@ -437,8 +443,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("toggle_colliders"):
 		var d := get_node("ColliderDebug") as Node2D
 		d.visible = not d.visible
-	elif event.is_action_pressed("toggle_anim_method") and anim:
-		print("FS-3a walk method: ", anim.cycle_mode())
 	elif event.is_action_pressed("toggle_free_camera"):
 		camera.follow = not camera.follow
 		player.input_enabled = camera.follow

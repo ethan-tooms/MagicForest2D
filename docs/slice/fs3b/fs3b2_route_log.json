@@ -1,0 +1,89 @@
+{
+ "fps": 0,
+ "legs": [
+  {
+   "frames": [
+    90,
+    168
+   ],
+   "leg": "s"
+  },
+  {
+   "frames": [
+    196,
+    274
+   ],
+   "leg": "n"
+  },
+  {
+   "frames": [
+    302,
+    380
+   ],
+   "leg": "e"
+  },
+  {
+   "frames": [
+    408,
+    486
+   ],
+   "leg": "w"
+  },
+  {
+   "frames": [
+    514,
+    592
+   ],
+   "leg": "se"
+  },
+  {
+   "frames": [
+    620,
+    698
+   ],
+   "leg": "nw"
+  },
+  {
+   "frames": [
+    726,
+    804
+   ],
+   "leg": "ne"
+  },
+  {
+   "frames": [
+    832,
+    910
+   ],
+   "leg": "sw"
+  },
+  {
+   "frames": [
+    938,
+    1071
+   ],
+   "leg": "edge_out"
+  },
+  {
+   "frames": [
+    1099,
+    1232
+   ],
+   "leg": "edge_back"
+  },
+  {
+   "frames": [
+    1260,
+    1393
+   ],
+   "leg": "edge_out_nohyst"
+  },
+  {
+   "frames": [
+    1421,
+    1554
+   ],
+   "leg": "edge_back_nohyst"
+  }
+ ]
+}

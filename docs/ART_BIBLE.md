@@ -228,7 +228,8 @@ Eyes are warm brown `#6a3e22` with an amber glaze.
 
 - **Method (D-034, approved 2026-12-08): frames rendered from the posable Paintkit painter** (`tools/art/paintkit/forager_rig.py`). Every frame is a complete painting with colour, normal, emission and bloom maps; 5 views (S, SE, E, NE, N) mirrored to 8.
   - The rest pose must reproduce the approved sprite exactly; parts are moved and bent rather than rotated where possible, so brush texture stays put.
-  - Locomotion frames are driven by distance walked, not time. Use enough frames that the planted foot slides ≤ 2 px within a frame hold: at the FS-2 walk speed that is 16 frames per walk cycle.
+  - Locomotion frames are driven by distance walked, not time. Use enough frames that the planted foot slides ≤ 2 px within a frame hold. That slide is the screen distance covered during one frame, so it depends on the view: at the FS-2 walk speed, 16 frames per cycle for S/N, 24 for the diagonals (SE/NE) and 32 for the profile (E) (FS-3b-2).
+  - Each non-front view has its own posable painter (`forager_views.py`) whose rest pose is the accepted still, pixel for pixel. Legs and boots are painted far-to-near by ground depth in each frame.
 - **Playback:** 12–24 fps, with holds on key poses. Principles: anticipation, follow-through, cartoon-strength squash and stretch, and secondary motion on the hood tip, bell, basket and lantern.
 - **First set (forest slice):**
   - Player: idle, walk, run, harvest, startled, blink.

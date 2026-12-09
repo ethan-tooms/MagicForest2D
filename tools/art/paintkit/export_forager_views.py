@@ -7,7 +7,11 @@ Review: docs/slice/fs3b/fs3b_turnaround.png      all 8 directions, large, on one
         docs/slice/fs3b/fs3b_turnaround_1x.png   the same at gameplay size (1x, shown x3 nearest-neighbour)
         docs/slice/fs3b/fs3b_profile_face.png    profile and 3/4 faces beside the front face, large and at 1x
 
-Run:    python tools/art/paintkit/export_forager_views.py
+FS-3b-2 walk sheets: game/assets/forest/clearing_01/anim/walk/char_forager_walk_<view>.png (+ _n, _e, _g), walk.json;
+        review strip docs/slice/fs3b/fs3b2_walk_frames.png
+
+Run:    python tools/art/paintkit/export_forager_views.py            (stills + sheets, FS-3b-1)
+        python tools/art/paintkit/export_forager_views.py --walk [--views=s,e] [--strips]
 """
 from __future__ import annotations
 
@@ -125,7 +129,100 @@ def sheets():
     f.save(os.path.join(DOCS, "fs3b_profile_face.png"))
 
 
+WALK_OUT = os.path.join(ROOT, "game", "assets", "forest", "clearing_01", "anim", "walk")
+
+
+def _posed(view, P, scale):
+    if view == "s":
+        return R.forager_posed(P, scale, size=R.ANIM_SIZE)
+    return FV.paint_view(view, scale, size=R.ANIM_SIZE, P=P)
+
+
+def export_walk(views=VIEWS):
+    """FS-3b-2: 16-frame walk sheets per painted view (colour, _n, _e, _g) + walk.json.
+    Frame 0 is heel strike of her right foot; per-frame boot offsets (1x px from the foot point) are stored so the game
+    can check foot slide without re-deriving the curve."""
+    os.makedirs(WALK_OUT, exist_ok=True)
+    meta_path = os.path.join(WALK_OUT, "walk.json")
+    meta = json.load(open(meta_path)) if os.path.exists(meta_path) else {}
+    meta.pop("frames", None)
+    meta.update({"frames_by_view": W.WALK_FRAMES_VIEW, "cycle_ground_px": W.cycle_ground_px(), "contact": W.CONTACT,
+                 "vertical_factor": W.VERTICAL_FACTOR, "glow_pad": GLOW_PAD, "glow_scale": 2, "px_per_unit": W.PX_PER_UNIT})
+    meta.setdefault("views", {})
+    vmeta = json.load(open(os.path.join(OUT, "views.json")))
+    meta["directions"] = vmeta["directions"]
+    for v in views:
+        t0 = time.time()
+        poses = W.cycle_view(v)
+        frames = [maps(_posed(v, P, SCALE)) for P in poses]
+        union = np.max([f[1] for f in frames], axis=0)
+        ys, xs = np.nonzero(union > 1 / 255)
+        y0, y1, x0, x1 = max(0, ys.min() - 2), ys.max() + 3, max(0, xs.min() - 2), xs.max() + 3
+        fw, fh, n = x1 - x0, y1 - y0, len(frames)
+        col = np.zeros((fh, fw * n, 4), np.uint8)
+        nrm = np.zeros((fh, fw * n, 4), np.uint8)
+        emi = np.zeros((fh, fw * n, 3), np.uint8)
+        # glow maps only where there is emission (the lantern): crop to the union of the emission + 2 px
+        eu = np.max([f[2].max(-1) for f in frames], axis=0)[y0:y1, x0:x1]
+        eys, exs = np.nonzero(eu > 1 / 255)
+        gy0, gy1, gx0, gx1 = max(0, eys.min() - 2), eys.max() + 3, max(0, exs.min() - 2), exs.max() + 3
+        glows = []
+        for i, (rgb, a, e, nn) in enumerate(frames):
+            sl = (slice(y0, y1), slice(x0, x1))
+            col[:, i * fw:(i + 1) * fw] = np.dstack([u8(rgb[sl]), u8(a[sl])])
+            nrm[:, i * fw:(i + 1) * fw] = nrm_img(nn[sl], a[sl])
+            emi[:, i * fw:(i + 1) * fw] = u8(e[sl])
+            glows.append(glow(e[sl][gy0:gy1, gx0:gx1]))
+        gw, gh = glows[0].size
+        gsheet = Image.new("RGB", (gw * n, gh))
+        for i, g in enumerate(glows):
+            gsheet.paste(g, (i * gw, 0))
+        key = "char_forager_walk_" + v
+        Image.fromarray(col, "RGBA").save(os.path.join(WALK_OUT, key + ".png"))
+        Image.fromarray(nrm, "RGBA").save(os.path.join(WALK_OUT, key + "_n.png"))
+        Image.fromarray(emi, "RGB").save(os.path.join(WALK_OUT, key + "_e.png"))
+        gsheet.save(os.path.join(WALK_OUT, key + "_g.png"))
+        k = W.PX_PER_UNIT
+        boots = [[[round(P["foot0"][0] * k, 3), round(P["foot0"][1] * k, 3)], [round(P["foot1"][0] * k, 3), round(P["foot1"][1] * k, 3)]]
+                 for P in poses]
+        contact = [[(i / n) % 1.0 < W.CONTACT, (i / n + 0.5) % 1.0 < W.CONTACT] for i in range(n)]
+        meta["views"][v] = {"key": key, "frames": n, "frame_size": [int(fw), int(fh)],
+                            "glow_origin": [int(gx0), int(gy0)],
+                            "foot": [round(FOOT[0] * k - x0, 2), round(FOOT[1] * k - y0, 2)],
+                            "boots": boots, "contact": contact,
+                            "paint_seconds_per_frame": round((time.time() - t0) / n, 2)}
+        json.dump(meta, open(meta_path, "w"), indent=1)
+        print("walk %s: %d frames %dx%d, %.1f s/frame" % (v, n, fw, fh, (time.time() - t0) / n), flush=True)
+    return meta
+
+
+def walk_strips(views=VIEWS):
+    """Review strip: every view's 16 frames at large size, one row per view (mirrors are not repeated)."""
+    os.makedirs(DOCS, exist_ok=True)
+    big = 1.2
+    rows = []
+    for v in views:
+        ims = [_posed(v, P, big).image() for P in W.cycle_view(v)]
+        w, h = ims[0].size
+        row = Image.new("RGBA", (w * len(ims), h), BG)
+        for i, im in enumerate(ims):
+            row.alpha_composite(im, (i * w, 0))
+        rows.append(row)
+    sheet = Image.new("RGBA", (rows[0].width, sum(r.height for r in rows)), BG)
+    y = 0
+    for r in rows:
+        sheet.alpha_composite(r, (0, y))
+        y += r.height
+    sheet.save(os.path.join(DOCS, "fs3b2_walk_frames.png"))
+
+
 if __name__ == "__main__":
+    if "--walk" in sys.argv:
+        only = [a.split("=")[1].split(",") for a in sys.argv if a.startswith("--views=")]
+        export_walk(only[0] if only else VIEWS)
+        if "--strips" in sys.argv:
+            walk_strips()
+        sys.exit(0)
     m = export_godot()
     print(json.dumps(m["directions"], indent=0))
     sheets()

@@ -1,7 +1,7 @@
 extends Node
-## FS-3a automated capture: the front walk cycle, method A (rendered frames) vs B (cut-out).
-##   godot --path game -- --fs3-route                         A pass then B pass with a label, then quit (--write-movie)
-##   godot --path game -- --fs3-capture --anim=a|b [--stress] [--bench-seconds=30] [--tag=plugged]
+## FS-3a automated capture: the front (S) walk, rendered frames (D-034 = A; method B retired in FS-3b-2).
+##   godot --path game -- --fs3-route                         one labelled pass, then quit (--write-movie)
+##   godot --path game -- --fs3-capture [--anim=a] [--stress] [--bench-seconds=30] [--tag=plugged]
 ##       walks north, then south toward the camera (the direction the front view is made for):
 ##       measures planted-boot drift against the ground, saves 8 close frames across one cycle, then benchmarks
 ##       while the route loops.  Outputs docs/slice/fs3a/* and game/benchmarks/fs3a_<anim>_<tag>.json
@@ -19,7 +19,7 @@ var _t := 0.0
 var _tag := "default"
 var _bench_seconds := 30.0
 var _benching := false
-var _route_passes: Array = ["a", "b"]
+var _route_passes: Array = ["a"]
 var _label: Label
 var _last_us := 0
 var _frames: PackedFloat32Array = []
@@ -65,13 +65,12 @@ func _ready() -> void:
 		_label.add_theme_constant_override("outline_size", 8)
 		_label.add_theme_color_override("font_outline_color", Color.BLACK)
 		cl.add_child(_label)
-	clearing.anim.set_mode(_anim)
 	_update_label()
 
 
 func _update_label() -> void:
 	if _label:
-		_label.text = "FS-3a  " + ("A  rendered frames" if _anim == "a" else "B  cut-out")
+		_label.text = "FS-3a  A  rendered frames"
 
 
 func _out_dir() -> String:
@@ -139,7 +138,6 @@ func _end_pass() -> void:
 			get_tree().quit()
 			return
 		_anim = _route_passes[0]
-		clearing.anim.set_mode(_anim)
 		_update_label()
 		_next("north")
 		return
@@ -154,14 +152,14 @@ func _probe() -> void:
 	if _benching or clearing.player.ground_speed() < clearing.player.tuning.walk_speed * 0.95:
 		_end_segment()          # only judge steady walking (not the speed-up)
 		return
-	var r: Array = clearing.anim.planted_boot_world_y()
+	var r: Array = clearing.anim.planted_boot_world()
 	var b: int = r[0]
 	if b != _seg_boot:
 		_end_segment()
 		_seg_boot = b
 	if b < 0:
 		return
-	var y: float = r[1]
+	var y: float = (r[1] as Vector2).y
 	_seg_min = minf(_seg_min, y)
 	_seg_max = maxf(_seg_max, y)
 	_seg_frames += 1
@@ -186,7 +184,7 @@ func _close_frames() -> void:
 	_last_pos = pos
 	if p.ground_speed() < p.tuning.walk_speed * 0.95 or _shot_next >= 8:
 		return
-	var cyc: float = clearing.anim._cycle_px
+	var cyc: float = clearing.anim.cycle_px()
 	if _shot_dist >= cyc * (2.0 + _shot_next / 8.0):
 		var img := get_viewport().get_texture().get_image()
 		var ps := get_viewport().get_canvas_transform() * pos

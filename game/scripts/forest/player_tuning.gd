@@ -9,7 +9,8 @@ extends Resource
 @export_range(0.02, 0.6) var decel_time := 0.15           # seconds from full speed to standstill
 @export_range(0.02, 0.6) var turn_time := 0.10            # extra braking when reversing direction
 @export_range(0.4, 1.0) var vertical_factor := 0.5        # screen-vertical speed / horizontal (0.5 = true dimetric)
-@export var step_bob := true                              # FS-2 placeholder until the FS-3 walk cycle
+@export var step_bob := true                              # FS-2 placeholder; off once the FS-3b walk frames are present
+@export_range(0.0, 20.0) var turn_hysteresis_deg := 10.0  # FS-3b-2: degrees past a 45-degree sector edge before she turns
 @export_range(0.0, 6.0) var step_bob_px := 2.0
 @export_range(10.0, 80.0) var step_length_px := 34.0      # distance per bob step
 

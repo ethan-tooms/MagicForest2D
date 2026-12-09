@@ -23,6 +23,7 @@ import math
 import numpy as np
 
 import designs2 as D2
+import forager_rig as R
 import face as F
 from designs import PAL
 from designs2 import P2, lantern, mitten
@@ -40,6 +41,79 @@ LANTERN = {"s": (192.0, SH - 44 + 19.5)}   # filled in by each painter (glass ce
 
 def _mx(pts):
     return [(224 - x, y) for x, y in pts]
+
+
+# ---------------------------------------------------------------------------------------------- posing (FS-3b-2)
+# Per view: shoulder -> hand of each arm (her right "barm" = empty mitten, her left "farm" = staff hand), the staff
+# hand (pivot of the pole) and the lantern hook.  Legs/boots: leg0/boot0 = her right (striped), leg1/boot1 = her left.
+GEO = {
+    "n":  dict(barm=((138, SH + 8), (156, SH + 56)), bhand=(158, SH + 61), farm=((86, SH + 8), (70, SH + 40)),
+               fhand=(70, SH + 45), hook=(32, SH - 44)),
+    "e":  dict(barm=((110, SH + 6), (118, SH + 52)), bhand=(119, SH + 57), farm=((118, SH + 6), (150, SH + 30)),
+               fhand=(153, SH + 34), hook=(173, SH - 46)),
+    "se": dict(barm=((88, SH + 6), (76, SH + 54)), bhand=(75, SH + 59), farm=((134, SH + 8), (158, SH + 36)),
+               fhand=(160, SH + 41), hook=(198, SH - 44)),
+    "ne": dict(barm=((134, SH + 6), (148, SH + 50)), bhand=(149, SH + 55), farm=((128, SH + 6), (160, SH + 34)),
+               fhand=(162, SH + 39), hook=(191, SH - 44)),
+}
+
+
+def _bob(c):
+    P = getattr(c, "P", None)
+    return P["bob"] if P else 0.0
+
+
+class ViewCanvas(R.PosedCanvas):
+    """PosedCanvas with the view's own arm / staff / lantern geometry.  Rest pose = identity (checked)."""
+
+    def setup_view(self, P, view, only):
+        self.setup(P, V, only)
+        self.geo = GEO[view]
+
+    def part(self, name):
+        if name not in ("barm", "farm", "pole", "lantern", "moth"):
+            return super().part(name)
+        self.enabled = self.only is None or name in self.only
+        P, g = self.P, self.geo
+        bob = P["bob"]
+        if name in ("barm", "farm"):
+            a, b = g[name]
+            hx, hy = P["bhand"] if name == "barm" else P["fhand"]
+            ax, ay = b[0] - a[0], b[1] - a[1]
+            L2 = ax * ax + ay * ay
+
+            def xf(p, a=a):
+                w = R._clamp01(((p[0] - a[0]) * ax + (p[1] - a[1]) * ay) / L2)
+                return (p[0] + w * hx, p[1] + bob + w * hy)
+            self.xf = xf
+            return
+        piv, hook = g["fhand"], g["hook"]
+        hx, hy = P["fhand"]
+        ang = P["pole_rot"]
+        la = P["lantern_rot"]
+        mx, my = P["moth"] if name == "moth" else (0.0, 0.0)
+        swing = (la - ang) if name in ("lantern", "moth") else None
+
+        def xf(p):
+            if swing is not None:
+                p = R._rot((p[0] + mx, p[1] + my), hook, swing)
+            p = R._rot(p, piv, ang)
+            return (p[0] + hx, p[1] + bob + hy)
+        self.xf = xf
+
+
+def _legs(c, groups):
+    """Paint leg+boot groups far-to-near by the pose's ground depth (depth0 / depth1, no lift); ties keep the order
+    given, which is the accepted still's order."""
+    P = c.P
+    for _, fn in sorted(groups, key=lambda g: P.get("depth%d" % g[0], 0.0)):
+        fn()
+
+
+def _canvas(size, scale, P, only, view):
+    c = ViewCanvas(*size, scale, seed=SEED)
+    c.setup_view(R.REST if P is None else P, view, only)
+    return c
 
 
 # ---------------------------------------------------------------------------------------------- shared pieces
@@ -114,7 +188,7 @@ def cloak_paint(c, pts, seed_off=9, folds=(), patches=()):
     M = c.mask
     cloak = M(rough(catmull(pts, True, 8), V["rough"] * 0.9, 9, freq=9, dents=3))
     P2(c, cloak, "cloak", "cloth", thickness=26, flow="angle", flow_angle=90, bounce="#e09a6a", seed=SEED + seed_off)
-    c.scumble(cloak * (np.arange(c.H)[:, None] > (HEM - 12) * c.s), "#1a2a34", 0.45, 2.2, 4, 1.2, seed=3)
+    c.scumble(cloak * (np.arange(c.H)[:, None] > (HEM - 12 + _bob(c)) * c.s), "#1a2a34", 0.45, 2.2, 4, 1.2, seed=3)
     for path in folds:
         c.line(path, 1.0, color="#101a2a", alpha=0.55, clip=cloak)
         c.stroke([(x + 2.2, y) for x, y in path], 1.8, "#5a96a0", alpha=0.3, clip=cloak)
@@ -245,46 +319,77 @@ def hood_back(c, tip_angle=-0.10, mirror=True, dx=0.0, seam_dx=0.0):
     return hood
 
 
-def paint_n(scale, size=D2.FORAGER_SIZE):
-    c = Canvas(*size, scale, seed=SEED)
+def paint_n(scale, size=D2.FORAGER_SIZE, P=None, only=None):
+    c = _canvas(size, scale, P, only, "n")
     M = c.mask
     # staff in her left hand: in front of her, so from behind only the top (with the lantern) and foot show
+    c.part("pole")
     pole = [(86, 240), (74, SH + 44), (59, SH - 24), (52, SH - 52)]
     staff(c, pole, [(53, SH - 44), (41, SH - 56), (31, SH - 55)], knot=[(58, SH - 30), (64, SH - 34), (66, SH - 40)])
+    c.part("lantern")
     lantern(c, 32, SH - 44, SEED)
+    c.part("moth")
     moth(c, 20, SH - 52)
     LANTERN["n"] = (32.0, SH - 44 + 19.5)
     # her right arm (empty mitten) hangs at her right side: image-right from behind, mostly behind the cloak
+    c.part("barm")
     arm(c, [(138, SH + 8), (150, SH + 34), (156, SH + 56)], V["arm"], 3)
+    c.part("bmitt")
     mitten(c, 158, SH + 61, V["mitt"], SEED + 4, flip=True)
     # legs from behind: right (striped) on image-right
-    stocking(c, (123, HEM - 4), (125, 238), True, SEED, bend=1.5)
-    l2 = stocking(c, (100, HEM - 4), (97, 238), False, SEED, bend=-1.5)
-    darn(c, 99, (HEM + 238) / 2 + 2)
-    boot(c, "heel", 95, 1)
-    boot(c, "heel", 127, 0)
+    def right_leg():
+        c.part("leg0")
+        stocking(c, (123, HEM - 4), (125, 238), True, SEED, bend=1.5)
+        c.part("boot0")
+        boot(c, "heel", 127, 0)
+
+    def left_leg():
+        c.part("leg1")
+        stocking(c, (100, HEM - 4), (97, 238), False, SEED, bend=-1.5)
+        darn(c, 99, (HEM + 238) / 2 + 2)
+        c.part("boot1")
+        boot(c, "heel", 95, 1)
+    if c.P.get("depth0", 0.0) == c.P.get("depth1", 0.0):     # the accepted still's order (legs, then both boots)
+        c.part("leg0")
+        stocking(c, (123, HEM - 4), (125, 238), True, SEED, bend=1.5)
+        c.part("leg1")
+        stocking(c, (100, HEM - 4), (97, 238), False, SEED, bend=-1.5)
+        darn(c, 99, (HEM + 238) / 2 + 2)
+        c.part("boot1")
+        boot(c, "heel", 95, 1)
+        c.part("boot0")
+        boot(c, "heel", 127, 0)
+    else:
+        _legs(c, [(1, left_leg), (0, right_leg)])
     # cloak from behind: the same ragged bell, mirrored
+    c.part("cloak")
     hp = _mx([(84, SH), (112, SH - 6), (140, SH), (152, SH + 32), (166, HEM - 2), (158, HEM + 8), (147, HEM + 3), (140, HEM + 12),
               (127, HEM + 5), (113, HEM + 12), (99, HEM + 4), (88, HEM + 13), (76, HEM + 4), (62, HEM + 10), (57, HEM - 2), (70, SH + 32)])
     cloak_paint(c, hp, folds=([(146, SH + 44), (152, HEM - 14), (154, HEM + 2)], [(76, SH + 44), (70, HEM - 12), (66, HEM + 2)],
                               [(112, SH + 10), (111, HEM - 6), (113, HEM + 6)], [(128, SH + 64), (130, HEM + 2)]),
                 patches=((96, SH + 70, 0.2, "#7a3a5a"),))
     # her left mitten on the staff peeks out at the cloak's left edge
+    c.part("farm")
     arm(c, [(86, SH + 8), (74, SH + 26), (70, SH + 40)], V["arm"], 21, bounce=True)
+    c.part("fmitt")
     mitten(c, 70, SH + 45, V["mitt"], SEED + 22)
     # basket slung on her right: image-right from behind, sitting against the cloak
+    c.part("basket")
     strap = M(tube_pts([(98, SH - 2), (122, SH + 12), (146, SH + 34)], [5, 5, 5]))
     P2(c, strap, "leather", "leather", thickness=3, seed=SEED + 14)
     basket(c, 158, SH + 34, 26, 50, 0.12, SEED)
     # scarf: only the wrap shows from behind
+    c.part("scarf")
     scarf_wrap(c, [(84, SH - 2), (104, SH + 4), (124, SH + 4), (142, SH - 2)], [13, 14, 14, 12])
+    c.part("head")
     hood_back(c)
+    c.part(None)
     return finish(c)
 
 
-def paint_view(view, scale, size=D2.FORAGER_SIZE):
-    return {"n": paint_n, "e": lambda s, size: paint_e(s, size), "se": lambda s, size: paint_se(s, size),
-            "ne": lambda s, size: paint_ne(s, size)}[view](scale, size=size)
+def paint_view(view, scale, size=D2.FORAGER_SIZE, P=None, only=None):
+    """view in n/e/se/ne; P = a forager_rig pose (None = the accepted still); only = set of parts (cut-outs)."""
+    return {"n": paint_n, "e": paint_e, "se": paint_se, "ne": paint_ne}[view](scale, size=size, P=P, only=only)
 
 
 # ---------------------------------------------------------------------------------------------- E: profile
@@ -377,25 +482,35 @@ def head_profile(c, dx=0.0, look=1.2):
     return hood
 
 
-def paint_e(scale, size=D2.FORAGER_SIZE):
-    c = Canvas(*size, scale, seed=SEED)
+def paint_e(scale, size=D2.FORAGER_SIZE, P=None, only=None):
+    c = _canvas(size, scale, P, only, "e")
     M = c.mask
     aw = V["arm"]
     # staff ahead of her, gripped by her far (left) hand
+    c.part("pole")
     staff(c, [(158, 240), (156, SH + 40), (152, SH - 24), (150, SH - 50)], [(150, SH - 44), (163, SH - 58), (174, SH - 57)],
           knot=[(153, SH - 30), (147, SH - 34), (146, SH - 40)])
+    c.part("lantern")
     lantern(c, 173, SH - 46, SEED)
+    c.part("moth")
     moth(c, 186, SH - 54)
     LANTERN["e"] = (173.0, SH - 46 + 19.5)
+    c.part("farm")
     arm(c, [(118, SH + 6), (136, SH + 22), (150, SH + 30)], aw, 21, bounce=True)
+    c.part("fmitt")
     mitten(c, 153, SH + 34, V["mitt"], SEED + 22, flip=True)
     # legs: far (left, green) a little back, near (right, striped) forward
+    c.part("leg1")
     stocking(c, (104, HEM - 4), (102, 238), False, SEED, bend=-1.0)
     darn(c, 101, (HEM + 238) / 2 + 2)
+    c.part("boot1")
     boot(c, "side", 100, 1)
+    c.part("leg0")
     stocking(c, (116, HEM - 4), (118, 238), True, SEED, bend=1.0)
+    c.part("boot0")
     boot(c, "side", 116, 0)
     # cloak from the side: the back bells out, the front falls straighter
+    c.part("cloak")
     hp = [(100, SH - 4), (122, SH - 2), (132, SH + 16), (140, SH + 44), (150, HEM - 4), (152, HEM + 6), (141, HEM + 3),
           (130, HEM + 11), (117, HEM + 4), (104, HEM + 12), (90, HEM + 5), (76, HEM + 11), (64, HEM + 2), (70, SH + 50),
           (84, SH + 12)]
@@ -403,8 +518,10 @@ def paint_e(scale, size=D2.FORAGER_SIZE):
                               [(126, SH + 40), (132, HEM - 8), (134, HEM + 4)]),
                 patches=((80, SH + 70, -0.2, "#7a3a5a"),))
     # the apron shows as a sliver down her front, the belt runs round her side
+    c.part("apron")
     apron = M(rough(tube_pts([(132, SH + 24), (139, SH + 50), (145, HEM + 2)], [6, 8, 9]), 0.6, 12))
     P2(c, apron, "apron", "cloth", thickness=6, flow="angle", flow_angle=90, seed=SEED + 12)
+    c.part("belt")
     belt = M(tube_pts([(96, SH + 27), (116, SH + 31), (137, SH + 32)], [7, 7, 6]))
     P2(c, belt, "leather", "leather", thickness=4, seed=SEED + 14)
     for (px_, py_, rx, ry, col, shd, li) in ((114, SH + 45, 7.5, 10, "#8c3a2a", "#3a1222", "#d06a48"),
@@ -413,17 +530,23 @@ def paint_e(scale, size=D2.FORAGER_SIZE):
         c.paint2(pm, "cloth", base=col, shadow=shd, light=li, thickness=6, seed=SEED + int(px_))
         c.line([(px_ - rx * 0.6, py_ - ry * 0.55), (px_ + rx * 0.6, py_ - ry * 0.65)], 0.9, alpha=0.9)
     # basket slung on her right (near) side, riding at her back
+    c.part("basket")
     strap = M(tube_pts([(112, SH - 2), (100, SH + 10), (88, SH + 22)], [5, 5, 5]))
     P2(c, strap, "leather", "leather", thickness=3, seed=SEED + 14)
     basket(c, 78, SH + 36, 24, 48, -0.10, SEED)
     # scarf: wrap, knot on her right front, the long frayed tail
+    c.part("scarf")
     scarf_wrap(c, [(102, SH - 4), (114, SH + 4), (128, SH + 8), (136, SH + 2)], [13, 15, 14, 12])
     P2(c, M(rough(ellipse_pts(128, SH + 9, 7, 6.5, seed=7), 0.5, 7)), "scarf", "wool", thickness=5, seed=SEED + 18)
     scarf_tail(c, [(127, SH + 12), (123, SH + 32), (119, SH + 50)], [11, 10, 9])
     # near (right) arm, empty mitten, hanging slightly forward
+    c.part("barm")
     arm(c, [(110, SH + 6), (114, SH + 30), (118, SH + 52)], aw, 3)
+    c.part("bmitt")
     mitten(c, 119, SH + 57, V["mitt"], SEED + 4)
+    c.part("head")
     head_profile(c)
+    c.part(None)
     return finish(c)
 
 
@@ -511,28 +634,41 @@ def head_3q(c, k=0.85, look=(1.4, 0.5)):
     return hood
 
 
-def paint_se(scale, size=D2.FORAGER_SIZE):
+def paint_se(scale, size=D2.FORAGER_SIZE, P=None, only=None):
     """3/4 front, redrawn: she has turned toward the image-right.  Near side = her right (scarf tail, basket strap,
     empty mitten, striped leg); far side = her left (staff + lantern ahead of her, green leg).  Boots and cloak in 3/4."""
-    c = Canvas(*size, scale, seed=SEED)
+    c = _canvas(size, scale, P, only, "se")
     M = c.mask
     aw = V["arm"]
     sh = SH
     # basket on her right hip/back: image-left and a little behind, seen at an angle (narrower)
+    c.part("basket")
     basket(c, 64, sh + 12, 22, 48, -0.16, SEED)
     # staff: out in front of her far side
+    c.part("pole")
     staff(c, [(150, 240), (160, sh + 44), (172, sh - 24), (177, sh - 52)], [(176, sh - 44), (188, sh - 56), (198, sh - 55)],
           knot=[(170, sh - 30), (164, sh - 34), (162, sh - 40)])
+    c.part("lantern")
     lantern(c, 198, sh - 44, SEED)
+    c.part("moth")
     moth(c, 211, sh - 52)
     LANTERN["se"] = (198.0, sh - 44 + 19.5)
     # legs: far (left, green) a little up and right, near (right, striped) forward
-    stocking(c, (122, HEM - 4), (125, 236), False, SEED, bend=1.0)
-    darn(c, 124, (HEM + 236) / 2 + 2)
-    boot(c, "3q", 126, 1)
-    stocking(c, (100, HEM - 4), (99, 238), True, SEED, bend=-1.0)
-    boot(c, "3q", 97, 0)
+    def left_leg():
+        c.part("leg1")
+        stocking(c, (122, HEM - 4), (125, 236), False, SEED, bend=1.0)
+        darn(c, 124, (HEM + 236) / 2 + 2)
+        c.part("boot1")
+        boot(c, "3q", 126, 1)
+
+    def right_leg():
+        c.part("leg0")
+        stocking(c, (100, HEM - 4), (99, 238), True, SEED, bend=-1.0)
+        c.part("boot0")
+        boot(c, "3q", 97, 0)
+    _legs(c, [(1, left_leg), (0, right_leg)])
     # cloak in 3/4: the near (image-left) side is wider, the far side narrows and the front opening shows the apron
+    c.part("cloak")
     hp = [(86, sh - 2), (114, sh - 7), (138, sh - 1), (148, sh + 30), (160, HEM - 2), (154, HEM + 7), (143, HEM + 3),
           (134, HEM + 11), (121, HEM + 4), (108, HEM + 12), (93, HEM + 4), (80, HEM + 13), (67, HEM + 4), (56, HEM + 9),
           (52, HEM - 3), (66, sh + 32)]
@@ -540,9 +676,12 @@ def paint_se(scale, size=D2.FORAGER_SIZE):
                               [(146, sh + 44), (152, HEM - 12)]),
                 patches=((74, sh + 66, -0.2, "#7a3a5a"),))
     # the far arm reaches forward to the staff (behind the body line)
+    c.part("farm")
     arm(c, [(134, sh + 8), (148, sh + 24), (158, sh + 36)], aw, 21, bounce=True)
+    c.part("fmitt")
     mitten(c, 160, sh + 41, V["mitt"], SEED + 22, flip=True)
     # apron: turned, so it sits right of centre and is narrower on the far side
+    c.part("apron")
     ap = [(100, sh + 24), (118, sh + 21), (136, sh + 25), (143, HEM - 4), (132, HEM + 2), (119, HEM - 1), (104, HEM + 6), (95, HEM - 2)]
     apron = M(rough(catmull(ap, True, 8), V["rough"] * 0.6, 12, freq=4))
     P2(c, apron, "apron", "cloth", thickness=10, flow="angle", flow_angle=90, seed=SEED + 12)
@@ -553,6 +692,7 @@ def paint_se(scale, size=D2.FORAGER_SIZE):
     P2(c, M(tube_pts([(123, sh + 49), (125, sh + 61)], [2.4, 2.4])), "wood", "wood", thickness=1.5, accents=0, cast=0.3, detail=0)
     P2(c, M(ellipse_pts(122.5, sh + 47.5, 3, 2.2, seed=2)), "wood", "wood", thickness=2, accents=0, detail=0)
     # belt wraps round: brass buckle right of centre, pouches on her right hip (near side), ladle at the far hip
+    c.part("belt")
     belt = M(tube_pts([(80, sh + 29), (102, sh + 34), (122, sh + 35), (142, sh + 29)], [7, 7, 7, 6]))
     P2(c, belt, "leather", "leather", thickness=4, seed=SEED + 14)
     P2(c, M(catmull([(113, sh + 30), (122, sh + 30), (122, sh + 39), (113, sh + 39)], True, 3)), "brass", "metal", thickness=3,
@@ -569,57 +709,82 @@ def paint_se(scale, size=D2.FORAGER_SIZE):
     c.paint2(M(ellipse_pts(140, sh + 68.5, 5.0, 3.6, rot=-0.15, seed=5)), "metal", base="#4a4a68", shadow="#22223a",
              light="#8a92aa", thickness=2, cast=0, accents=0, rim=False, detail=0)
     # basket strap: over her near (right) shoulder and down to the basket at her hip
+    c.part("basket")
     strap = M(tube_pts([(104, sh - 4), (88, sh + 6), (72, sh + 18)], [5, 5, 5]))
     P2(c, strap, "leather", "leather", thickness=3, seed=SEED + 14)
     # scarf: wrap turned with her, knot on her right front (near side, image-left of centre), long tail forward
+    c.part("scarf")
     scarf_tail(c, [(100, sh + 10), (93, sh + 32), (87, sh + 50)], [12, 10, 9])
     P2(c, M(rough(tube_pts([(140, sh + 8), (146, sh + 20)], [8, 7]), 0.4, 6)), "scarf", "wool", thickness=5, seed=SEED + 19)
     scarf_wrap(c, [(86, sh + 2), (104, sh + 11), (126, sh + 12), (146, sh + 3)], [14, 16, 15, 12])
     P2(c, M(rough(ellipse_pts(102, sh + 12, 7.5, 6.5, seed=7), 0.5, 7)), "scarf", "wool", thickness=5, seed=SEED + 18)
     # near arm (her right): hangs at the near side, the empty mitten in front of the cloak edge
+    c.part("barm")
     arm(c, [(88, sh + 6), (80, sh + 32), (76, sh + 54)], aw, 3)
+    c.part("bmitt")
     mitten(c, 75, sh + 59, V["mitt"], SEED + 4)
+    c.part("head")
     head_3q(c)
+    c.part(None)
     return finish(c)
 
 
 # ---------------------------------------------------------------------------------------------- NE: 3/4 back
-def paint_ne(scale, size=D2.FORAGER_SIZE):
+def paint_ne(scale, size=D2.FORAGER_SIZE, P=None, only=None):
     """3/4 back: she faces up-right, away from us.  Near side = her left (staff arm reaching ahead to the image-right,
     green leg); far side = her right.  The basket rides on her back; a sliver of cheek and the nose tip show past the hood."""
-    c = Canvas(*size, scale, seed=SEED)
+    c = _canvas(size, scale, P, only, "ne")
     M = c.mask
     aw = V["arm"]
     sh = SH
     # staff ahead of her (image-right, further away than she is: drawn first)
+    c.part("pole")
     staff(c, [(152, 236), (158, sh + 44), (166, sh - 24), (170, sh - 52)], [(169, sh - 44), (181, sh - 56), (191, sh - 55)],
           knot=[(164, sh - 30), (158, sh - 34), (156, sh - 40)])
+    c.part("lantern")
     lantern(c, 191, sh - 44, SEED)
+    c.part("moth")
     moth(c, 204, sh - 52)
     LANTERN["ne"] = (191.0, sh - 44 + 19.5)
     # far (right) arm: mostly hidden, its mitten peeks out at the far side
+    c.part("barm")
     arm(c, [(134, sh + 6), (144, sh + 30), (148, sh + 50)], aw, 3)
+    c.part("bmitt")
     mitten(c, 149, sh + 55, V["mitt"], SEED + 4, flip=True)
     # legs from behind at an angle: far (right, striped) higher and to the right, near (left, green) lower-left
-    stocking(c, (124, HEM - 4), (127, 236), True, SEED, bend=1.0)
-    boot(c, "heel", 128, 0)
-    stocking(c, (101, HEM - 4), (99, 238), False, SEED, bend=-1.2)
-    darn(c, 100, (HEM + 238) / 2 + 2)
-    boot(c, "heel", 98, 1)
+    def right_leg():
+        c.part("leg0")
+        stocking(c, (124, HEM - 4), (127, 236), True, SEED, bend=1.0)
+        c.part("boot0")
+        boot(c, "heel", 128, 0)
+
+    def left_leg():
+        c.part("leg1")
+        stocking(c, (101, HEM - 4), (99, 238), False, SEED, bend=-1.2)
+        darn(c, 100, (HEM + 238) / 2 + 2)
+        c.part("boot1")
+        boot(c, "heel", 98, 1)
+    _legs(c, [(0, right_leg), (1, left_leg)])
     # cloak from behind, turned: the near (image-left) side wider
+    c.part("cloak")
     hp = [(80, sh), (110, sh - 6), (136, sh - 1), (148, sh + 30), (158, HEM - 2), (151, HEM + 7), (140, HEM + 3), (130, HEM + 11),
           (117, HEM + 4), (103, HEM + 12), (89, HEM + 4), (75, HEM + 13), (62, HEM + 4), (54, HEM + 8), (52, HEM - 4), (66, sh + 32)]
     cloak_paint(c, hp, folds=([(70, sh + 44), (63, HEM - 12), (60, HEM + 2)], [(106, sh + 10), (104, HEM - 6), (106, HEM + 6)],
                               [(138, sh + 44), (146, HEM - 12)]),
                 patches=((84, sh + 70, 0.2, "#7a3a5a"),))
     # near (left) arm reaching forward to the staff: the sleeve runs from her shoulder out to the image-right
+    c.part("farm")
     arm(c, [(128, sh + 6), (146, sh + 24), (160, sh + 34)], aw, 21, bounce=True)
+    c.part("fmitt")
     mitten(c, 162, sh + 39, V["mitt"], SEED + 22, flip=True)
     # basket on her back, a little toward her right (image-right of centre), strap over the left shoulder
+    c.part("basket")
     strap = M(tube_pts([(96, sh - 4), (104, sh + 14), (110, sh + 24)], [5, 5, 5]))
     P2(c, strap, "leather", "leather", thickness=3, seed=SEED + 14)
     basket(c, 118, sh + 32, 24, 46, 0.06, SEED)
+    c.part("scarf")
     scarf_wrap(c, [(82, sh - 2), (102, sh + 4), (122, sh + 4), (138, sh - 2)], [13, 14, 14, 12])
+    c.part("head")
     hood = hood_back(c, dx=-8.0, seam_dx=-10.0)
     # cheek, nose tip and a lock of hair just past the hood's far edge (painted after, clipped to outside the hood)
     out = 1.0 - hood
@@ -635,4 +800,5 @@ def paint_ne(scale, size=D2.FORAGER_SIZE):
     lock = M(tube_pts([(cx + 1, cy - 16), (cx + 4, cy - 8), (cx + 2, cy - 2)], [5, 4, 0.5])) * out
     c.paint2(lock, "hair", base=PAL["hair"][0], shadow=PAL["hair"][1], light=PAL["hair"][2], thickness=3, cast=0.5,
              seed=SEED + 60, flow="contour", ink=1.0)
+    c.part(None)
     return finish(c)

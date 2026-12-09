@@ -1,6 +1,6 @@
 # Forest Slice Plan — validating the approved look through gameplay (D-033)
 
-**Status:** FS-1 complete (accepted 2026-12-08, `FS1_CHECKPOINT.md`). FS-2 complete (accepted 2026-12-08, `FS2_CHECKPOINT.md`). FS-3a done (`FS3A_CHECKPOINT.md`): **D-034 = A, rendered frames** (owner, 2026-12-08). **FS-3b-1 (view design keys) accepted 2026-12-08** (SE redrawn; W/SW/NW mirrored, D-037). **FS-3b-2 (walk in all 8 directions) detailed below for approval; FS-3b-3 (idle, run, secondary motion) after it.** FS-3…FS-8 proposed. Every later bucket is planned again in full (objective, dependencies, exact scope, acceptance, risks) and approved before it starts.
+**Status:** FS-1 complete (accepted 2026-12-08, `FS1_CHECKPOINT.md`). FS-2 complete (accepted 2026-12-08, `FS2_CHECKPOINT.md`). FS-3a done (`FS3A_CHECKPOINT.md`): **D-034 = A, rendered frames** (owner, 2026-12-08). **FS-3b-1 (view design keys) accepted 2026-12-08** (SE redrawn; W/SW/NW mirrored, D-037). **FS-3b-2 (walk in all 8 directions) approved 2026-12-08, building; FS-3b-3 (idle, run, secondary motion) after it.** FS-3…FS-8 proposed. Every later bucket is planned again in full (objective, dependencies, exact scope, acceptance, risks) and approved before it starts.
 
 **References:**
 - VF-A `docs/art/approved/VF-A_forager_character.png`
@@ -381,7 +381,7 @@ No new tools.
 - each view in the clearing
 - my notes on each view's open points
 
-## FS-3b-2 — Walk in every direction (FOR APPROVAL)
+## FS-3b-2 — Walk in every direction (APPROVED 2026-12-08; built, checkpoint `FS3B2_CHECKPOINT.md`, awaiting review)
 
 I propose splitting the old FS-3b-2 outline in two, like FS-3a and FS-3b-1:
 - **FS-3b-2 (this bucket):** she walks in all 8 directions in game.

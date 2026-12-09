@@ -5,6 +5,7 @@ extends Node
 ## Lights with an "attach" target follow that node (the lantern follows the forager, mirrored with its "facing").
 
 const MAX_LIGHTS := 32
+const LANTERN_POS0 := Vector2(43, -92)   # the authored lantern light position (S view) in clearing_01.json
 
 var lights: Array[Dictionary] = []      # {pool, pos, radius, color, power, height, attach_node?}
 var _img: Image
@@ -37,6 +38,7 @@ func add_light(d: Dictionary, attach_node: Node2D = null) -> void:
 		"height": float(d["height"]),
 		"node": attach_node,
 	}
+	l["pos0"] = LANTERN_POS0 if attach_node != null else l["pos"]
 	lights.append(l)
 	_dirty = true
 
@@ -60,13 +62,21 @@ func _upload() -> void:
 		var l: Dictionary = lights[i]
 		var off := Vector2.ZERO
 		var flip := Vector2.ONE
+		var lo = null
 		if l["node"] != null and is_instance_valid(l["node"]):
 			off = (l["node"] as Node2D).global_position
 			var f = l["node"].get("facing")
 			if f != null:
 				flip.x = f   # the lantern hand mirrors with the forager
+			lo = l["node"].get("lantern_offset")
 		var pool: Vector2 = l["pool"] * flip + off
 		var pos: Vector2 = l["pos"] * flip + off
+		if lo is Vector2:
+			# FS-3b-2: the lantern sits where the current direction's painting has it (offset already mirrored);
+			# the light keeps its authored offset from the lantern, and the lantern's own pool stays under it
+			pos = off + lo + (l["pos"] - l["pos0"]) * flip
+			if l["name"] == "lantern":
+				pool = Vector2(pos.x, off.y + l["pool"].y)
 		var r: Vector2 = l["radius"]
 		var c: Color = l["color"]
 		_img.set_pixel(0, i, Color(pool.x, pool.y, r.x, r.y))

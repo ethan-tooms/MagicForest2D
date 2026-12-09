@@ -18,7 +18,6 @@ const KEY_ACTIONS := {
 	"toggle_tuning": [KEY_F6],
 	"toggle_colliders": [KEY_F7],
 	"toggle_free_camera": [KEY_F8],
-	"toggle_anim_method": [KEY_F9],
 	"prototype_1": [KEY_1],
 	"prototype_2": [KEY_2],
 	"prototype_3": [KEY_3],

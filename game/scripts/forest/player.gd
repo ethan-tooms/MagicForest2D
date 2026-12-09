@@ -14,7 +14,9 @@ var sprite: Node2D                      # the painted forager (child)
 var autopilot_input = null              # Vector2 or null: scripted input for captures (same path as the player's input)
 var autopilot_run := false
 var input_enabled := true
-var bob_enabled := true                 # FS-2 placeholder step-bob; off while an FS-3 walk cycle plays
+var bob_enabled := true                 # FS-2 placeholder step-bob; ForagerAnim turns it off (frames carry the motion)
+var auto_facing := true                 # mirror from velocity.x; ForagerAnim takes over with 8-way facing (FS-3b-2)
+var lantern_offset = null               # Vector2 (world px from the foot, already mirrored) or null: lantern light position
 
 var _bob_phase := 0.0
 var _sprite_base_y := 0.0
@@ -63,11 +65,12 @@ func _process(delta: float) -> void:
 	move_and_slide()
 	var moved_dist := (global_position - before).length()
 
-	if velocity.x < -12.0:
-		facing = -1.0
-	elif velocity.x > 12.0:
-		facing = 1.0
-	if sprite:
+	if auto_facing:
+		if velocity.x < -12.0:
+			facing = -1.0
+		elif velocity.x > 12.0:
+			facing = 1.0
+	if sprite and auto_facing:
 		sprite.scale.x = facing
 		if t.step_bob and bob_enabled and moved_dist > 0.01:
 			_bob_phase += moved_dist / t.step_length_px * PI

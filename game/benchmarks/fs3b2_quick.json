@@ -1,0 +1,67 @@
+{
+  "avg_draw_calls": 254.2,
+  "avg_gpu_ms": 6.09,
+  "edge_leg_turns": {
+    "edge_back": 1,
+    "edge_back_nohyst": 11,
+    "edge_out": 1,
+    "edge_out_nohyst": 11
+  },
+  "forager_textures_mb": 27.5,
+  "planted_boot_slide_px": {
+    "e": {
+      "contacts": 9,
+      "max": 3.66,
+      "mean": 3.4
+    },
+    "n": {
+      "contacts": 9,
+      "max": 1.86,
+      "mean": 1.67
+    },
+    "ne": {
+      "contacts": 9,
+      "max": 2.92,
+      "mean": 2.77
+    },
+    "nw": {
+      "contacts": 9,
+      "max": 2.82,
+      "mean": 2.64
+    },
+    "s": {
+      "contacts": 9,
+      "max": 1.79,
+      "mean": 1.69
+    },
+    "se": {
+      "contacts": 9,
+      "max": 2.87,
+      "mean": 2.69
+    },
+    "sw": {
+      "contacts": 9,
+      "max": 2.87,
+      "mean": 2.71
+    },
+    "w": {
+      "contacts": 9,
+      "max": 3.59,
+      "mean": 3.42
+    }
+  },
+  "planted_boot_slide_worst_px": 3.66,
+  "stress": false,
+  "tag": "quick",
+  "texture_mem_mb": 185.2,
+  "turn_hysteresis_deg": 10.0,
+  "video_mem_mb": 217.7,
+  "walk_speed": 205.0,
+  "walking": {
+    "avg_fps": 137.4,
+    "avg_frame_ms": 7.28,
+    "frames": 735,
+    "one_percent_low_fps": 119.0,
+    "worst_frame_ms": 509.2
+  }
+}
