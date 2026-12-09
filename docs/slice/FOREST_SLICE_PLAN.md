@@ -1,6 +1,6 @@
 # Forest Slice Plan — validating the approved look through gameplay (D-033)
 
-**Status:** FS-1 complete (accepted 2026-12-08, `FS1_CHECKPOINT.md`). FS-2 complete (accepted 2026-12-08, `FS2_CHECKPOINT.md`). FS-3a done (`FS3A_CHECKPOINT.md`): **D-034 = A, rendered frames** (owner, 2026-12-08). FS-3…FS-8 proposed. Every later bucket is planned again in full (objective, dependencies, exact scope, acceptance, risks) and approved before it starts.
+**Status:** FS-1 complete (accepted 2026-12-08, `FS1_CHECKPOINT.md`). FS-2 complete (accepted 2026-12-08, `FS2_CHECKPOINT.md`). FS-3a done (`FS3A_CHECKPOINT.md`): **D-034 = A, rendered frames** (owner, 2026-12-08). **FS-3b-1 (view design keys) detailed below for approval.** FS-3…FS-8 proposed. Every later bucket is planned again in full (objective, dependencies, exact scope, acceptance, risks) and approved before it starts.
 
 **References:**
 - VF-A `docs/art/approved/VF-A_forager_character.png`
@@ -313,15 +313,87 @@ No new tools.
 
 **Checkpoint deliverables:** recordings for A and B, frame sheets, measured figures, effort estimate for FS-3b, the SE design still, and my D-034 recommendation.
 
-## FS-3b — Directional production (outline; planned in full after D-034)
+## FS-3b — Directional production (D-034 = A, rendered frames)
 
-- 5 views (S, SE, E, NE, N) mirrored to 8. Views where mirroring breaks asymmetric details (scarf side, lantern hand, basket shoulder) get their own painting.
-- Idle with blinks, walk and run, with secondary motion on the hood tip, bell, lantern and basket.
-- 8-way direction switching with hysteresis, so she doesn't flicker on diagonals. Walk/run blending matched to the FS-2 speeds. The step-bob is removed.
-- **Acceptance (from the original outline):**
+FS-3b has two parts, each approved on its own:
+- **FS-3b-1: view designs.** Standing stills for every view, which you approve as designs.
+- **FS-3b-2: animation.** Idle, walk and run in every view, and 8-way switching in game. Planned in full only after the designs are approved.
+
+Every non-front view is a new drawing, so the designs are approved before any frames are made from them.
+
+## FS-3b-1 — View design keys (FOR APPROVAL)
+
+**Objective:** On-model standing designs of the forager in the 4 views beyond the front (SE, E, NE, N), approved by you before animation. Each one reuses the approved parts, palette, materials and face A, so the views stay one character.
+
+**Dependencies:**
+- the posable painter (`forager_rig.py`), face A rig (`face.py`), approved palette
+- the back-of-hood painter that already exists (`face.head_back_canvas`)
+
+No new tools.
+
+### What will be implemented
+
+**1. One painter per view, inside the rig** (`tools/art/paintkit/forager_views.py`):
+- Each view uses the same part names and pose fields as the front, so the walk, idle and run poses port across views in FS-3b-2.
+- Each view's rest pose is fixed by its approved still, and later frames must reproduce it, the same rule as the front.
+
+| View | How it's made |
+|---|---|
+| **S** (front) | done: the approved sprite |
+| **SE** (3/4 front) | **your choice, see below**: (a) the turned front shown in FS-3a, or (b) re-structured: boots and cloak edge in 3/4, basket strap over the near shoulder, staff arm forward |
+| **E** (profile, facing right) | New drawing: hood in profile with the tip trailing back; face A in profile (lit button nose, one almond eye with its heavy lid, the brow, the gap-tooth mouth corner, freckles); cloak bell from the side; basket on her back; staff and lantern ahead of her |
+| **NE** (3/4 back) | Built from the N view turned toward the right, like the SE turned front; a cheek and nose tip just visible past the hood |
+| **N** (back) | The full back: the existing back-of-hood painter (seam, cross-stitches, patch, bell), the basket centred on her back, cloak back with the grimy hem, boot heels, staff and lantern to the side |
+
+**2. Mirroring for the other 3 directions** (W, SW, NW are mirrors of E, SE, NE):
+- Mirroring swaps what's asymmetric: the lantern hand, the scarf tail side, the striped and green stockings, the hood patch.
+- **Recommended:** accept the mirror for everything except the lantern light, whose position is set per direction so it always matches the painted lantern. Most players never notice the swap.
+- The alternative is to paint W, SW and NW separately. That doubles the drawing work and the frame memory.
+
+**3. Review sheets:**
+- a turnaround: all 8 directions side by side at large size and at 1×, on the same foot line and height
+- each view placed in the clearing, lit by the game's shaders, so you judge it in place
+
+### Acceptance criteria
+
+1. **On-model:** the same proportions, height and foot point as VF-A in every view. The palette, materials and outline weight match the approved sprite.
+2. **Face A is readable** in the views where the face shows (SE, E, and a glimpse in NE), at 1×: the brow, lid-shaped eye, button nose and asymmetric mouth. Not anime.
+3. **Silhouette reads at 1×:** the hood tip, bell, staff, lantern and basket identify her from every side.
+4. **The turnaround lines up:** same height, same ground line, consistent lantern height. The lantern position is recorded per view for the light.
+5. **You approve each view**, and choose SE (a) or (b) and the mirroring rule.
+
+### Not in FS-3b-1
+
+- Animation of the new views, 8-way switching in game (FS-3b-2)
+- Expressions in the new views (FS-5)
+
+### Risks
+
+| Risk | Kind | Mitigation |
+|---|---|---|
+| The profile face drifts from face A: the biggest single drawing risk | Art | Build it from face A's own measurements (eye, brow, nose and mouth shapes); compare at 1× beside the front; you approve before anything animates |
+| The hood shape from the side and back stops reading as "her" | Art | The hood tip curve and bell are kept, so they lead the silhouette in every view |
+| Mirrored views swap visible asymmetries | Visual | Accept by default, lantern light corrected per direction; your call |
+| Drawing each view in code takes long | Schedule | Shared parts and materials; the N view starts from the existing back-of-hood painter |
+
+**Checkpoint deliverables:**
+- the turnaround sheet at large size and at 1×
+- each view in the clearing
+- my notes on each view's open points
+
+## FS-3b-2 — Animation production (outline; planned in full after FS-3b-1)
+
+- For each of the 5 views:
+  - idle (about 8 frames, with blinks)
+  - walk (16 frames, ground-locked)
+  - run (about 12 frames)
+  - secondary motion on the hood tip, bell, lantern and basket
+- 8-way direction switching with hysteresis, so she doesn't flicker on diagonals. Walk/run blending by speed. A short settle into idle.
+- The lantern light offset is set per direction. The FS-2 step-bob is removed.
+- **Acceptance (from the original FS-3 outline):**
   - the face is readable at gameplay scale
   - the proportions match VF-A
-  - no foot sliding
+  - no foot sliding (≤ 2 px)
   - direction changes read clearly
   - you approve the motion
 
