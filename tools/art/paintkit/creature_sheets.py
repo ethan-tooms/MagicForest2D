@@ -31,8 +31,8 @@ def black(im):
     return Image.fromarray(out, "RGBA")
 
 
-def sheet(name, fn, titles):
-    ims = [img(fn(s)[0]) for s in ("idle", "alert", "act")]
+def sheet(name, fn, titles, states=("idle", "alert", "act")):
+    ims = [img(fn(s)[0]) for s in states]
     sil = black(ims[0])
     fr = black(img(face.forager("A", "neutral", CHAR_SCALE * 2)))
     cols = ims + [sil, fr]
@@ -49,6 +49,17 @@ def sheet(name, fn, titles):
 
 
 os.makedirs(OUT, exist_ok=True)
+if "--design" in sys.argv:            # python creature_sheets.py --design 3  ->  docs/run/r1/versions/gloamjaw_d3.png
+    import importlib
+    n = sys.argv[sys.argv.index("--design") + 1]
+    GJ = importlib.import_module(f"designs_gloamjaw{n}")
+    sheet(f"gloamjaw_d{n}", GJ.gloamjaw, ["stalking (rest)", "creeping in (dim lantern)", "recoil from light"], ("stalk", "creep", "recoil"))
+    os.replace(os.path.join(OUT, f"creature_gloamjaw_d{n}.png"), os.path.join(OUT, "versions", f"gloamjaw_d{n}.png"))
+    sys.exit(0)
+if "--gloamjaw" in sys.argv:
+    import designs_gloamjaw as GJ
+    sheet("gloamjaw_v2", GJ.gloamjaw, ["stalking (rest)", "creeping in (dim lantern)", "recoil from light"], ("stalk", "creep", "recoil"))
+    sys.exit(0)
 sheet("glasswader", C.glasswader, ["idle (eyes half-lidded)", "alert (neck up, extra eyes open)", "stalking off"])
 sheet("brambleback", C.brambleback, ["grazing calm", "alert (ears + bramble up)", "bluff charge (too-wide mouth)"])
 sheet("gloamjaw", C.gloamjaw, ["lurking", "creeping in (dim lantern)", "recoil from light (the smile)"])

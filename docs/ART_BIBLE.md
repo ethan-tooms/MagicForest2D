@@ -300,3 +300,9 @@ Each area is a variation inside VF-B, not a new style:
 **Look constants** (ambient, rim, fog, water) are in each `area_<name>.py` and will move into the clearing JSON `look` block in R-2.
 
 **Creatures** follow §8's design rules. The design sheets show each one in three states, with a silhouette test and the forager for scale (designs_creatures.py, creature_sheets.py).
+
+**Revision 2026-12-09 (owner feedback):** the first creatures were too cartoonish, and the area props were not polished or placed with purpose.
+- The environment composition rules and the "believable, not cartoonish" creature rules are in `art/ENVIRONMENT_AND_CREATURE_PRINCIPLES.md`, built from research with sources cited.
+- They are applied first to the Gloamjaw (v2) and Moonroot Deep (v2).
+- Once the owner approves that pair, the rules become the style for every remaining area and creature.
+- The Fen, Thornwood, Glasswader, Brambleback and moths will then be redone to match.

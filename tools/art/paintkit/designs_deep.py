@@ -45,7 +45,7 @@ def _veins(c, M, paths, clip, seed, w=2.2):
              base="#a8c4f0", shadow="#3a5a98", light="#e8f2ff", emit="#4a74e0")
 
 
-def moonroot_arch(scale=1.0, seed=3001):
+def moonroot_arch(scale=1.0, seed=3001, fine=False):
     c = Canvas(680, 560, scale, seed=seed)
     M = c.mask
     rnd = random.Random(seed)
@@ -79,12 +79,21 @@ def moonroot_arch(scale=1.0, seed=3001):
     _veins(c, M, [left, right] + [[(fx, G - 40), (fx + sd * 50, G - 6), (fx + sd * 90, G + 6)] for fx, sd in
                                   ((110, -1), (110, 1), (590, -1), (590, 1))], allm, seed + 5, w=3.0)
     curtain = []
-    for k in range(44):   # fine roots hanging from the arch's underside
-        x = 190 + k * 7.2 + rnd.random() * 4
-        y0 = G - 420 + abs(x - 390) ** 1.6 * 0.012
-        L = 60 + rnd.random() * 150 - abs(x - 390) * 0.25
-        pts = [(x + math.sin(j * 0.8 + k) * 2.5, y0 + j * L / 5) for j in range(6)]
-        curtain.append(M(tube_pts(pts, [3.4, 3, 2.6, 2, 1.4, 0.6])))
+    # fine roots hang from the underside in CLUMPS (where rootlets found a crack), with gaps between; uneven lengths, frayed ends
+    clumps = [(232, 9, 0.6), (300, 12, 1.0), (372, 7, 0.75), (430, 14, 1.15), (512, 8, 0.55)]
+    for cx, n, lk in clumps:
+        for k in range(n * 3 if fine else n):
+            x = cx + (rnd.random() - 0.5) * 34
+            y0 = G - 432 + abs(x - 390) ** 1.6 * 0.012 + rnd.random() * 8
+            L = (40 + rnd.random() ** 0.7 * 170) * lk * max(0.3, 1 - abs(x - 390) / 260)
+            sw = (rnd.random() - 0.5) * 8
+            pts = [(x + sw * (j / 5) ** 2 + math.sin(j * 0.8 + k) * 1.5, y0 + j * L / 5) for j in range(6)]
+            wd = (0.9 + rnd.random() * 1.4) if fine else (1.6 + rnd.random() * 2.6)
+            curtain.append(M(tube_pts(pts, [wd * 1.3, wd, wd * 0.85, wd * 0.7, wd * 0.5, 0.3])))
+            if rnd.random() < 0.4:      # frayed hair ends
+                ex, ey = pts[-2]
+                for h in range(3):
+                    curtain.append(M(tube_pts([(ex, ey), (ex + (h - 1) * 4, ey + 10 + h * 3)], [0.8, 0.2])))
     cm_ = c.union(*curtain)
     c.paint2(cm_, "bark", base="#8a8aa0", shadow="#1a1a34", light="#d8dcf0", thickness=2, flow="angle", flow_angle=90, seed=seed + 9,
              ink=0.35, cast=0)
@@ -112,7 +121,7 @@ def giant_root(scale=1.0, seed=3011, w=420, h=170):
     return c, ((w + 40) / 2, G)
 
 
-def braided_column(scale=1.0, seed=3021):
+def braided_column(scale=1.0, seed=3021, veins=True):
     c = Canvas(260, 600, scale, seed=seed)
     M = c.mask
     rnd = random.Random(seed)
@@ -131,7 +140,8 @@ def braided_column(scale=1.0, seed=3021):
     for i, st in enumerate(strands):
         c.paint2(st, "bark", base=ROOT[0], shadow=ROOT[1], light=ROOT[2], thickness=22, flow="angle", flow_angle=-70 + i * 20,
                  seed=seed + i, rim="#a8c8ff")
-    _veins(c, M, paths[:2], c.union(*strands), seed + 7, w=2.2)
+    if veins:      # frame columns go without: the edges must not out-shine the focal arch (value range rule)
+        _veins(c, M, paths[:2], c.union(*strands), seed + 7, w=2.2)
     c.silhouette(1.4)
     c.finish(0.05, 0.06)
     return c, (130, G)
@@ -218,3 +228,63 @@ def pool_stones(scale=1.0, seed=3061, n=5, w=200):
     c.silhouette(1.0)
     c.finish(0.04, 0.05)
     return c, ((w + 40) / 2, 56)
+
+
+def sap_wound(scale=1.0, seed=3071):
+    """Design 4 ingredient: a root knuckle split open, moon-sap welling from the wound, running down and pooling at its foot.
+    Reads as 'harvest here' through the glowing run and pool, not through glitter."""
+    c = Canvas(170, 130, scale, seed=seed)
+    M = c.mask
+    rnd = random.Random(seed)
+    G = 112
+    knuckle = M(rough(catmull([(24, G + 2), (34, G - 26), (62, G - 50), (100, G - 54), (132, G - 30), (146, G + 2), (86, G + 10)], True, 10), 2, seed))
+    c.paint2(knuckle, "bark", base="#5a5a70", shadow="#0e0e24", light="#a8acc6", thickness=30, flow="contour", seed=seed, rim="#a8c8ff")
+    for k, sd in enumerate((-1, 1)):
+        c.paint2(M(rough(tube_pts([(86 + sd * 48, G - 6), (86 + sd * 70, G + 4), (86 + sd * 82, G + 8)], [22, 11, 3]), 1, k)), "bark",
+                 base="#5a5a70", shadow="#0e0e24", light="#a8acc6", thickness=10, seed=seed + 1 + k)
+    # the split: a dark lens-shaped wound with torn bark lips
+    wound = M(rough([(70, G - 44), (82, G - 50), (94, G - 46), (98, G - 30), (90, G - 16), (78, G - 18), (70, G - 30)], 1.2, 3))
+    c.flat(wound, "#06060e", 0.95)
+    for k in range(5):
+        x = 72 + k * 6
+        c.stroke([(x, G - 48 + abs(k - 2) * 2), (x + 2, G - 54 + abs(k - 2))], 1.4, "#c8ccdc", 0.6, taper=(1, 0.1))
+    # sap welling in the wound, running down the bark and pooling at the foot
+    run = [M(rough(ellipse_pts(84, G - 32, 9, 13, seed=4), 0.8, 4))]
+    for k, (x0, L) in enumerate(((80, 26), (90, 34), (86, 18))):
+        run.append(M(tube_pts([(x0, G - 24), (x0 + rnd.random() * 3, G - 24 + L * 0.5), (x0 - 1 + rnd.random() * 3, G - 24 + L)], [4.2, 3.4, 4.6])))
+    pool = M(rough(ellipse_pts(88, G + 6, 26, 6.5, seed=5), 1.2, 5))
+    c.paint2(c.union(*run, pool), "glass", base="#c8dcff", shadow="#4a5aa8", light="#ffffff", emit="#6a9aff", thickness=3, cast=0, accents=0,
+             detail=0.3, ink=0.3, rim=False, seed=seed + 20)
+    c.silhouette(1.0)
+    c.finish(0.04, 0.05)
+    return c, (86, G)
+
+
+def offering_cairn(scale=1.0, seed=3081):
+    """Design 4 story cluster: a small cairn of pale stones with a forked stick, a rag tied to it, and a snuffed forager lantern
+    hanging cold. Other foragers came this far."""
+    c = Canvas(150, 190, scale, seed=seed)
+    M = c.mask
+    rnd = random.Random(seed)
+    G = 176
+    stones = []
+    for k, (x, y, rx, ry) in enumerate(((60, G - 8, 30, 12), (94, G - 6, 22, 10), (72, G - 26, 24, 11), (66, G - 42, 16, 9), (70, G - 55, 10, 6))):
+        st = M(rough(ellipse_pts(x, y, rx, ry, seed=seed + k), 1.0, k))
+        c.paint2(st, "stone", base="#6a6a80", shadow="#14142a", light="#c0c4dc", thickness=ry, seed=seed + k, rim="#b0c8ff")
+        c.scumble(st * (np.arange(c.H)[:, None] < (y - ry * 0.3) * c.s), "#4a3e78", 0.45, 2, 3, 0.6, seed=k)
+    # the stick, leaning, forked at the top
+    c.line([(84, G - 30), (96, G - 100), (104, G - 150)], 3.2, color="#2a2430", taper=(1, 0.9, 0.6))
+    c.line([(102, G - 140), (116, G - 158)], 2.2, color="#2a2430", taper=(1, 0.4))
+    # a faded rag knotted below the fork
+    rag = M(rough([(98, G - 128), (106, G - 132), (110, G - 112), (104, G - 96), (100, G - 104)], 0.8, 6))
+    c.paint2(rag, "cloth", base="#6a4a58", shadow="#1a1018", light="#a88a98", thickness=3, cast=0, seed=seed + 9, ink=0.5)
+    # the snuffed lantern hanging from the fork on a cord: cold, dark glass
+    c.line([(112, G - 152), (113, G - 136)], 0.9, color="#1a1418")
+    body = M(rough(ellipse_pts(113, G - 124, 7, 10, seed=7), 0.5, 7))
+    c.paint2(body, "glass", base="#3a3e4e", shadow="#0a0a12", light="#9aa0b8", thickness=4, cast=0, accents=0, detail=0, ink=0.7, rim=False,
+             seed=seed + 11)
+    c.paint2(M(tube_pts([(106, G - 134), (120, G - 134)], [3, 3])), "metal", base="#4a4038", shadow="#0e0a08", light="#a89070", thickness=2,
+             cast=0, seed=seed + 12)
+    c.silhouette(1.0)
+    c.finish(0.04, 0.05)
+    return c, (75, G)

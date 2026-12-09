@@ -309,13 +309,28 @@ def lantern_lights():
     return [(lx, ly, lx, CY + 4, 360, 180, "#ffb066", 1.55, 90), (lx, ly, lx, CY + 4, 900, 450, "#ff9a5a", 0.18, 200)]
 
 
-def render(name, A, ground, wat, sprites, lights, dap, mist, shafts, motes, rnd):
+def soft_periphery(out, k=0.55, sat=0.8):
+    """Sharp where the player looks, soft at the edges (Ori): blend toward a blurred, slightly desaturated copy by distance from centre."""
+    from PIL import ImageFilter
+    img = Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8), "RGB").filter(ImageFilter.GaussianBlur(2.2))
+    bl = np.asarray(img, np.float32) / 255
+    g = bl.mean(-1, keepdims=True)
+    bl = g + (bl - g) * sat
+    yy, xx = np.mgrid[0:out.shape[0], 0:out.shape[1]]
+    d = np.hypot((xx - CX) / (out.shape[1] * 0.5), (yy - CY) / (out.shape[0] * 0.55))
+    m = np.clip((d - 0.55) / 0.45, 0, 1)[..., None] * k
+    return out * (1 - m) + bl * m
+
+
+def render(name, A, ground, wat, sprites, lights, dap, mist, shafts, motes, rnd, post=None):
     t0 = time.time()
     alb, emit, nrm, spr, gyb = composite(ground, sprites, wat, A)
     out = grade(A, alb, emit, nrm, spr, gyb, lights, dap)
     out = atmosphere(A, out, mist, shafts)
     out = particles(A, out, rnd, motes)
     out = foreground(A, out, rnd)
+    if post is not None:
+        out = post(out)
     out = F.finish(out)
     img = Image.fromarray((out * 255 + 0.5).astype(np.uint8), "RGB")
     os.makedirs(OUT, exist_ok=True)
