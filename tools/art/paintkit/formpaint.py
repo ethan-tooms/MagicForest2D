@@ -47,6 +47,7 @@ class Form:
         self.seed = seed
         self.breakup = 1.0
         self.painterly = 0.7
+        self.normal_blur = 0.9   # larger = broader, simpler planes (fewer small shadow shapes)
         self.flat = 0.0          # 0 = smooth (rendered) light family, 1 = flat painted planes with one designed half-tone step
         yy, xx = np.mgrid[0:self.h, 0:self.w]
         self.X, self.Y = (xx + 0.5) / ss, (yy + 0.5) / ss           # design-pixel coordinates
@@ -154,7 +155,7 @@ class Form:
         alpha = (self.part >= 0).astype(np.float32)
         zmin = float(self.z[self.part >= 0].min()) if alpha.any() else 0.0
         zf = np.where(alpha > 0, self.z, zmin - 30).astype(np.float32)
-        zs = blur(zf, 0.9 * s)
+        zs = blur(zf, self.normal_blur * s)
         gy, gx = np.gradient(zs)
         nx, ny, nz = -gx * s, -gy * s, np.ones_like(zs)                # gradients in design-pixel units
         ln = np.sqrt(nx * nx + ny * ny + nz * nz)

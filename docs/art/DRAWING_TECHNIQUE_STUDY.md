@@ -74,3 +74,10 @@ Each design goes through these steps, and the owner sees each one:
 4. render
 
 The first sketches are in `docs/run/r1/sketches/`.
+
+## Results (design 6 concepts)
+
+- `tools/art/paintkit/formpaint.py` puts U1–U4 and U6 into practice. It builds forms from constructed volumes (ellipsoids, capsules, smooth-blended joins, additive muscle bumps, carves). Each light has its own terminator, plus a core shadow and reflected light, and point lights fall off with distance. Occlusion comes from the height field, fur is painted as streaks along the flow, and edges are hard where lit and soft in shadow. The light family can be painted as flat planes (`flat`), and the shapes can be simplified so shadows fall in large masses (`normal_blur`).
+- Gloamjaw colour concept: `concept_gloamjaw.py` → `docs/run/r1/concepts/gloamjaw_concept_sheet.png`.
+- Moonroot Deep colour concepts of plans B, C and D: `concept_deep.py` → `docs/run/r1/concepts/deep_concepts_sheet.png`. These replace the colourless notan sheet the owner couldn't read.
+- Owner note: creature rigging and animation must reach the same standard as these concepts. That means posing parts built from formpaint volumes, so the lighting holds up when they move.

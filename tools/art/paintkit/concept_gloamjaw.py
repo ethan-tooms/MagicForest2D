@@ -19,7 +19,7 @@ G = 742   # ground line
 
 FUR = dict(base="#2e2c48")
 FUR_D = dict(base="#22203a")
-FUR_FAR = dict(base="#1a182c")
+FUR_FAR = dict(base="#211f38")
 MUZ = dict(base="#26243a")
 NOSE = dict(base="#4a3a4c")
 PAW = dict(base="#1c1a2c")
@@ -49,7 +49,8 @@ def belly(X, Y):
 
 def build():
     f = FP.Form(W, H, ss=SS, seed=61)
-    f.breakup = 0.45
+    f.breakup = 0.25
+    f.normal_blur = 3.0
     f.flat = 0.75
     f.painterly = 0.85
     # ---- far side (sinks into shadow) ----
@@ -149,18 +150,58 @@ def lines(im, f, tail):
 def main():
     os.makedirs(OUT, exist_ok=True)
     f, tail = build()
-    moon = FP.Light((0.55, -0.80, 0.30), "#8c9cec", k=0.95, sharp=0.08, rim=0.9, spec=0.0)
-    lantern = FP.Light((-0.80, -0.12, 0.58), "#ffa860", k=2.6, sharp=0.30, rim=1.0, pos=(40, 660, 240), radius=330)
+    moon = FP.Light((0.55, -0.80, 0.30), "#8c9cec", k=0.95, sharp=0.16, rim=0.9, spec=0.0)
+    lantern = FP.Light((-0.80, -0.12, 0.58), "#ffa860", k=2.2, sharp=0.30, rim=0.8, pos=(120, 600, 200), radius=240)
+    lure = FP.Light((0, 0.6, 0.8), "#9ab8ff", k=1.5, sharp=0.25, rim=0.7, pos=(326, 318, 70), radius=150)
     bg = FP.night_ground(W, H, SS, top="#0a0c18", bottom="#1c1a2a", horizon=0.62, pool=(60, 760, 520, 160, "#5a3a22", 0.55))
     bg = FP.contact_shadow(bg, SS, 730, G + 2, 330, 18, k=0.8)
-    out = f.render([moon, lantern], bg=bg, ambient="#323a70", amb_k=0.30, bounce="#3a2e40", bounce_k=0.55, fur_k=0.55, fur_len=11)
+    out = f.render([moon, lantern, lure], bg=bg, ambient="#3a4488", amb_k=0.40, bounce="#3a3450", bounce_k=0.45, fur_k=0.55, fur_len=11)
     big = Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), "RGB").convert("RGBA")
     big = lines(big, f, tail)
     im = big.convert("RGB").resize((W, H), Image.LANCZOS)
     im.save(os.path.join(OUT, "gloamjaw_concept_raw.png"))
-    head = big.convert("RGB").crop((150 * SS, 260 * SS, 560 * SS, 760 * SS)).resize((410 * 2, 500 * 2), Image.LANCZOS)
+    head = big.convert("RGB").crop((150 * SS, 280 * SS, 500 * SS, 708 * SS)).resize((350 * 2, 428 * 2), Image.LANCZOS)
     head.save(os.path.join(OUT, "gloamjaw_concept_head.png"))
+    sheet(im, head)
     print("concept done")
+
+
+PALETTE = [("fur, light family", "#5a5e9c"), ("fur, base", "#2e2c48"), ("fur, shadow family", "#1a1c34"),
+           ("belly counter-shade", "#45466e"), ("moon marks", "#9aa6dc"), ("lure", "#dfe8ff"),
+           ("eyeshine / pits", "#6af0d0"), ("lantern rim", "#ffa860")]
+NOTES = [
+    "GLOAMJAW  -  design 6 colour concept (form painter)",
+    "Read: a low, heavy-shouldered stalker. Cat skull, fossa body, shoulder blades riding high.",
+    "Story: the tail is a fishing rod. The false lantern hangs before its face to lure foragers off the path.",
+    "Light: cool moon from above-behind (rim on the back), the lure lights its own face, the player's",
+    "    lantern warms only the muzzle and chest - it is turned toward you.",
+    "Marks: moon crescents waxing toward the shoulder; eyeshine and sensory pits are the only teal.",
+    "Value plan: body stays in the dark third; the lure and eyes are the brightest points (focal).",
+]
+
+
+def sheet(hero, head):
+    SW, SH = 1880, 1120
+    out = Image.new("RGB", (SW, SH), (14, 14, 22))
+    out.paste(hero, (20, 20))
+    hd = head.resize((420, 512), Image.LANCZOS)
+    out.paste(hd, (1440, 20))
+    d = ImageDraw.Draw(out)
+    try:
+        fb, fs = ImageFont.truetype("arialbd.ttf", 22), ImageFont.truetype("arial.ttf", 17)
+    except OSError:
+        fb = fs = ImageFont.load_default()
+    d.text((1450, 540), "head study: lure-lit face,", font=fs, fill=(200, 204, 224))
+    d.text((1450, 562), "deep-set eyeshine, no sclera", font=fs, fill=(200, 204, 224))
+    y = 610
+    d.text((1450, y), "palette", font=fb, fill=(230, 232, 245))
+    for i, (nm, hx) in enumerate(PALETTE):
+        yy = y + 36 + i * 44
+        d.rectangle((1450, yy, 1500, yy + 34), fill=hx, outline=(70, 72, 96))
+        d.text((1512, yy + 7), f"{nm}  {hx}", font=fs, fill=(200, 204, 224))
+    for i, t in enumerate(NOTES):
+        d.text((30, 862 + i * 34), t, font=fb if i == 0 else fs, fill=(230, 232, 245) if i == 0 else (196, 200, 220))
+    out.save(os.path.join(OUT, "gloamjaw_concept_sheet.png"))
 
 
 if __name__ == "__main__":
