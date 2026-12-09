@@ -1,6 +1,6 @@
 # FS-4 checkpoint: depth sorting & occlusion
 
-**Status:** built 2026-12-08, **waiting for your review**.
+**Status:** **Accepted** (owner, 2026-12-08).
 
 ## Run it
 
@@ -93,7 +93,7 @@ FS-3b-2 walk route, this build against the FS-3b-3 build:
 
 Average and 1% low are unchanged. The stress run's single worst frame was 1.1 ms higher; the on/off comparison shows the occlusion adds nothing, so I take that as noise.
 
-**6. Your approval:** pending.
+**6. Your approval:** accepted 2026-12-08.
 
 ## Deviations
 

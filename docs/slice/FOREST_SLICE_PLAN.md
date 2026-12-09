@@ -1,6 +1,6 @@
 # Forest Slice Plan — validating the approved look through gameplay (D-033)
 
-**Status:** FS-1 complete (accepted 2026-12-08, `FS1_CHECKPOINT.md`). FS-2 complete (accepted 2026-12-08, `FS2_CHECKPOINT.md`). FS-3a done (`FS3A_CHECKPOINT.md`): **D-034 = A, rendered frames** (owner, 2026-12-08). **FS-3b-1 (view design keys) accepted 2026-12-08** (SE redrawn; W/SW/NW mirrored, D-037). **FS-3b-2 (walk in all 8 directions) accepted 2026-12-08. FS-3b-3 (idle, run, stopping, secondary motion) accepted 2026-12-08. FS-3 complete. FS-4 (depth sorting & occlusion) built — awaiting review (`FS4_CHECKPOINT.md`). From FS-4 on, the owner approves each bucket's whole plan once; its parts are built without separate approvals and it stops at the checkpoint.** FS-3…FS-8 proposed. Every later bucket is planned again in full (objective, dependencies, exact scope, acceptance, risks) and approved before it starts.
+**Status:** FS-1 complete (accepted 2026-12-08, `FS1_CHECKPOINT.md`). FS-2 complete (accepted 2026-12-08, `FS2_CHECKPOINT.md`). FS-3a done (`FS3A_CHECKPOINT.md`): **D-034 = A, rendered frames** (owner, 2026-12-08). **FS-3b-1 (view design keys) accepted 2026-12-08** (SE redrawn; W/SW/NW mirrored, D-037). **FS-3b-2 (walk in all 8 directions) accepted 2026-12-08. FS-3b-3 (idle, run, stopping, secondary motion) accepted 2026-12-08. FS-3 complete. FS-4 (depth sorting & occlusion) accepted 2026-12-08. From FS-4 on, the owner approves each bucket's whole plan once; its parts are built without separate approvals and it stops at the checkpoint.** FS-3…FS-8 proposed. Every later bucket is planned again in full (objective, dependencies, exact scope, acceptance, risks) and approved before it starts.
 
 **References:**
 - VF-A `docs/art/approved/VF-A_forager_character.png`
@@ -601,7 +601,7 @@ No new tools.
 - slide, switch and blink numbers
 - benchmarks and texture memory
 
-## FS-4 — Depth sorting & occlusion (APPROVED 2026-12-08; built, checkpoint `FS4_CHECKPOINT.md`, awaiting review)
+## FS-4 — Depth sorting & occlusion (COMPLETE — accepted 2026-12-08, `FS4_CHECKPOINT.md`)
 
 **Objective:** She is drawn correctly in front of or behind everything in the clearing, and she is never lost behind a tall prop.
 
@@ -692,22 +692,118 @@ No new tools.
 - benchmarks
 - the recording
 
-## FS-5 — Ingredient interaction & gathering
+## FS-5 — Ingredient interaction & gathering (PROPOSED 2026-12-08, awaiting approval)
 
-- **Objective:** Glowcaps that read clearly as harvestable, separate from decoration, and that feel good to pick.
-- **Depends on:** FS-4.
-- **Scope:**
-  - Glowcap clusters (2–3 variants) with ingredient data (`.tres`).
-  - An in-range warm rim, sparkle and prompt.
-  - A harvest animation with a face A expression (delighted).
-  - A picked-state stub.
-  - Spore particles.
-  - A basket count in a minimal HUD.
-- **Acceptance:**
-  - Players can tell interactive from decorative glow in a greyscale/colour test.
-  - Gathering feels responsive (owner test).
-  - Performance is held.
-- **Risks:** the cyan family overlaps with decorative glow, so the reserved interactive rim (Art Bible §5) must carry the difference.
+**Objective:** The glowcaps read clearly as something she can pick (and the decorative cyan glow doesn't), and picking one feels good: she steps in, crouches, tugs, the cap pops free, it goes in the basket and the count ticks up.
+
+**Depends on:** FS-4 (accepted). Uses the FS-3b-3 animation system, the FS-4 world shader and the existing clearing data. No new tools.
+
+### What exists now
+- **3 glowcap clusters** in the clearing (`glowcap_31/32/33`): 5, 4 and 3 caps, so **12 caps** in total. Each is one static sprite with a teal light and emission.
+- `designs2.glowcaps()` can already leave one cap out as a dark hole (`picked=`), and one cap already carries a bite.
+- The rig has a free arm: her right mitten (`bhand`) is empty in every view. The lantern stays in the other hand.
+- Face A has 8 expressions, including **pleased** and **determined**.
+- There is no interact key, no inventory and no HUD yet.
+
+### What will be implemented
+
+**1. Glowcap art: pick states** (Paintkit, `export_forest.py`)
+- **Each cap can be picked on its own.** `glowcaps()` takes a set of picked caps instead of one. A picked cap leaves a **cut stub**: a short pale stem with a lighter cut face and a ring of torn moss, not the current dark hole (Art Bible §10: "a picked state, for example a cut stub").
+- **A state per pick:** a cluster with n caps exports n + 1 states (full → all stubs), each with colour, `_n` and `_e`. 15 states over 3 clusters. Caps are picked front to back, so each pick removes the cap nearest her.
+- **Per-cap data in the clearing JSON:** each cap's world position, its share of the cluster's light, and its emission. The cluster's light dims by that share each time.
+- **A third variant:** the plan stub asked for 2–3 variants. The clearing has 3 clusters of one design (B) with different seeds and sizes. I'll add one **flat-cap variant** (shorter, wider caps, paler gills), used for `glowcap_33`, so the three clusters don't read as copies. Same palette, same family, no style change.
+- **An empty cluster** keeps its mound and stubs, has no light, and is no longer interactive (so it gets no highlight; the Art Bible says never highlight what you can't use).
+
+**2. Ingredient data**
+- `Ingredient` resource (`scripts/items/ingredient.gd`) with id, display name, icon, rarity and a free `tags` list. **Glowcap** is `data/ingredients/glowcap.tres`. Quality and freshness from the GDD come later, but the fields leave room for them.
+- `ForestBasket` (`scripts/items/basket.gd`): counts by ingredient id, with an `added(id, count)` signal for the HUD and later for sound. It resets with the scene. Nothing is saved yet (saving comes with the run loop).
+
+**3. Interaction**
+- **New input:** `interact` on **E** and the gamepad's **A**.
+- **Range:** a cluster is in range when her foot is within about 70 × 40 px of its nearest unpicked cap (an ellipse, matching the ground's squash). If two are in range, the one she's facing wins, then the nearest. Only one target at a time.
+- **Stepping in:** pressing E starts a short automatic step to a **stand point** next to the cap she'll pick, so the reach lines up with the cap. It's at most ~40 px, at walk speed, turning to face the cap (8 directions). Moving the stick cancels the step.
+- **Locked while picking:** she can cancel during the first 0.2 s (the wind-up). After the tug starts, the pick finishes (about 0.9 s total). Pressing E again during the pick queues the next pick in the same cluster.
+- **F9 debug** also draws each cluster's range ellipse, its stand points and the current target.
+
+**4. In-range highlight** (the reserved interactive signal, Art Bible §5)
+- **A warm rim** round the target cluster's caps: a 1.5 px outline in lantern amber (`#ffb066`) where the caps' alpha edges are, plus a slight warm lift on the caps. It's done in the FS-4 world shader with one global (the target's sort point and strength), so no extra material or draw. It fades in over 0.15 s and out over 0.2 s.
+- **Sparkle:** 3–5 tiny warm motes rising slowly above the target. They're a small particle set, warm, not teal, so they can't be confused with the glowcaps' own spores (FS-6).
+- **Prompt:** a small key glyph (E, or A on a gamepad) above the cluster after about 0.3 s in range. It's drawn in the forest UI style (Art Bible §13: dark carved-wood plate, cream glyph). **It's a placeholder** until the UI bucket; it can be turned off in the tuning panel.
+- **Decoration never gets any of this.** The mushroom-tree, the willow tips and the lantern-pods keep their glow and get no rim, motes or prompt.
+
+**5. Harvest animation** (FS-A06; same method as FS-3b, D-034)
+- **A new state, `harvest`:** 16 frames at 18 fps (0.9 s), in all 5 painted views (S, SE, E, NE, N), mirrored to 8, on the shared animation canvas.
+
+  | Frames | Beat |
+  |---|---|
+  | 1–2 | Anticipation: weight shifts, she looks at the cap |
+  | 3–6 | Crouch and reach: knees bend, body lowers, the free mitten reaches down to the cap; the hood tip swings forward |
+  | 7–9 | Tug: hold, a small strain, the hood tip quivers |
+  | 10 | Pop: the cap comes free (a squash-and-stretch beat on her) |
+  | 11–14 | Lift and drop: she straightens and drops the cap over her shoulder into the basket; the basket bounces |
+  | 15–16 | Recover to the still, so it hands back to idle cleanly |
+
+- **The cap in her hand** is painted into frames 10–14, glowing (in the emission map), so the light is in the right place automatically. A small teal light follows her hand (a per-frame `hand` offset in the sheet's JSON, like the lantern offset) and fades into the basket.
+- **Face A:**
+  - **determined** during the tug, **pleased** after the pop (the stub asked for "delighted"; pleased is the closest of the approved 8).
+  - It shows in S and SE (front face) and E (the profile face gets the matching brows and mouth). NE and N face away, so the hood tip and body carry the expression there.
+- **Feet stay planted:** the boots don't move during the harvest (checked offline, ≤ 1 px).
+- **Blinks** are off during the harvest (her eyes are on the cap).
+
+**6. Picked moment**
+- On the pop frame (10):
+  - the cluster swaps to its next state
+  - its light drops by the cap's share
+  - a small burst of teal spores (8–12) puffs from the stub and settles
+- On the basket-drop frame (13), the basket count goes up.
+
+**7. Basket count HUD**
+- **Top left:** a small painted glowcap icon (Paintkit, from the cluster's cap) and "× N" in cream with a dark outline, on a small carved-wood plate.
+- **When the count goes up,** the number pops (scale 1.25 → 1 over 0.25 s) and the icon gives one teal pulse.
+- **Placeholder font:** Godot's default until the UI bucket picks one.
+- The basket gets a faint teal glow that grows with the count, capped low so the lantern stays the hero light (≥ 2.3× rule).
+
+**8. Testing** (fast while building, full at the checkpoint)
+- **Offline** (`check_anim.py` extended):
+  - harvest sheets: seams, edges, planted boots ≤ 1 px
+  - `hand` offsets inside her silhouette
+  - glowcap states: each cap's stub is where the cap was
+- **Quick game probe** (`--fs5 --quick`, about 40 s): walk to each cluster and pick it empty. It checks:
+  - **highlight:** only the target cluster is highlighted, only while in range, never decoration, never an empty cluster
+  - **picking:** each pick plays every frame, the count goes 0 → 12, cluster states and lights step down to 0
+  - **position:** she doesn't move during the pick
+  - **sorting:** 0 errors (the FS-4 probe, running alongside)
+  - **fps**
+- **Checkpoint only:**
+  - normal and stress benchmarks against FS-4 on the same route
+  - a route recording and GIFs (a full pick in S, SE and E, and a cluster emptied)
+  - shots of the highlight against decoration, in colour and greyscale (the readability check)
+
+### Acceptance criteria
+1. **Interactive vs decorative:** in colour and greyscale shots, the target cluster's rim and motes stand out, and no decorative glow has them. The rim passes the Art Bible greyscale contrast check at 1×.
+2. **Responsive:** E starts the step-in on the same frame. The pop lands 0.5 s after the press at most (when she's already in place). **Your call when you play.**
+3. **The animation reads** in all 8 directions: crouch, tug, pop, into the basket. The boots stay planted (≤ 1 px), and it hands back to idle without a jump.
+4. **States are correct:** 12 picks empty the 3 clusters, the count ends at 12, lights reach 0, and empty clusters can't be targeted.
+5. **No sorting errors** (0 in the FS-4 probe) with the new sprites.
+6. **Performance held:** average and 1% low within noise of FS-4 on the same route, normal and stress.
+7. **Your approval.**
+
+### Assets
+- **FS-A06:** forager harvest, 5 views × 16 frames (colour, `_n`, `_e`, bloom), with face A determined → pleased.
+- **FS-A07:** glowcaps, 3 clusters (2 variants) × all pick states, a HUD icon, and the spore and mote particle textures.
+- About 25–30 MB more texture memory (fine, per your size preference; I'll report it).
+
+### Not in FS-5
+- Glowcap pulse and ambient spores (FS-6, environmental animation).
+- Regrowth, rarity effects, freshness, other ingredients (later buckets).
+- Sound (the `added` signal and pop frame are the hooks for it).
+- The snoutroot's reaction to picking (FS-7).
+- A real UI style and font (UI bucket).
+
+### Risks
+- **The crouch is the biggest art job:** bending the legs with the boots planted, in 5 views. The rig already bends legs for the walk and run, and shears the body for the lean. If one view looks wrong, I'll fix it there before moving on, not by cutting the beat.
+- **The reach won't touch every cap exactly:** the stand point lines her hand up with the cap she picks; small caps at the back may need a slightly longer reach (the `bhand` offset), which the rig supports.
+- **Cyan overlap with decoration:** this is why the signal is warm (rim, motes, prompt) and not more cyan.
 
 ## FS-6 — Environmental animation & lighting
 

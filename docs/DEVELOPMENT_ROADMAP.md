@@ -25,8 +25,8 @@
 | FS-1 | Static clearing in Godot: Paintkit → Godot asset bridge, VF-B clearing rebuilt with Godot lighting, performance baseline | D-032, B1 | **Complete** — accepted by owner 2026-12-08 (slice/FS1_CHECKPOINT.md) |
 | FS-2 | Player movement & camera: 8-direction dimetric movement, collision, camera follow & framing, lantern follows player | FS-1 | **Complete — accepted 2026-12-08** (slice/FS2_CHECKPOINT.md) |
 | FS-3 | Directional views + idle/walk/run animation (decides D-034). Split: FS-3a method test + SE design key, then FS-3b production | FS-2 | **FS-3a done — D-034 = A rendered frames (owner, 2026-12-08). FS-3b-1 (view design keys) accepted 2026-12-08. FS-3b-2 (walk, 8 directions) accepted 2026-12-08. FS-3b-3 (idle, run, stopping, secondary) accepted 2026-12-08 — FS-3 complete** (slice/FS3B3_CHECKPOINT.md) (slice/FS3B2_CHECKPOINT.md, slice/FOREST_SLICE_PLAN.md) |
-| FS-4 | Depth sorting & occlusion: foot-point audit, sliced sorting for long props, see-through window, player silhouette | FS-3 | **Built — awaiting review** (slice/FS4_CHECKPOINT.md) |
-| FS-5 | Ingredient interaction & gathering: glowcaps, in-range highlight, harvest animation, picked state, basket count | FS-4 | Proposed |
+| FS-4 | Depth sorting & occlusion: foot-point audit, sliced sorting for long props, see-through window, player silhouette | FS-3 | **Accepted 2026-12-08** (slice/FS4_CHECKPOINT.md) |
+| FS-5 | Ingredient interaction & gathering: glowcaps, in-range highlight, harvest animation, picked state, basket count | FS-4 | **Planned in full, awaiting approval** (slice/FOREST_SLICE_PLAN.md) |
 | FS-6 | Environmental animation & lighting: sway, pulse, particles, lantern on/dim, light tuning vs VF-B | FS-1 (best after FS-5) | Proposed |
 | FS-7 | Snoutroot movement & behaviour: wander/sniff/alert/flee/burrow, reacts to player & lantern | FS-4 | Proposed |
 | FS-8 | Performance validation & slice capture: stress test, profiling, fixes, recorded playthrough | FS-1…FS-7 | Proposed |
