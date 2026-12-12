@@ -1,5 +1,7 @@
 # Night Market Forager — World, Ecology & Tone Concepts
 
+**Story, cast roles and dialogue:** see `LORE_AND_DIALOGUE.md` (proposed 2026-12-12).
+
 **Status:** CONCEPTS — Proposed, awaiting design approval (D-013, D-015 to D-018). Names are working names.
 
 The tonal reference is *Delicious in Dungeon*: a believable ecosystem, curiosity about food, danger with humour. This document shows how that *feeling* becomes an **original** world. No characters, creatures, settings, terms or plots are taken from it.

@@ -148,6 +148,12 @@ func _add_light(name_: String, pos: Vector2, radius: Vector2, col: Color, power:
 # ------------------------------------------------------------------ ground
 func _build_ground() -> void:
 	var rec: Dictionary = L["recipe"]
+	if KIT_ON and String(L["area"]) == "hollow":     # floor tones pulled from the owner's Hollow paintings (violet moss, plum path)
+		rec = rec.duplicate()
+		rec["ground"] = Color("#2a2c48")
+		rec["ground2"] = Color("#30304e")
+		rec["path"] = Color("#4a3a4c")
+		rec["wall"] = Color("#0e0c22")
 	var g := Node2D.new()
 	g.name = "Ground"
 	g.z_index = -10
@@ -198,7 +204,56 @@ func _place(kind: String, pos: Vector2, r: float, wall := false) -> Node2D:
 	return n
 
 
+# ------------------------------------------------------------------ art kit (sample, 2026-12-12): the owner's Glowcap Hollow
+# sheet, cut by tools/art/cut_kit.py. On with --kit; Hollow only. Each entry: sprite pool, width as a multiple of r.
+static var KIT_ON := false
+const KIT_DIR := "res://assets/kit/hollow/"
+const KIT := {
+	"tree": [["tree_a", "tree_b"], 5.2],
+	"rock": [["rock_l", "rock_m", "rock_m", "stump", "log"], 3.0],
+	"fern": [["fern_a", "fern_b", "palecap_s", "palecap_m", "palecap_l", "bloom", "moss_mound", "rock_s"], 3.4],
+	"foliage": [["bush_red", "bush_teal"], 2.9],
+}
+var _kit_tex := {}
+
+
+func _kit_sprite(parent: Node2D, tex_name: String, width: float, dk := 1.0, flip := false) -> Sprite2D:
+	if not _kit_tex.has(tex_name):
+		_kit_tex[tex_name] = load(KIT_DIR + tex_name + ".png")
+	var t: Texture2D = _kit_tex[tex_name]
+	var sp := Sprite2D.new()
+	sp.texture = t
+	var k := width / float(t.get_width())
+	sp.scale = Vector2(k, k)
+	sp.offset = Vector2(0, -t.get_height() * 0.47)          # node origin = the foot (the base of the leaves)
+	sp.flip_h = flip
+	sp.modulate = Color(dk, dk, dk)
+	var key := "kit"
+	if not _mats.has(key):
+		var m := _mat(true).duplicate() as ShaderMaterial
+		m.set_shader_parameter("glow_pick", 1.6)
+		_mats[key] = m
+	sp.material = _mats[key]
+	parent.add_child(sp)
+	return sp
+
+
+func _kit_draw(n: Node2D, kind: String, r: float, wall: bool) -> bool:
+	if not KIT_ON or String(L.get("area", "")) != "hollow" or not KIT.has(kind):
+		return false
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(n.position.x * 31 + n.position.y * 17)
+	var pool: Array = KIT[kind][0]
+	var tex: String = pool[rng.randi() % pool.size()]
+	if kind in ["tree", "rock"]:
+		_poly(n, ellipse(Vector2(0, 0), r * 1.1, r * 0.4, 16), Color(0, 0, 0, 0.35), false)
+	_kit_sprite(n, tex, r * float(KIT[kind][1]) * rng.randf_range(0.9, 1.15), 0.6 if wall else 1.0, rng.randf() < 0.5)
+	return true
+
+
 func _draw_kind(n: Node2D, kind: String, r: float, wall: bool) -> void:
+	if _kit_draw(n, kind, r, wall):
+		return
 	var dk := 0.55 if wall else 1.0
 	var shadow := ellipse(Vector2(0, 0), r * 0.9, r * 0.35, 16)
 	match kind:
@@ -285,6 +340,10 @@ func _build_landmark() -> void:
 			_poly(n, PackedVector2Array([Vector2(-30, 0), Vector2(30, 0), Vector2(30, -80), Vector2(-30, -80)]), Color("#2a1e1a"))
 			_poly(n, PackedVector2Array([Vector2(60, -70), Vector2(110, -70), Vector2(110, -120), Vector2(60, -120)]), Color("#ffb066"), true, 1.2)
 			_add_light("landmark", p + Vector2(80, 10), Vector2(380, 190), Color("#ffb066"), 0.7, 90)
+		"mushroom_tree" when KIT_ON:
+			_poly(n, ellipse(Vector2(0, 0), 170, 60, 20), Color(0, 0, 0, 0.35), false)
+			_kit_sprite(n, "glowcap_l", 420.0)
+			_add_light("landmark", p, Vector2(460, 230), Color("#5fe0e8"), 1.0, 200)
 		"mushroom_tree":
 			_poly(n, PackedVector2Array([Vector2(-30, 0), Vector2(30, 0), Vector2(20, -220), Vector2(-20, -220)]), Color("#cfc6b0"))
 			_poly(n, ellipse(Vector2(0, -240), 190, 80, 24, 0.06), Color("#3ab8c8"), true, 0.9)
@@ -383,6 +442,8 @@ func add_spawn(id: String, pos: Vector2, extra := {}) -> Dictionary:
 	var art := Node2D.new()
 	n.add_child(art)
 	match id:
+		"glowcap" when KIT_ON:
+			_kit_sprite(art, ["glowcap_s", "glowcap_m"][int(absf(pos.x)) % 2], 96.0)
 		"glowcap":
 			for k in 3:
 				var o := Vector2((k - 1) * 18, -(k % 2) * 6)

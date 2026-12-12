@@ -8,6 +8,7 @@ render_mode unshaded;
 
 uniform bool standing = false;
 uniform float emission = 0.0;      // self-light (glowing plants, lures, water sheen)
+uniform float glow_pick = 0.0;     // kit sprites: only the cyan/blue-glow pixels self-light (glowcaps, the trees' veins)
 
 varying vec2 v_world;
 varying vec2 v_foot;
@@ -26,5 +27,9 @@ void fragment() {
 	}
 	vec3 light = fs_ambient.rgb + fs_lights(gp, v_world, n, standing);
 	vec3 c = COLOR.rgb * light + COLOR.rgb * emission;
+	if (glow_pick > 0.0) {
+		float cyan = smoothstep(0.30, 0.65, min(COLOR.g, COLOR.b) - COLOR.r * 0.6) * smoothstep(0.45, 0.85, COLOR.b);
+		c += COLOR.rgb * cyan * glow_pick;
+	}
 	COLOR = vec4(fs_tonemap(fs_atmosphere(c, v_world, SCREEN_UV)), COLOR.a);
 }

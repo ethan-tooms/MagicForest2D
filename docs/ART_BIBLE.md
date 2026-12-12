@@ -14,6 +14,8 @@
 > - clean flat texture
 > - true turnarounds
 >
+> **Kit sample (2026-12-12):** the Glowcap Hollow sheet is cut into 20 sprites (`tools/art/cut_kit.py` → `game/assets/kit/hollow/`) and used in the Hollow clearings with `--kit`; screenshots in `docs/art/kit_sample/`. A sample, not the art bucket.
+>
 > The sections below (v3) stay as history and for their production conventions (camera, scale, the reserved amber, lighting), which still apply.
 
 **Status:** v3 (2026-12-08). **The visual foundation is approved (D-032).** Every new asset must match the two approved references below and the conventions in this document. Refinements that reinforce the direction are welcome; a substantially different style needs a discussion with the owner first. *v2 (candidate pipelines) and v1 (side-view pixel art) are superseded.*

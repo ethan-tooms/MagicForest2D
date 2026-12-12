@@ -107,6 +107,8 @@ void fragment() {
 		_load(start, RunGraph.node(start)["entry"], false)
 	else:
 		_go_hub(false)
+	if "--kit" in args:
+		GreyboxClearing.KIT_ON = true          # art-kit sample (Glowcap Hollow sheet)
 	if "--g2-shots" in args:
 		var g2s := preload("res://scripts/meta/g2_shots.gd").new()
 		g2s.main = self
