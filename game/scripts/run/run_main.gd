@@ -5,7 +5,7 @@ extends Node
 
 const FADE := 0.22
 const NAMES := {"glowcap": "Glowcap", "fen_pearl_rice": "Fen-pearl rice", "thornberry": "Thornberry",
-	"moonroot_sap": "Moonroot sap"}
+	"moonroot_sap": "Moonroot sap", "tallow": "Tallow"}
 
 var clearing: GreyboxClearing
 var _fade: ColorRect
@@ -15,6 +15,10 @@ var _hud: Label
 var _graph: Label
 var _summary: PanelContainer
 var _busy := false
+var _toast: Label
+var _vignette: ColorRect
+var _oil_bar: ColorRect
+var _oil_back: ColorRect
 
 
 func _ready() -> void:
@@ -22,7 +26,7 @@ func _ready() -> void:
 	ui.layer = 20
 	add_child(ui)
 	_hud = _label(ui, 20, Vector2(24, 18), Color("#e8e4d8"))
-	_graph = _label(ui, 18, Vector2(24, 120), Color("#c8d0e8"))
+	_graph = _label(ui, 18, Vector2(24, 160), Color("#c8d0e8"))
 	_graph.visible = false
 	_card = _label(ui, 54, Vector2(0, 360), Color("#f0ecdf"))
 	_card.size = Vector2(1920, 80)
@@ -32,12 +36,46 @@ func _ready() -> void:
 	_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_card.modulate.a = 0.0
 	_sub.modulate.a = 0.0
+	_vignette = ColorRect.new()
+	_vignette.size = Vector2(1920, 1080)
+	_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vm := ShaderMaterial.new()
+	var vs := Shader.new()
+	vs.code = """shader_type canvas_item;
+uniform float warn = 0.0;
+uniform float flash = 0.0;
+void fragment() {
+	vec2 d = UV - 0.5;
+	float r = length(d * vec2(1.78, 1.0));
+	float edge = smoothstep(0.35, 0.95, r);
+	vec3 col = mix(vec3(0.0), vec3(0.9, 0.2, 0.15), flash);
+	COLOR = vec4(col, clamp(edge * (warn * 0.95 + flash * 0.6), 0.0, 1.0));
+}"""
+	vm.shader = vs
+	_vignette.material = vm
+	ui.add_child(_vignette)
+	_oil_back = ColorRect.new()
+	_oil_back.position = Vector2(70, 101)
+	_oil_back.size = Vector2(260, 14)
+	_oil_back.color = Color(0.05, 0.05, 0.08, 0.8)
+	ui.add_child(_oil_back)
+	_oil_bar = ColorRect.new()
+	_oil_bar.position = Vector2(72, 103)
+	_oil_bar.size = Vector2(256, 10)
+	_oil_bar.color = Color("#ffb066")
+	ui.add_child(_oil_bar)
+	_toast = _label(ui, 28, Vector2(0, 930), Color("#f4e8d0"))
+	_toast.size = Vector2(1920, 40)
+	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast.modulate.a = 0.0
 	_fade = ColorRect.new()
 	_fade.color = Color(0.01, 0.01, 0.03, 1.0)
 	_fade.size = Vector2(4000, 3000)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(_fade)
 	RunState.basket_changed.connect(_update_hud)
+	RunState.dawn.connect(_on_dawn)
+	RunState.lantern_died.connect(func(): toast("Your lantern is out. Something in the dark has noticed."))
 	var seed_v := -1
 	var start := RunGraph.START
 	for a in OS.get_cmdline_user_args():
@@ -51,6 +89,10 @@ func _ready() -> void:
 		var pr := preload("res://scripts/run/run_probe.gd").new()
 		pr.main = self
 		add_child(pr)
+	if "--g1-probe" in OS.get_cmdline_user_args():
+		var gp := preload("res://scripts/run/g1_probe.gd").new()
+		gp.main = self
+		add_child(gp)
 	if "--run-shots" in OS.get_cmdline_user_args():
 		var cap := preload("res://scripts/run/run_shots.gd").new()
 		cap.main = self
@@ -70,6 +112,7 @@ func _label(parent: Node, size_px: int, pos: Vector2, col: Color) -> Label:
 
 func _load(id: String, slot: String, fade_out := true) -> void:
 	_busy = true
+	RunState.running = false
 	if fade_out:
 		var t := create_tween()
 		t.tween_property(_fade, "color:a", 1.0, FADE)
@@ -79,6 +122,7 @@ func _load(id: String, slot: String, fade_out := true) -> void:
 		clearing = null
 		await get_tree().process_frame
 	if id == "home":
+		RunState.current = "home"
 		_show_summary()
 		_busy = false
 		return
@@ -89,6 +133,9 @@ func _load(id: String, slot: String, fade_out := true) -> void:
 	clearing.setup(ClearingLayout.build(id, RunState.night_seed))
 	clearing.spawn_at(slot)
 	clearing.exit_reached.connect(_on_exit)
+	clearing.caught.connect(_on_caught)
+	clearing.message.connect(toast)
+	RunState.running = true
 	_update_hud()
 	var t2 := create_tween()
 	t2.tween_property(_fade, "color:a", 0.0, FADE)
@@ -118,6 +165,49 @@ func _on_exit(slot: String) -> void:
 	_load.call_deferred(String(e["to"]), String(e.get("to_slot", "")))
 
 
+func _process(_delta: float) -> void:
+	var w := 0.0
+	var f := 0.0
+	if clearing and is_instance_valid(clearing):
+		w = clearing.warning
+		f = clearing.flash
+	(_vignette.material as ShaderMaterial).set_shader_parameter("warn", w)
+	(_vignette.material as ShaderMaterial).set_shader_parameter("flash", f)
+	_oil_bar.size.x = 256.0 * RunState.oil
+	_oil_bar.color = Color("#ff5a40") if RunState.oil < 0.2 else Color("#ffb066")
+	if Engine.get_process_frames() % 15 == 0:
+		_update_hud()
+
+
+func toast(text: String) -> void:
+	_toast.text = text
+	var t := create_tween()
+	t.tween_property(_toast, "modulate:a", 1.0, 0.2)
+	t.tween_interval(2.4)
+	t.tween_property(_toast, "modulate:a", 0.0, 0.6)
+
+
+func _on_caught() -> void:
+	if _busy or clearing == null:
+		return
+	toast("The Gloamjaw drags you away into the dark...")
+	var entry := String(clearing.L["entry"])
+	var exits: Dictionary = clearing.L["exits"]
+	var pick := ""
+	for sl in exits:
+		if sl != entry:
+			pick = sl
+			break
+	if pick == "":
+		pick = exits.keys()[0]
+	_load.call_deferred(String(exits[pick]["to"]), String(exits[pick].get("to_slot", "")))
+
+
+func _on_dawn() -> void:
+	toast("Dawn. The forest sweeps you home.")
+	_load.call_deferred("home", "")
+
+
 func _update_hud() -> void:
 	var lines := PackedStringArray()
 	var id := RunState.current
@@ -128,7 +218,10 @@ func _update_hud() -> void:
 	for k in RunState.basket:
 		items.append("%s ×%d" % [NAMES.get(k, k), RunState.basket[k]])
 	lines.append("Basket: " + (", ".join(items) if not items.is_empty() else "empty"))
-	lines.append("Lantern: %s   (L)        night %d · seed %d" % ["bright" if RunState.lantern_bright else "dim", RunState.night, RunState.night_seed])
+	var mins := int(RunState.clock * 8.0 * 60.0)          # moonrise 22:00 to dawn 06:00
+	lines.append("Lantern: %s  (L bright/dim · Q shutter)   Lures: %d (F)   %02d:%02d   night %d · seed %d" % [RunState.lantern,
+		RunState.lures, (22 + mins / 60) % 24, mins % 60, RunState.night, RunState.night_seed])
+	lines.append("Oil:")
 	_hud.text = "\n".join(lines)
 	var g := PackedStringArray(["Run graph (F9):"])
 	for nid in RunGraph.NODES:
@@ -155,11 +248,22 @@ func _show_summary() -> void:
 	_summary.add_theme_stylebox_override("panel", sb)
 	var v := VBoxContainer.new()
 	_summary.add_child(v)
-	var lines := PackedStringArray(["Home before dawn", ""])
+	var lines := PackedStringArray(["Swept home at dawn" if RunState.ended == "dawn" else "Home before dawn", ""])
+	RunState.running = false
 	if RunState.basket.is_empty():
 		lines.append("Your basket is empty.")
+	var qsum := {}
+	for it in RunState.items:
+		qsum[it["id"]] = float(qsum.get(it["id"], 0.0)) + float(it["q"])
 	for k in RunState.basket:
-		lines.append("  %s  ×%d" % [NAMES.get(k, k), RunState.basket[k]])
+		var avg := float(qsum[k]) / float(RunState.basket[k])
+		lines.append("  %s  ×%d   quality %d%%" % [NAMES.get(k, k), RunState.basket[k], int(round(avg * 100.0))])
+	lines.append("")
+	lines.append("Oil left: %d%%" % int(round(RunState.oil * 100.0)))
+	if not RunState.losses.is_empty():
+		lines.append("What the night cost you:")
+		for ls in RunState.losses:
+			lines.append("  · " + ls)
 	lines.append("")
 	var route := PackedStringArray()
 	for p in RunState.path:

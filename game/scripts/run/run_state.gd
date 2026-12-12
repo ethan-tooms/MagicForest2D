@@ -1,17 +1,31 @@
 extends Node
-## B10 R-3: RunState (autoload). What carries between clearings during one night: the seed, where you are,
-## which areas you've entered, the basket and the lantern. G-1 adds oil and the night clock here.
+## B10 R-3 + G-1: RunState (autoload). What carries between clearings during one night: the seed, where you are,
+## the basket (each item with its quality), the lantern and its oil (the run's clock, D-045), the night clock,
+## lures, and what you lost (for the haul summary).
 
 signal basket_changed
+signal oil_changed
+signal lantern_died
+signal dawn
+
+const T := preload("res://scripts/run/run_tuning.gd")
 
 var night_seed := 1
 var night := 0                       # nights played this session
 var current := ""
 var path: Array[String] = []         # clearings visited this night, in order
 var areas_seen: Array[String] = []
-var basket := {}                     # ingredient id (String) -> count
-var picked_by_area := {}             # area -> count (for the haul summary)
-var lantern_bright := true
+var items: Array = []                # [{id, area, q}] in picking order
+var basket := {}                     # id -> count (derived from items)
+var losses: Array[String] = []       # lines for the haul summary
+var lantern := "bright"              # bright / dim / shut / out
+var oil := 1.0
+var clock := 0.0                     # 0 = moonrise, 1 = dawn
+var lures := 3
+var waystone_used := false
+var moth_swarm := false              # set each frame by the moths
+var running := false                 # the clock and oil only run while you're in a clearing
+var ended := ""                      # "" / "home" / "dawn"
 
 
 func new_night(seed_value: int = -1) -> void:
@@ -20,10 +34,15 @@ func new_night(seed_value: int = -1) -> void:
 	current = ""
 	path.clear()
 	areas_seen.clear()
-	basket.clear()
-	picked_by_area.clear()
-	lantern_bright = true
-	basket_changed.emit()
+	items.clear()
+	losses.clear()
+	lantern = "bright"
+	oil = 1.0
+	clock = 0.0
+	lures = T.LURES_PER_NIGHT
+	waystone_used = false
+	ended = ""
+	_rebuild()
 
 
 func enter(id: String) -> bool:
@@ -37,14 +56,84 @@ func enter(id: String) -> bool:
 	return true
 
 
-func add_item(id: String, area: String, n: int = 1) -> void:
-	basket[id] = int(basket.get(id, 0)) + n
-	picked_by_area[area] = int(picked_by_area.get(area, 0)) + n
+func _process(delta: float) -> void:
+	if not running or ended != "":
+		return
+	var rate := 0.0
+	match lantern:
+		"bright": rate = T.OIL_BRIGHT
+		"dim": rate = T.OIL_DIM
+	if moth_swarm and lantern != "shut" and lantern != "out":
+		rate *= T.OIL_MOTHS
+	if rate > 0.0:
+		use_oil(rate * delta)
+	clock = minf(1.0, clock + delta / T.NIGHT_LENGTH)
+	if clock >= 1.0:
+		ended = "dawn"
+		_dawn_penalty()
+		dawn.emit()
+
+
+func use_oil(amount: float, why := "") -> void:
+	if lantern == "out":
+		return
+	oil = maxf(0.0, oil - amount)
+	if why != "":
+		losses.append(why)
+	oil_changed.emit()
+	if oil <= 0.0:
+		lantern = "out"
+		lantern_died.emit()
+
+
+func add_oil(amount: float) -> void:
+	oil = minf(1.0, oil + amount)
+	if lantern == "out" and oil > 0.0:
+		lantern = "dim"
+	oil_changed.emit()
+
+
+func set_lantern(state: String) -> void:
+	if lantern == "out":
+		return
+	lantern = state
+
+
+func add_item(id: String, area: String, q: float = 1.0) -> void:
+	items.append({"id": id, "area": area, "q": clampf(q, 0.1, 1.0)})
+	_rebuild()
+
+
+func take_items(n: int, why: String) -> Array:
+	"""Removes n random items (a hit knocks them loose; the Gloamjaw takes them). Returns what was taken."""
+	var out: Array = []
+	for i in mini(n, items.size()):
+		out.append(items.pop_at(randi() % items.size()))
+	if not out.is_empty():
+		losses.append("%s (%d item%s)" % [why, out.size(), "" if out.size() == 1 else "s"])
+	_rebuild()
+	return out
+
+
+func _dawn_penalty() -> void:
+	var n := items.size() / 3
+	for i in n:
+		var it: Dictionary = items[items.size() - 1 - i]
+		it["q"] = maxf(0.1, float(it["q"]) - T.DAWN_PENALTY)
+	if n > 0:
+		losses.append("Swept home at dawn: the freshest %d item%s bruised" % [n, "" if n == 1 else "s"])
+
+
+func _rebuild() -> void:
+	basket.clear()
+	for it in items:
+		basket[it["id"]] = int(basket.get(it["id"], 0)) + 1
 	basket_changed.emit()
 
 
 func total() -> int:
-	var t := 0
-	for k in basket:
-		t += int(basket[k])
-	return t
+	return items.size()
+
+
+func light_radius() -> float:
+	return float(T.LIGHT_R[lantern])

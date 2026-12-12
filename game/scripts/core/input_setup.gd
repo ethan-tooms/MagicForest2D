@@ -12,6 +12,9 @@ const KEY_ACTIONS := {
 	"jump": [KEY_SPACE],
 	"toggle_lantern": [KEY_L],
 	"interact": [KEY_E],
+	"shutter": [KEY_Q],                 # G-1: close the lantern's shutter (dark at once, no oil used)
+	"sneak": [KEY_CTRL, KEY_C],         # G-1: slow, silent walk
+	"throw_lure": [KEY_F],              # G-1: throw a small light
 	"toggle_debug": [KEY_F3],
 	"compare_reference": [KEY_F4],
 	"camera_reset": [KEY_HOME],
@@ -59,3 +62,7 @@ func _add_gamepad() -> void:
 	var iy := InputEventJoypadButton.new()          # FS-6: Y dims / brightens the lantern
 	iy.button_index = JOY_BUTTON_Y
 	InputMap.action_add_event("toggle_lantern", iy)
+	for pair in [["shutter", JOY_BUTTON_LEFT_SHOULDER], ["sneak", JOY_BUTTON_LEFT_STICK], ["throw_lure", JOY_BUTTON_X]]:
+		var jb := InputEventJoypadButton.new()
+		jb.button_index = pair[1]
+		InputMap.action_add_event(pair[0], jb)

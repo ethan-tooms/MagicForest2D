@@ -5,6 +5,13 @@ extends Node2D
 ## Every placeholder is drawn by one function per kind (_draw_kind), so the real art replaces it one kind at a time.
 
 signal exit_reached(slot: String)
+signal caught                        # the Gloamjaw's catch: the director ejects you to the next clearing
+signal message(text: String)
+
+const T := preload("res://scripts/run/run_tuning.gd")
+const HARVEST := {"glowcap": "pluck", "fen_pearl_rice": "hold", "thornberry": "timed", "moonroot_sap": "steady_dark"}
+const DIR_VEC := {"e": Vector2(1, 0), "se": Vector2(1, 1), "s": Vector2(0, 1), "sw": Vector2(-1, 1), "w": Vector2(-1, 0),
+	"nw": Vector2(-1, -1), "n": Vector2(0, -1), "ne": Vector2(1, -1)}
 
 const SLICE_DIR := "res://assets/forest/clearing_01"
 const PICK_RANGE := 80.0
@@ -24,7 +31,17 @@ var player: ForestPlayer
 var anim: ForagerAnim
 var camera: FollowCamera
 var tuning: PlayerTuning
-var spawns: Array = []               # [{id, pos, node, light, picked}]
+var spawns: Array = []               # [{id, pos, node, ring, light, picked, q?, false_light?, owner?, kind?}]
+var creatures: Array = []
+var lures_out: Array = []            # [{pos, node, light, life}]
+var water_polys: Array = []
+var warning := 0.0                   # 0..1: the Gloamjaw's warning (the director darkens the screen edge)
+var flash := 0.0                     # a hit
+var _meter: Node2D
+var _meter_fill: Polygon2D
+var _meter_mark: Polygon2D
+var _harvest := {}                   # the active harvest action: {i, kind, t, fill}
+var _n_light := 0
 var _mats := {}
 var _picking := -1
 var _lantern_k := 1.0
@@ -55,9 +72,13 @@ func setup(layout: Dictionary) -> void:
 		_place(String(d["kind"]), d["pos"], float(d["r"]))
 	for d in L["foliage"]:
 		_place("foliage", d["pos"], float(d["r"]))
+	for w in L["water"]:
+		water_polys.append(w)
 	_build_landmark()
 	_build_spawns()
 	_build_player()
+	_build_meter()
+	_build_creatures()
 	_build_collision()
 	_build_exits()
 	camera = FollowCamera.new()
@@ -266,6 +287,7 @@ func _build_landmark() -> void:
 			_add_light("landmark", p + Vector2(0, 20), Vector2(260, 130), Color("#5fe0e8"), 0.35, 120)
 		"drowned_willow":
 			_poly(n, ellipse(Vector2(0, 10), 240, 90, 24, 0.1), Color("#1c3c48"), false, 0.25)
+			water_polys.append(_offset(ellipse(Vector2(0, 10), 240, 90, 24, 0.1), p))
 			_poly(n, PackedVector2Array([Vector2(-26, 0), Vector2(26, 0), Vector2(18, -180), Vector2(-18, -180)]), Color("#3a3830"))
 			for k in 9:
 				var x := (k - 4) * 36.0
@@ -273,6 +295,7 @@ func _build_landmark() -> void:
 			_add_light("landmark", p, Vector2(380, 190), Color("#5ad0c0"), 0.6, 40)
 		"moon_pool":
 			_poly(n, ellipse(Vector2(0, 0), 200, 90, 24, 0.08), Color("#3a6a90"), false, 0.6)
+			water_polys.append(_offset(ellipse(Vector2(0, 0), 200, 90, 24, 0.08), p))
 			_add_light("landmark", p, Vector2(360, 180), Color("#a8c8ff"), 0.6, 30)
 		"antler_stone":
 			_poly(n, PackedVector2Array([Vector2(-34, 0), Vector2(34, 0), Vector2(24, -170), Vector2(-20, -180)]), Color("#6a6458"))
@@ -285,6 +308,8 @@ func _build_landmark() -> void:
 			_poly(n, PackedVector2Array([Vector2(-40, 0), Vector2(40, 0), Vector2(30, -230), Vector2(-26, -240)]), Color("#6a6a74"))
 			_poly(n, ellipse(Vector2(0, -120), 14, 30, 10), AMBER, true, 1.2)
 			_add_light("landmark", p, Vector2(300, 150), AMBER, 0.55, 120)
+			spawns.append({"id": "waystone", "kind": "waystone", "pos": p + Vector2(0, 40), "node": null,
+				"ring": _poly(n, ellipse(Vector2(0, 40), 70, 30, 24), Color(AMBER, 0.0), false, 1.0), "light": "", "picked": false})
 		"moonroot":
 			for s in [-1, 1]:
 				_poly(n, PackedVector2Array([Vector2(s * 170 - 40, 0), Vector2(s * 170 + 40, 0), Vector2(s * 40, -300), Vector2(s * 10, -300)]), Color("#4a5078"), true, 0.25)
@@ -297,41 +322,117 @@ func _build_landmark() -> void:
 const ING_LOOK := {
 	"glowcap": [Color("#3ab8c8"), Color("#5fe0e8")], "fen_pearl_rice": [Color("#d8e0d0"), Color("#c8f0e0")],
 	"thornberry": [Color("#a01830"), Color("#ff6080")], "moonroot_sap": [Color("#7aa0ff"), Color("#a8c0ff")],
+	"tallow": [Color("#e8d8b0"), Color("#ffc890")],
 }
 
 
+static func _offset(pts: PackedVector2Array, o: Vector2) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for q in pts:
+		out.append(q + o)
+	return out
+
+
 func _build_spawns() -> void:
-	for i in L["spawns"].size():
-		var s: Dictionary = L["spawns"][i]
-		var id := String(s["id"])
-		var n := Node2D.new()
-		n.position = s["pos"]
-		n.name = "Spawn_%s" % id
-		world.add_child(n)
-		var lk: Array = ING_LOOK[id]
-		var ring := _poly(n, ellipse(Vector2.ZERO, 46, 20, 24), Color(AMBER, 0.0), false, 1.0)
-		match id:
-			"glowcap":
-				for k in 3:
-					var o := Vector2((k - 1) * 18, -k % 2 * 6)
-					_poly(n, PackedVector2Array([o + Vector2(-4, 0), o + Vector2(4, 0), o + Vector2(3, -24), o + Vector2(-3, -24)]), Color("#d8d0c0"))
-					_poly(n, ellipse(o + Vector2(0, -26), 16, 9, 12), lk[0], true, 1.0)
-			"fen_pearl_rice":
-				for k in 7:
-					var x := (k - 3) * 6.0
-					_poly(n, PackedVector2Array([Vector2(x - 2, 0), Vector2(x + 2, 0), Vector2(x * 1.6, -40)]), Color("#a8b090"))
-					_poly(n, ellipse(Vector2(x * 1.6, -42), 4, 6, 8), lk[0], true, 0.8)
-			"thornberry":
-				_poly(n, PackedVector2Array([Vector2(-3, 0), Vector2(3, 0), Vector2(10, -50), Vector2(4, -52)]), Color("#5a3424"))
-				for k in 6:
-					_poly(n, ellipse(Vector2(randf_range(-14, 18), -14 - k * 6), 6, 6, 8), lk[0], true, 0.35)
-			"moonroot_sap":
-				_poly(n, ellipse(Vector2(0, -8), 30, 14, 14), Color("#34344a"))
-				for k in 4:
-					_poly(n, ellipse(Vector2(-12 + k * 8, -16 - (k % 2) * 6), 5, 7, 8), lk[0], true, 1.0)
-		var lname := "spawn_%d" % i
-		_add_light(lname, s["pos"], Vector2(120, 60), lk[1], 0.45, 30)
-		spawns.append({"id": id, "pos": s["pos"], "node": n, "ring": ring, "light": lname, "picked": false})
+	for s in L["spawns"]:
+		add_spawn(String(s["id"]), s["pos"])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = RunGraph.clearing_seed(RunState.night_seed, L["id"]) + 7
+	if L["kind"] == "forage" and rng.randf() < 0.35:       # a rare tallow lump: a little oil
+		var p := Vector2(rng.randf_range(-0.6, 0.6) * L["rx"], rng.randf_range(-0.6, 0.6) * L["ry"])
+		add_spawn("tallow", p)
+
+
+func add_spawn(id: String, pos: Vector2, extra := {}) -> Dictionary:
+	"""An ingredient (or tallow, a dropped item, or a Gloamjaw false light: same look, that's the point)."""
+	var n := Node2D.new()
+	n.position = pos
+	n.name = "Spawn_%s" % id
+	world.add_child(n)
+	var lk: Array = ING_LOOK[id]
+	var ring := _poly(n, ellipse(Vector2.ZERO, 46, 20, 24), Color(AMBER, 0.0), false, 1.0)
+	var art := Node2D.new()
+	n.add_child(art)
+	match id:
+		"glowcap":
+			for k in 3:
+				var o := Vector2((k - 1) * 18, -(k % 2) * 6)
+				_poly(art, PackedVector2Array([o + Vector2(-4, 0), o + Vector2(4, 0), o + Vector2(3, -24), o + Vector2(-3, -24)]), Color("#d8d0c0"))
+				_poly(art, ellipse(o + Vector2(0, -26), 16, 9, 12), lk[0], true, 1.0)
+		"fen_pearl_rice":
+			for k in 7:
+				var x := (k - 3) * 6.0
+				_poly(art, PackedVector2Array([Vector2(x - 2, 0), Vector2(x + 2, 0), Vector2(x * 1.6, -40)]), Color("#a8b090"))
+				_poly(art, ellipse(Vector2(x * 1.6, -42), 4, 6, 8), lk[0], true, 0.8)
+		"thornberry":
+			_poly(art, PackedVector2Array([Vector2(-3, 0), Vector2(3, 0), Vector2(10, -50), Vector2(4, -52)]), Color("#5a3424"))
+			for k in 6:
+				_poly(art, ellipse(Vector2(-14 + (k * 37) % 32, -14 - k * 6), 6, 6, 8), lk[0], true, 0.35)
+		"moonroot_sap":
+			_poly(art, ellipse(Vector2(0, -8), 30, 14, 14), Color("#34344a"))
+			for k in 4:
+				_poly(art, ellipse(Vector2(-12 + k * 8, -16 - (k % 2) * 6), 5, 7, 8), lk[0], true, 1.0)
+		"tallow":
+			_poly(art, ellipse(Vector2(0, -10), 18, 12, 12), lk[0], true, 0.5)
+			_poly(art, ellipse(Vector2(-4, -16), 6, 4, 8), Color("#fff0d0"), true, 0.8)
+	var lname := "spawn_%d" % _n_light
+	_n_light += 1
+	_add_light(lname, pos, Vector2(120, 60), lk[1], 0.45, 30)
+	var d := {"id": id, "pos": pos, "node": n, "art": art, "ring": ring, "light": lname, "picked": false,
+		"phase": randf() * TAU}
+	d.merge(extra, true)
+	spawns.append(d)
+	return d
+
+
+func set_false_light_shown(s: Dictionary, shown: bool) -> void:
+	if s["picked"]:
+		return
+	var n: Node2D = s["node"]
+	var k := 1.0 if shown else 0.0
+	n.modulate.a = move_toward(n.modulate.a, 0.15 + 0.85 * k, 0.05)
+	lighting.set_power(String(s["light"]), 0.45 * n.modulate.a)
+
+
+func _build_creatures() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = RunGraph.clearing_seed(RunState.night_seed, L["id"]) + 99
+	var area := String(L["area"])
+	var id := String(L["id"])
+	if id == "hollow_glowcap" or (id == "hollow_arch" and rng.randf() < 0.5):
+		for k in (2 if id == "hollow_glowcap" else 1):
+			var host: Vector2 = L["spawns"][k % maxi(1, L["spawns"].size())]["pos"] if not L["spawns"].is_empty() else Vector2(200, -100)
+			_spawn(MothsGB.new(), host + Vector2(0, -40))
+	if area == "fen" and not water_polys.is_empty():
+		_spawn(GlasswaderGB.new(), _centre(water_polys[0]))
+	if area == "thorn":
+		var p: Vector2 = L["landmark"]["pos"] + Vector2(rng.randf_range(-260, 260), rng.randf_range(100, 220))
+		_spawn(BramblebackGB.new(), p)
+	var late: bool = L["kind"] == "forage" and RunState.clock > T.GLOAM_LATE and rng.randf() < 0.6
+	if area == "deep" or late or RunState.lantern == "out":
+		var entry_a := deg_to_rad(float(ClearingLayout.SLOT_ANGLE[L["entry"]]))
+		var a := entry_a + PI + rng.randf_range(-0.7, 0.7)
+		var g: GloamjawGB = GloamjawGB.new()
+		_spawn(g, Vector2(cos(a) * L["rx"] * 1.04, sin(a) * L["ry"] * 1.04))
+		g.place(g.position)
+		var ing := String(L["recipe"]["ingredient"])
+		for k in 2:
+			var b := a + (k - 0.5) * 0.5
+			var fp := Vector2(cos(b) * L["rx"] * 0.8, sin(b) * L["ry"] * 0.8)
+			g.lures.append(add_spawn(ing, fp, {"false_light": true, "owner": g}))
+
+
+func _spawn(c: CreatureGB, at: Vector2) -> void:
+	world.add_child(c)
+	c.setup(self, at)
+	creatures.append(c)
+
+
+static func _centre(poly: PackedVector2Array) -> Vector2:
+	var c := Vector2.ZERO
+	for q in poly:
+		c += q
+	return c / maxi(1, poly.size())
 
 
 # ------------------------------------------------------------------ the forager (the slice's, unchanged)
@@ -455,25 +556,150 @@ func _build_exits() -> void:
 				exit_reached.emit(slot))
 
 
-# ------------------------------------------------------------------ gathering and lantern
+# ------------------------------------------------------------------ senses (what the creatures ask)
+func player_in_water() -> bool:
+	for w: PackedVector2Array in water_polys:
+		if Geometry2D.is_point_in_polygon(player.global_position, w):
+			return true
+	return false
+
+
+func player_hidden() -> bool:
+	if player.is_running():
+		return false
+	for f in L["foliage"]:
+		var d: Vector2 = player.global_position - f["pos"]
+		if Vector2(d.x, d.y * 2.0).length() < float(f["r"]) * 1.1:
+			return true
+	return false
+
+
+func player_noise() -> float:
+	var sp := player.ground_speed()
+	var n := 0.0
+	if not _harvest.is_empty() or anim.state == "harvest":
+		n = T.NOISE["harvest"]
+	elif sp < 8.0:
+		n = T.NOISE["still"]
+	elif Input.is_action_pressed("sneak"):
+		n = T.NOISE["sneak"]
+	elif player.is_running():
+		n = T.NOISE["run"]
+	else:
+		n = T.NOISE["walk"]
+	if player_in_water() and sp > 8.0:
+		n += T.NOISE_WATER
+	return n
+
+
+func inside_walkable(p: Vector2, k := 1.0) -> bool:
+	return ClearingLayout._inside(L, p, k)
+
+
+func random_water_point(near: Vector2, r: float) -> Vector2:
+	for tries in 20:
+		var q := near + Vector2(randf_range(-r, r), randf_range(-r, r) * 0.5)
+		for w: PackedVector2Array in water_polys:
+			if Geometry2D.is_point_in_polygon(q, w):
+				return q
+	return near
+
+
+func lantern_offset() -> Vector2:
+	return player.lantern_offset if player.lantern_offset is Vector2 else Vector2(40, -90)
+
+
+func nearest_lure(p: Vector2, r: float) -> Vector2:
+	var best := Vector2.INF
+	var bd := r
+	for lu in lures_out:
+		var d: float = p.distance_to(lu["pos"])
+		if d < bd:
+			bd = d
+			best = lu["pos"]
+	return best
+
+
+func avoid_false_lights(p: Vector2) -> Vector2:
+	for s in spawns:
+		if s.get("false_light", false) and p.distance_to(s["pos"]) < 170.0:
+			p = s["pos"] + (p - s["pos"]).normalized() * 170.0
+	return p
+
+
+# ------------------------------------------------------------------ consequences (D-045: oil, never health)
+func hit_player(why: String, from: Vector2, oil: float, drop: bool) -> void:
+	RunState.use_oil(oil, why + ": lantern oil spilled")
+	var away := player.global_position - from
+	away = Vector2(away.x, away.y * 2.0).normalized()
+	player.external_push = Vector2(away.x, away.y * 0.5) * 520.0
+	flash = 1.0
+	_cancel_harvest()
+	if drop:
+		var taken := RunState.take_items(randi_range(T.HIT_DROP.x, T.HIT_DROP.y), why + ": items knocked loose")
+		for it in taken:
+			var q := player.global_position + Vector2.from_angle(randf() * TAU) * randf_range(70, 130) * Vector2(1, 0.5)
+			if not inside_walkable(q, 0.92):
+				q = player.global_position * 0.9
+			add_spawn(String(it["id"]), q, {"dropped": true, "q": it["q"], "area": it["area"]})
+	message.emit(why + "!")
+
+
+func shriek(at: Vector2) -> void:
+	message.emit("A Glasswader shrieks: everything here is alert!")
+	for c in creatures:
+		if c.global_position != at:
+			c.alert(at)
+
+
+func gloam_catch() -> void:
+	var n := int(ceil(RunState.total() * T.CATCH_BASKET))
+	RunState.take_items(n, "The Gloamjaw caught you and took part of your basket")
+	RunState.use_oil(T.CATCH_OIL)
+	flash = 1.0
+	warning = 0.0
+	caught.emit()
+
+
+func set_warning(k: float) -> void:
+	warning = k
+
+
+# ------------------------------------------------------------------ lantern, gathering, tools
 func _process(delta: float) -> void:
 	_clock += delta
+	flash = maxf(0.0, flash - delta * 2.5)
 	RenderingServer.global_shader_parameter_set("fs_env", Vector4(_clock, 0.0, 0.0, 0.0))
-	var goal := 1.0 if RunState.lantern_bright else 0.0
-	_lantern_k = move_toward(_lantern_k, goal, delta * 4.0)
-	lighting.set_lantern(lerpf(0.45, 1.0, _lantern_k), lerpf(0.6, 1.0, _lantern_k), lerpf(0.4, 1.0, _lantern_k), 0.0, Vector2.ZERO)
+	var target_k: float = {"bright": 1.0, "dim": 0.45, "shut": 0.0, "out": 0.0}[RunState.lantern]
+	_lantern_k = move_toward(_lantern_k, target_k, delta * 4.0)
+	var flick := 0.0
+	if RunState.lantern != "out" and RunState.oil < 0.15:     # guttering
+		flick = (randf() - 0.5) * 0.5 * (1.0 - RunState.oil / 0.15)
+	lighting.set_lantern(_lantern_k, lerpf(0.5, 1.0, _lantern_k), _lantern_k, flick, Vector2.ZERO)
+	player.speed_scale = T.SNEAK_SCALE if Input.is_action_pressed("sneak") else 1.0
+	var hidden := player_hidden()
+	player.modulate.a = move_toward(player.modulate.a, 0.55 if hidden else 1.0, delta * 3.0)
+	RunState.moth_swarm = false            # the moths set it again this frame if they're on you
+	_tick_lures(delta)
+	for s in spawns:                       # real plants sway; false lights hang dead still (a tell)
+		if s["picked"] or s.get("false_light", false) or s.get("art") == null:
+			continue
+		(s["art"] as Node2D).rotation = sin(_clock * 1.4 + float(s["phase"])) * 0.06
+	if not _harvest.is_empty():
+		_tick_harvest(delta)
+		return
 	var best := -1
 	var bd := PICK_RANGE
 	for i in spawns.size():
 		var s: Dictionary = spawns[i]
 		var ring: Polygon2D = s["ring"]
-		if s["picked"]:
+		ring.color = Color(AMBER, 0.0)
+		if s["picked"] or (s.get("kind", "") == "waystone" and RunState.waystone_used):
 			continue
 		var d := player.global_position.distance_to(s["pos"])
 		if d < bd and _picking < 0:
 			bd = d
 			best = i
-		ring.color = Color(AMBER, 0.0)
 	if best >= 0:
 		(spawns[best]["ring"] as Polygon2D).color = Color(AMBER, 0.55 + 0.2 * sin(_clock * 5.0))
 		if Input.is_action_just_pressed("interact"):
@@ -481,29 +707,190 @@ func _process(delta: float) -> void:
 
 
 func _start_pick(i: int) -> void:
+	var s: Dictionary = spawns[i]
+	if s.get("false_light", false):
+		(s["owner"] as GloamjawGB).lure_touched(s)
+		return
+	if s.get("kind", "") == "waystone":
+		RunState.waystone_used = true
+		RunState.add_oil(T.OIL_WAYSTONE)
+		message.emit("You refill your lantern at the Waystone")
+		return
+	if s["id"] == "tallow":
+		_take(i, 1.0)
+		RunState.add_oil(T.OIL_TALLOW)
+		message.emit("Tallow: a little more oil")
+		return
+	if s.get("dropped", false):
+		_take(i, float(s["q"]))
+		return
 	_picking = i
-	var to: Vector2 = spawns[i]["pos"] - player.global_position
-	var idx := int(round(atan2(to.y * 2.0, to.x) / (PI / 4.0))) % 8
-	anim.face_toward(ForagerAnim.DIRS[(idx + 8) % 8])
+	var to: Vector2 = s["pos"] - player.global_position
+	var idx := int(round(atan2(to.y * 2.0, to.x) / (PI / 4.0)))
+	anim.face_toward(ForagerAnim.DIRS[(idx % 8 + 8) % 8])
 	player.override_input = Vector2.ZERO
-	anim.play_harvest()
+	var kind := String(HARVEST.get(s["id"], "pluck"))
+	if kind == "pluck":
+		anim.play_harvest()
+	else:
+		_harvest = {"i": i, "kind": kind, "t": 0.0, "fill": 0.0}
+		_meter.visible = true
+
+
+func _take(i: int, q: float) -> void:
+	var s: Dictionary = spawns[i]
+	s["picked"] = true
+	(s["node"] as Node2D).visible = false
+	lighting.set_power(String(s["light"]), 0.0)
+	if s["id"] != "tallow":
+		RunState.add_item(String(s["id"]), String(s.get("area", L["area"])), q)
+
+
+func _quality_now(q: float) -> float:
+	for c in creatures:                    # picked while something here is alarmed: hurried, bruised
+		if c.awareness >= 1.0 and not (c is MothsGB):
+			return q - 0.2
+	return q
+
+
+func _build_meter() -> void:
+	_meter = Node2D.new()
+	_meter.z_index = 70
+	_meter.visible = false
+	add_child(_meter)
+	var bg := Polygon2D.new()
+	bg.polygon = PackedVector2Array([Vector2(-60, -8), Vector2(60, -8), Vector2(60, 8), Vector2(-60, 8)])
+	bg.color = Color(0.05, 0.05, 0.08, 0.85)
+	_meter.add_child(bg)
+	var zone := Polygon2D.new()
+	zone.polygon = PackedVector2Array([Vector2(-12, -8), Vector2(12, -8), Vector2(12, 8), Vector2(-12, 8)])
+	zone.color = Color(AMBER, 0.35)
+	zone.name = "Zone"
+	_meter.add_child(zone)
+	_meter_fill = Polygon2D.new()
+	_meter_fill.color = AMBER
+	_meter.add_child(_meter_fill)
+	_meter_mark = Polygon2D.new()
+	_meter_mark.polygon = PackedVector2Array([Vector2(-2, -12), Vector2(2, -12), Vector2(2, 12), Vector2(-2, 12)])
+	_meter_mark.color = Color.WHITE
+	_meter.add_child(_meter_mark)
+
+
+func _tick_harvest(delta: float) -> void:
+	var h := _harvest
+	h["t"] = float(h["t"]) + delta
+	_meter.global_position = player.global_position + Vector2(0, -175)
+	var kind := String(h["kind"])
+	var held := Input.is_action_pressed("interact") or player.autopilot_input != null
+	(_meter.get_node("Zone") as Polygon2D).visible = kind == "timed"
+	_meter_mark.visible = kind == "timed"
+	match kind:
+		"hold", "steady_dark":
+			var dur := 1.2 if kind == "hold" else 2.0
+			if held:
+				h["fill"] = minf(1.0, float(h["fill"]) + delta / dur)
+			_set_fill(float(h["fill"]))
+			if float(h["fill"]) >= 1.0:
+				var q := 1.0
+				if kind == "steady_dark" and RunState.lantern == "bright":
+					q = 0.5
+					message.emit("The sap shrinks from bright light: dim the lantern for a full draw")
+				_finish(q)
+			elif not held and float(h["t"]) > 0.15:
+				if kind == "hold":
+					_finish(maxf(0.3, float(h["fill"])))     # let go early: some rice spills
+				else:
+					_cancel_harvest()
+		"timed":
+			var m := 0.5 + 0.5 * sin(float(h["t"]) * 3.6 - PI / 2.0)
+			_meter_mark.position.x = lerpf(-60.0, 60.0, m)
+			_set_fill(0.0)
+			if Input.is_action_just_pressed("interact") and float(h["t"]) > 0.2:
+				_finish(clampf(1.0 - absf(m - 0.5) * 2.4, 0.3, 1.0))
+			elif float(h["t"]) > 4.0:
+				_finish(0.4)
+
+
+func _set_fill(k: float) -> void:
+	_meter_fill.polygon = PackedVector2Array([Vector2(-60, -8), Vector2(-60 + 120 * k, -8), Vector2(-60 + 120 * k, 8), Vector2(-60, 8)])
+
+
+func _finish(q: float) -> void:
+	var i := int(_harvest["i"])
+	_harvest = {}
+	_meter.visible = false
+	anim.play_harvest()                    # the visual; the item is taken now with the action's quality
+	_take(i, _quality_now(q))
+	_picking = -2                          # wait for the animation's "done"
+
+
+func _cancel_harvest() -> void:
+	if not _harvest.is_empty():
+		_harvest = {}
+		_meter.visible = false
+	if _picking != -1:
+		anim.cancel_harvest()
+		player.override_input = null
+		_picking = -1
 
 
 func _on_harvest_event(ev: String) -> void:
-	if _picking < 0:
+	if _picking == -1:
 		return
-	if ev == "drop" or ev == "pop":
+	if (ev == "drop" or ev == "pop") and _picking >= 0:
 		var s: Dictionary = spawns[_picking]
 		if not s["picked"]:
-			s["picked"] = true
-			(s["node"] as Node2D).visible = false
-			lighting.set_power(String(s["light"]), 0.0)
-			RunState.add_item(String(s["id"]), String(L["area"]))
+			_take(_picking, _quality_now(1.0))
 	if ev == "done":
 		player.override_input = null
 		_picking = -1
 
 
+func throw_lure() -> void:
+	if RunState.lures <= 0 or RunState.lantern == "out":
+		return
+	RunState.lures -= 1
+	var dv: Vector2 = DIR_VEC.get(anim.direction, Vector2(0, 1))
+	var g := dv.normalized()
+	var target := player.global_position + Vector2(g.x, g.y * 0.5) * T.LURE_RANGE
+	for k in 10:
+		if inside_walkable(target, 0.95):
+			break
+		target = target.lerp(player.global_position, 0.2)
+	var n := Node2D.new()
+	n.position = player.global_position
+	world.add_child(n)
+	_poly(n, ellipse(Vector2(0, -8), 7, 7, 10), Color("#ffd8a0"), true, 2.0)
+	var lname := "lure_%d" % _n_light
+	_n_light += 1
+	_add_light(lname, target, Vector2(160, 80), Color("#ffb066"), 0.7, 30)
+	var lu := {"pos": target, "node": n, "light": lname, "life": T.LURE_LIFE}
+	lures_out.append(lu)
+	var tw := create_tween()
+	tw.tween_property(n, "position", target, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	message.emit("You throw a lure (%d left)" % RunState.lures)
+	RunState.basket_changed.emit()
+
+
+func _tick_lures(delta: float) -> void:
+	for lu in lures_out.duplicate():
+		lu["life"] = float(lu["life"]) - delta
+		var k := clampf(float(lu["life"]) / 2.0, 0.0, 1.0)
+		lighting.set_power(String(lu["light"]), 0.7 * k)
+		if float(lu["life"]) <= 0.0:
+			(lu["node"] as Node2D).queue_free()
+			lures_out.erase(lu)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_lantern"):
-		RunState.lantern_bright = not RunState.lantern_bright
+		if RunState.lantern == "bright":
+			RunState.set_lantern("dim")
+		else:
+			RunState.set_lantern("bright")
+		RunState.basket_changed.emit()
+	elif event.is_action_pressed("shutter"):
+		RunState.set_lantern("dim" if RunState.lantern == "shut" else "shut")
+		RunState.basket_changed.emit()
+	elif event.is_action_pressed("throw_lure"):
+		throw_lure()
