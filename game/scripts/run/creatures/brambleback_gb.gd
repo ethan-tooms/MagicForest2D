@@ -57,6 +57,10 @@ func tick(delta: float) -> void:
 				awareness = minf(1.0, awareness + delta * (0.9 if RunState.lantern == "bright" else 0.55))
 				if awareness > 0.4:
 					facing = Vector2(signf(to_player().x), 0)
+			elif _cool <= 0.0 and clearing.player_noise() > 0.2 and to_player().length() < 420.0 * clearing.player_noise():
+				awareness = minf(0.9, awareness + delta * clearing.player_noise() * 0.7)     # heard: turns to look
+				if awareness > 0.3:
+					facing = Vector2(signf(to_player().x), 0)
 			else:
 				awareness = maxf(0.0, awareness - delta * 0.35)
 			if awareness >= 1.0:

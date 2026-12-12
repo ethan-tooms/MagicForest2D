@@ -1,7 +1,8 @@
 extends Node
-## B10 R-3: the night's director. Loads one clearing at a time, fades between them, shows the area card, the camp
-## choice hint and the haul summary at home.  godot --path game -- --run [--run-seed=N] [--clearing=<id>]
-## Keys: F5 next clearing in the chain (debug) · F9 run graph · Enter (at home) a new night · Esc quit
+## B10 R-3 + G-1 + G-2: the director. The day: the home hub (stall, Brannoch's cart, recipe board, forest gate; Tab
+## quick menu) -> a night of clearings (each clearing's entry leads back the way you came) -> haul summary -> hub.
+##   godot --path game -- --run [--run-seed=N] [--clearing=<id>] [--fresh-save]
+## Keys: F5 next clearing (debug) · F8 reset save (debug) · F9 run graph · Esc quit (from the hub)
 
 const FADE := 0.22
 const NAMES := {"glowcap": "Glowcap", "fen_pearl_rice": "Fen-pearl rice", "thornberry": "Thornberry",
@@ -19,12 +20,20 @@ var _toast: Label
 var _vignette: ColorRect
 var _oil_bar: ColorRect
 var _oil_back: ColorRect
+var mode := "night"                  # night / summary / hub / market / panel
+var hub: GreyboxClearing
+var market: Market
+var panel: HubPanel
+var _ui: CanvasLayer
+var _say_box: PanelContainer
+var _say_queue: Array = []
 
 
 func _ready() -> void:
 	var ui := CanvasLayer.new()
 	ui.layer = 20
 	add_child(ui)
+	_ui = ui
 	_hud = _label(ui, 20, Vector2(24, 18), Color("#e8e4d8"))
 	_graph = _label(ui, 18, Vector2(24, 160), Color("#c8d0e8"))
 	_graph.visible = false
@@ -83,8 +92,23 @@ void fragment() {
 			seed_v = int(a.get_slice("=", 1))
 		elif a.begins_with("--clearing="):
 			start = a.get_slice("=", 1)
-	RunState.new_night(seed_v)
-	_load(start, RunGraph.node(start)["entry"], false)
+	var args := OS.get_cmdline_user_args()
+	var night_first: bool = "--g1-probe" in args or "--run-probe" in args or "--run-shots" in args
+	for a in args:
+		if a.begins_with("--clearing="):
+			night_first = true
+	if night_first:
+		Progress.save_enabled = false
+		RunState.new_night(seed_v)
+		RunState.trail.append(start)
+		_load(start, RunGraph.node(start)["entry"], false)
+	else:
+		_go_hub(false)
+	if "--g2-probe" in args:
+		Progress.save_enabled = false
+		var g2 := preload("res://scripts/meta/g2_probe.gd").new()
+		g2.main = self
+		add_child(g2)
 	if "--run-probe" in OS.get_cmdline_user_args():
 		var pr := preload("res://scripts/run/run_probe.gd").new()
 		pr.main = self
@@ -110,27 +134,53 @@ func _label(parent: Node, size_px: int, pos: Vector2, col: Color) -> Label:
 	return l
 
 
+func _fade_out() -> void:
+	var t := create_tween()
+	t.tween_property(_fade, "color:a", 1.0, FADE)
+	await t.finished
+
+
+func _fade_in() -> void:
+	var t := create_tween()
+	t.tween_property(_fade, "color:a", 0.0, FADE)
+
+
+func _clear_scene() -> void:
+	for n in [clearing, hub, market]:
+		if n != null and is_instance_valid(n):
+			n.queue_free()
+	clearing = null
+	hub = null
+	market = null
+	await get_tree().process_frame
+
+
 func _load(id: String, slot: String, fade_out := true) -> void:
 	_busy = true
 	RunState.running = false
 	if fade_out:
-		var t := create_tween()
-		t.tween_property(_fade, "color:a", 1.0, FADE)
-		await t.finished
-	if clearing:
-		clearing.queue_free()
-		clearing = null
-		await get_tree().process_frame
+		await _fade_out()
+	await _clear_scene()
 	if id == "home":
 		RunState.current = "home"
+		mode = "summary"
 		_show_summary()
 		_busy = false
 		return
+	mode = "night"
 	var first_in_area := RunState.enter(id)
 	clearing = GreyboxClearing.new()
 	clearing.name = id
 	add_child(clearing)
-	clearing.setup(ClearingLayout.build(id, RunState.night_seed))
+	var lay := ClearingLayout.build(id, RunState.night_seed)
+	# G-2: the entry leads back the way you came (the walk home costs oil too, like surfacing in Dave the Diver)
+	var entry: Dictionary = lay["exits"][lay["entry"]]
+	if not entry.has("to"):
+		var prev: String = RunState.trail[RunState.trail.size() - 2] if RunState.trail.size() >= 2 else "home"
+		entry["to"] = prev
+		entry["to_slot"] = _slot_toward(prev, id)
+		entry["back"] = true
+	clearing.setup(lay)
 	clearing.spawn_at(slot)
 	clearing.exit_reached.connect(_on_exit)
 	clearing.caught.connect(_on_caught)
@@ -158,11 +208,27 @@ func _show_card(title: String, sub: String) -> void:
 	t.parallel().tween_property(_sub, "modulate:a", 0.0, 0.8)
 
 
+func _slot_toward(from_id: String, to_id: String) -> String:
+	"""The exit slot in from_id that leads to to_id (where you arrive when walking back)."""
+	if from_id == "home":
+		return ""
+	var ex: Dictionary = RunGraph.node(from_id)["exits"]
+	for sl in ex:
+		if String(ex[sl][0]) == to_id:
+			return String(sl)
+	return String(RunGraph.node(from_id)["entry"])
+
+
 func _on_exit(slot: String) -> void:
 	if _busy or clearing == null:
 		return
 	var e: Dictionary = clearing.L["exits"][slot]
-	_load.call_deferred(String(e["to"]), String(e.get("to_slot", "")))
+	var to := String(e["to"])
+	if e.get("back", false):
+		RunState.trail.pop_back()
+	elif to != "home":
+		RunState.trail.append(to)
+	_load.call_deferred(to, String(e.get("to_slot", "")))
 
 
 func _process(_delta: float) -> void:
@@ -173,6 +239,9 @@ func _process(_delta: float) -> void:
 		f = clearing.flash
 	(_vignette.material as ShaderMaterial).set_shader_parameter("warn", w)
 	(_vignette.material as ShaderMaterial).set_shader_parameter("flash", f)
+	var night := mode == "night"
+	_oil_bar.visible = night
+	_oil_back.visible = night
 	_oil_bar.size.x = 256.0 * RunState.oil
 	_oil_bar.color = Color("#ff5a40") if RunState.oil < 0.2 else Color("#ffb066")
 	if Engine.get_process_frames() % 15 == 0:
@@ -191,6 +260,9 @@ func _on_caught() -> void:
 	if _busy or clearing == null:
 		return
 	toast("The Gloamjaw drags you away into the dark...")
+	if RunState.lantern == "out":           # no light at all: it drags you to the edge of the forest
+		_load.call_deferred("home", "")
+		return
 	var entry := String(clearing.L["entry"])
 	var exits: Dictionary = clearing.L["exits"]
 	var pick := ""
@@ -200,7 +272,12 @@ func _on_caught() -> void:
 			break
 	if pick == "":
 		pick = exits.keys()[0]
-	_load.call_deferred(String(exits[pick]["to"]), String(exits[pick].get("to_slot", "")))
+	var to := String(exits[pick]["to"])
+	if exits[pick].get("back", false):
+		RunState.trail.pop_back()
+	elif to != "home":
+		RunState.trail.append(to)
+	_load.call_deferred(to, String(exits[pick].get("to_slot", "")))
 
 
 func _on_dawn() -> void:
@@ -210,6 +287,13 @@ func _on_dawn() -> void:
 
 func _update_hud() -> void:
 	var lines := PackedStringArray()
+	if mode != "night":
+		if mode == "hub" or mode == "panel":
+			_hud.text = "Day %d  ·  Home  ·  %d coins  ·  reputation %d%%\nWalk to a station and press E, or Tab for the quick menu" % [
+				Progress.day, Progress.coins, int(Progress.reputation * 100.0)]
+		else:
+			_hud.text = ""
+		return
 	var id := RunState.current
 	if id != "" and RunGraph.NODES.has(id):
 		var n := RunGraph.node(id)
@@ -217,10 +301,16 @@ func _update_hud() -> void:
 	var items := PackedStringArray()
 	for k in RunState.basket:
 		items.append("%s ×%d" % [NAMES.get(k, k), RunState.basket[k]])
-	lines.append("Basket: " + (", ".join(items) if not items.is_empty() else "empty"))
+	lines.append("Basket %d/%d: " % [RunState.total(), RunState.capacity()] + (", ".join(items) if not items.is_empty() else "empty"))
+	if not RunState.found.is_empty():
+		var mats := PackedStringArray()
+		for m in RunState.found:
+			mats.append("%s ×%d" % [Progress.E["materials"][m]["name"], RunState.found[m]])
+		lines[lines.size() - 1] += "   ·   Found: " + ", ".join(mats)
 	var mins := int(RunState.clock * 8.0 * 60.0)          # moonrise 22:00 to dawn 06:00
-	lines.append("Lantern: %s  (L bright/dim · Q shutter)   Lures: %d (F)   %02d:%02d   night %d · seed %d" % [RunState.lantern,
-		RunState.lures, (22 + mins / 60) % 24, mins % 60, RunState.night, RunState.night_seed])
+	lines.append("Lantern: %s  (L bright/dim%s%s)   Lures: %d (F)   %02d:%02d   day %d · seed %d" % [RunState.lantern,
+		" · Q shutter" if RunState.has_shutter() else "", " · R lens" if int(Progress.gear.get("lens", 0)) > 0 else "",
+		RunState.lures, (22 + mins / 60) % 24, mins % 60, Progress.day, RunState.night_seed])
 	lines.append("Oil:")
 	_hud.text = "\n".join(lines)
 	var g := PackedStringArray(["Run graph (F9):"])
@@ -258,6 +348,8 @@ func _show_summary() -> void:
 	for k in RunState.basket:
 		var avg := float(qsum[k]) / float(RunState.basket[k])
 		lines.append("  %s  ×%d   quality %d%%" % [NAMES.get(k, k), RunState.basket[k], int(round(avg * 100.0))])
+	for m in RunState.found:
+		lines.append("  %s  ×%d   (for Brannoch's cart)" % [Progress.E["materials"][m]["name"], RunState.found[m]])
 	lines.append("")
 	lines.append("Oil left: %d%%" % int(round(RunState.oil * 100.0)))
 	if not RunState.losses.is_empty():
@@ -270,7 +362,7 @@ func _show_summary() -> void:
 		route.append(RunGraph.node(p)["title"])
 	lines.append("Route: " + " → ".join(route))
 	lines.append("")
-	lines.append("Press Enter to start a new night")
+	lines.append("Press Enter to go home to the yard")
 	var l := Label.new()
 	l.text = "\n".join(lines)
 	l.add_theme_font_size_override("font_size", 24)
@@ -284,17 +376,163 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		match (event as InputEventKey).physical_keycode:
 			KEY_ENTER, KEY_KP_ENTER:
-				if RunState.current == "home" or (_summary and is_instance_valid(_summary)):
-					_summary.queue_free()
-					_summary = null
-					RunState.new_night()
-					_load(RunGraph.START, RunGraph.node(RunGraph.START)["entry"], true)
+				if mode == "summary" and _summary and is_instance_valid(_summary):
+					finish_night()
+			KEY_F8:
+				if mode == "hub":
+					Progress.reset()
+					Progress.save_game()
+					toast("Save reset (debug)")
 			KEY_F5:
 				if clearing and not _busy:
 					var exits: Dictionary = RunGraph.node(RunState.current)["exits"]
 					var s: String = exits.keys()[0]
+					if String(exits[s][0]) != "home":
+						RunState.trail.append(String(exits[s][0]))
 					_load(String(exits[s][0]), String(exits[s][1]))
 			KEY_F9:
 				_graph.visible = not _graph.visible
 			KEY_ESCAPE:
-				get_tree().quit()
+				if mode == "hub" or mode == "night":
+					get_tree().quit()
+	if mode == "hub" and event.is_action_pressed("quick_menu"):
+		open_panel("quick")
+	elif _say_box != null and (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
+		get_viewport().set_input_as_handled()
+		_next_say()
+
+
+# ------------------------------------------------------------------ G-2: the day between nights
+func finish_night() -> void:
+	"""Haul summary -> pantry; Brannoch teaches recipes for new ingredients; then the yard."""
+	if _summary:
+		_summary.queue_free()
+		_summary = null
+	var taught := Progress.end_night(RunState.items, RunState.found)
+	RunState.items.clear()
+	RunState.found.clear()
+	await _go_hub(true)
+	if Progress.day == 2 and Progress.served.is_empty() and taught.is_empty():
+		say(["Back already? Good. Anything in that basket can go on the stall cart, or sell it raw to me if you're lazy.",
+			"Or go straight back out. Your lantern, your choice."])
+	for r in taught:
+		say(["New ingredient, new dish. Watch: %s. Don't make it like a festival." % Progress.recipe(r)["name"]])
+
+
+func _go_hub(fade := true) -> void:
+	_busy = true
+	RunState.running = false
+	if fade:
+		await _fade_out()
+	await _clear_scene()
+	mode = "hub"
+	RunState.current = "hub"
+	RunState.lantern = "bright"
+	RunState.oil = 1.0
+	hub = GreyboxClearing.new()
+	hub.name = "Hub"
+	add_child(hub)
+	hub.setup(HubLayout.build())
+	for st in HubLayout.STATIONS:
+		hub.add_station(st)
+	hub.spawn_at("s")
+	hub.station_used.connect(use_station)
+	hub.message.connect(toast)
+	Progress.save_game()
+	_update_hud()
+	_fade_in()
+	_show_card("Day %d · Home" % Progress.day, "%d coins · Tab: quick menu" % Progress.coins)
+	_busy = false
+
+
+func use_station(id: String) -> void:
+	if mode != "hub" or _busy:
+		return
+	match id:
+		"stall":
+			if Progress.stall_opened_today:
+				toast("You've already run the stall today")
+			elif Progress.recipes_known.all(func(r): return Progress.servings(r) == 0):
+				toast("Nothing in the pantry you can cook. Forage first, or check the recipe board")
+			else:
+				open_market()
+		"cart":
+			open_panel("cart")
+		"board":
+			open_panel("board")
+		"gate":
+			set_out()
+
+
+func open_panel(kind: String) -> void:
+	if panel != null and is_instance_valid(panel):
+		return
+	var titles := {"cart": "Brannoch's cart", "board": "Recipe board", "quick": "Day %d" % Progress.day}
+	panel = {"cart": CartPanel, "board": RecipePanel, "quick": QuickMenu}[kind].new()
+	_ui.add_child(panel)
+	if hub:
+		hub.player.input_enabled = false
+	mode = "panel"
+	panel.closed.connect(func():
+		mode = "hub"
+		if hub:
+			hub.player.input_enabled = true
+		_update_hud())
+	panel.choose.connect(func(sid: String): use_station.call_deferred(sid))
+	panel.open(titles[kind], Vector2(460, 90), Vector2(1000, 0))
+
+
+func open_market() -> void:
+	_busy = true
+	await _fade_out()
+	await _clear_scene()
+	mode = "market"
+	market = Market.new()
+	add_child(market)
+	market.finished.connect(func(): _go_hub(true))
+	_update_hud()
+	_fade_in()
+	_busy = false
+
+
+func set_out() -> void:
+	"""The forest gate: leftovers age a day, a new night begins at the root arch."""
+	if _busy:
+		return
+	Progress.set_out()
+	RunState.new_night()
+	RunState.trail.append(RunGraph.START)
+	_load(RunGraph.START, RunGraph.node(RunGraph.START)["entry"], true)
+
+
+func say(lines: Array) -> void:
+	"""Brannoch talks (portrait + line); E or Enter for the next line."""
+	_say_queue.append_array(lines)
+	if _say_box == null:
+		_next_say()
+
+
+func _next_say() -> void:
+	if _say_box:
+		_say_box.queue_free()
+		_say_box = null
+	if hub and mode == "hub":
+		hub.player.input_enabled = _say_queue.is_empty()
+	if _say_queue.is_empty():
+		return
+	if hub:
+		hub.player.input_enabled = false
+	_say_box = UIKit.panel(Vector2(360, 760), Vector2(1200, 0))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 18)
+	_say_box.add_child(h)
+	var tex := TextureRect.new()
+	tex.texture = load("res://assets/portraits/brannoch.png")
+	tex.custom_minimum_size = Vector2(170, 140)
+	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	h.add_child(tex)
+	var l := UIKit.label("Brannoch: \"%s\"\n\n(E to continue)" % String(_say_queue.pop_front()), 23)
+	l.custom_minimum_size = Vector2(940, 0)
+	h.add_child(l)
+	_ui.add_child(_say_box)

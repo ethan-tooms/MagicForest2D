@@ -7,6 +7,7 @@ extends Node2D
 signal exit_reached(slot: String)
 signal caught                        # the Gloamjaw's catch: the director ejects you to the next clearing
 signal message(text: String)
+signal station_used(id: String)       # G-2: the hub's stations
 
 const T := preload("res://scripts/run/run_tuning.gd")
 const HARVEST := {"glowcap": "pluck", "fen_pearl_rice": "hold", "thornberry": "timed", "moonroot_sap": "steady_dark"}
@@ -276,6 +277,12 @@ func _build_landmark() -> void:
 	n.name = "Landmark"
 	world.add_child(n)
 	match String(lm["kind"]):
+		"cottage":
+			_poly(n, PackedVector2Array([Vector2(-150, 0), Vector2(150, 0), Vector2(150, -150), Vector2(-150, -150)]), Color("#5a4a3c"))
+			_poly(n, PackedVector2Array([Vector2(-180, -150), Vector2(180, -150), Vector2(0, -290)]), Color("#3a2a3a"))
+			_poly(n, PackedVector2Array([Vector2(-30, 0), Vector2(30, 0), Vector2(30, -80), Vector2(-30, -80)]), Color("#2a1e1a"))
+			_poly(n, PackedVector2Array([Vector2(60, -70), Vector2(110, -70), Vector2(110, -120), Vector2(60, -120)]), Color("#ffb066"), true, 1.2)
+			_add_light("landmark", p + Vector2(80, 10), Vector2(380, 190), Color("#ffb066"), 0.7, 90)
 		"mushroom_tree":
 			_poly(n, PackedVector2Array([Vector2(-30, 0), Vector2(30, 0), Vector2(20, -220), Vector2(-20, -220)]), Color("#cfc6b0"))
 			_poly(n, ellipse(Vector2(0, -240), 190, 80, 24, 0.06), Color("#3ab8c8"), true, 0.9)
@@ -319,10 +326,13 @@ func _build_landmark() -> void:
 
 
 # ------------------------------------------------------------------ ingredients
+const MATERIAL_OF := {"hollow": "tallow", "fen": "mirror_glass", "thorn": "thorn_wire", "deep": "heartwood"}
 const ING_LOOK := {
 	"glowcap": [Color("#3ab8c8"), Color("#5fe0e8")], "fen_pearl_rice": [Color("#d8e0d0"), Color("#c8f0e0")],
 	"thornberry": [Color("#a01830"), Color("#ff6080")], "moonroot_sap": [Color("#7aa0ff"), Color("#a8c0ff")],
 	"tallow": [Color("#e8d8b0"), Color("#ffc890")],
+	"mirror_glass": [Color("#c8e8f0"), Color("#d8f4ff")], "thorn_wire": [Color("#8a5a6a"), Color("#e090b0")],
+	"heartwood": [Color("#c8b8ff"), Color("#b0a0ff")],
 }
 
 
@@ -338,9 +348,23 @@ func _build_spawns() -> void:
 		add_spawn(String(s["id"]), s["pos"])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = RunGraph.clearing_seed(RunState.night_seed, L["id"]) + 7
-	if L["kind"] == "forage" and rng.randf() < 0.35:       # a rare tallow lump: a little oil
-		var p := Vector2(rng.randf_range(-0.6, 0.6) * L["rx"], rng.randf_range(-0.6, 0.6) * L["ry"])
-		add_spawn("tallow", p)
+	# D-053: each area's rare material, hidden off the paths near the edge (in the Hollow it's tallow: oil + material)
+	if L["kind"] in ["forage", "start"] and rng.randf() < float(Progress.E["material_chance"]):
+		var mat := MATERIAL_OF[String(L["area"])] as String
+		for tries in 30:
+			var a := rng.randf() * TAU
+			var k := rng.randf_range(0.7, 0.88)
+			var p := Vector2(cos(a) * L["rx"] * k, sin(a) * L["ry"] * k)
+			if not ClearingLayout._near_path(L, p, 150.0) and ClearingLayout._clear_of(p, L["props"], 70.0):
+				add_spawn(mat, p, {"material": true})
+				break
+	for i in RunState.picked.get(L["id"], []):        # walking back through: what you took stays taken
+		if i < spawns.size():
+			var sp: Dictionary = spawns[i]
+			sp["picked"] = true
+			if sp["node"] != null:
+				(sp["node"] as Node2D).visible = false
+				lighting.set_power(String(sp["light"]), 0.0)
 
 
 func add_spawn(id: String, pos: Vector2, extra := {}) -> Dictionary:
@@ -375,6 +399,14 @@ func add_spawn(id: String, pos: Vector2, extra := {}) -> Dictionary:
 		"tallow":
 			_poly(art, ellipse(Vector2(0, -10), 18, 12, 12), lk[0], true, 0.5)
 			_poly(art, ellipse(Vector2(-4, -16), 6, 4, 8), Color("#fff0d0"), true, 0.8)
+		"mirror_glass":
+			_poly(art, PackedVector2Array([Vector2(-10, 0), Vector2(8, 0), Vector2(4, -30), Vector2(-4, -22)]), lk[0], true, 0.9)
+		"thorn_wire":
+			for k in 3:
+				_poly(art, ellipse(Vector2(0, -10 - k * 6), 16 - k * 3, 6, 12), lk[0], true, 0.4)
+		"heartwood":
+			_poly(art, PackedVector2Array([Vector2(-14, 0), Vector2(14, 0), Vector2(8, -26), Vector2(-8, -26)]), Color("#4a3a5a"))
+			_poly(art, ellipse(Vector2(0, -14), 6, 8, 10), lk[0], true, 1.2)
 	var lname := "spawn_%d" % _n_light
 	_n_light += 1
 	_add_light(lname, pos, Vector2(120, 60), lk[1], 0.45, 30)
@@ -383,6 +415,45 @@ func add_spawn(id: String, pos: Vector2, extra := {}) -> Dictionary:
 	d.merge(extra, true)
 	spawns.append(d)
 	return d
+
+
+func add_station(st: Dictionary) -> void:
+	"""G-2 hub: a station you walk up to and press E at (uses the same amber in-range ring as picking)."""
+	var pos: Vector2 = st["pos"]
+	var n := Node2D.new()
+	n.position = pos
+	n.name = "Station_" + String(st["id"])
+	world.add_child(n)
+	var ring := _poly(n, ellipse(Vector2.ZERO, 80, 34, 24), Color(AMBER, 0.0), false, 1.0)
+	match String(st["id"]):
+		"stall":
+			_poly(n, PackedVector2Array([Vector2(-80, 0), Vector2(80, 0), Vector2(80, -70), Vector2(-80, -70)]), Color("#6a4a34"))
+			_poly(n, PackedVector2Array([Vector2(-95, -130), Vector2(95, -130), Vector2(80, -100), Vector2(-80, -100)]), Color("#a03a3a"))
+			for x in [-75, 75]:
+				_poly(n, PackedVector2Array([Vector2(x - 4, -70), Vector2(x + 4, -70), Vector2(x + 4, -125), Vector2(x - 4, -125)]), Color("#4a3424"))
+		"cart":
+			_poly(n, PackedVector2Array([Vector2(-90, -20), Vector2(90, -20), Vector2(80, -100), Vector2(-80, -100)]), Color("#5a4a5a"))
+			for x in [-55, 55]:
+				_poly(n, ellipse(Vector2(x, -18), 22, 22, 14), Color("#2a2420"))
+			_poly(n, ellipse(Vector2(60, -110), 12, 12, 10), Color("#ffb066"), true, 1.4)
+		"board":
+			_poly(n, PackedVector2Array([Vector2(-6, 0), Vector2(6, 0), Vector2(6, -60), Vector2(-6, -60)]), Color("#4a3424"))
+			_poly(n, PackedVector2Array([Vector2(-60, -60), Vector2(60, -60), Vector2(60, -140), Vector2(-60, -140)]), Color("#7a6a50"))
+		"gate":
+			for x in [-70, 70]:
+				_poly(n, PackedVector2Array([Vector2(x - 10, 0), Vector2(x + 10, 0), Vector2(x + 8, -170), Vector2(x - 8, -170)]), Color("#3a3428"))
+			_poly(n, PackedVector2Array([Vector2(-80, -170), Vector2(80, -170), Vector2(70, -190), Vector2(-70, -190)]), Color("#3a3428"))
+			_add_light("gate", pos + Vector2(0, -40), Vector2(240, 120), Color("#5fe0e8"), 0.5, 60)
+	var lab := Label.new()
+	lab.text = String(st["title"])
+	lab.add_theme_font_size_override("font_size", 22)
+	lab.add_theme_color_override("font_color", Color("#f0e6d0"))
+	lab.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	lab.add_theme_constant_override("outline_size", 6)
+	lab.position = Vector2(-90, -230 if st["id"] == "gate" else -180)
+	lab.z_index = 50
+	n.add_child(lab)
+	spawns.append({"id": String(st["id"]), "kind": "station", "pos": pos, "node": n, "ring": ring, "light": "", "picked": false})
 
 
 func set_false_light_shown(s: Dictionary, shown: bool) -> void:
@@ -526,6 +597,8 @@ func _build_exits() -> void:
 			continue
 		var to := String(e["to"])
 		var col: Color = RunGraph.AREAS[RunGraph.area_of(to)]["preview"]
+		if e.get("back", false):
+			col = Color("#ffb066") if to == "home" else col.darkened(0.25)
 		var p: Vector2 = e["pos"] + e["dir"] * 40.0
 		_add_light("exit_" + s, p, Vector2(220, 110), col, 0.55, 40)
 		var glow := Node2D.new()
@@ -535,6 +608,8 @@ func _build_exits() -> void:
 		_poly(glow, ellipse(Vector2.ZERO, 90, 40, 20), Color(col, 0.55), false, 0.8)
 		var lab := Label.new()
 		lab.text = RunGraph.AREAS[RunGraph.area_of(to)]["name"]
+		if e.get("back", false):
+			lab.text = "Back home" if to == "home" else "Back: " + String(RunGraph.node(to)["title"])
 		lab.add_theme_font_size_override("font_size", 22)
 		lab.add_theme_color_override("font_color", col.lightened(0.3))
 		lab.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
@@ -587,8 +662,13 @@ func player_noise() -> float:
 		n = T.NOISE["run"]
 	else:
 		n = T.NOISE["walk"]
+	var boots := int(Progress.gear.get("boots", 0))
+	if boots >= 1 and n == T.NOISE["walk"]:
+		n *= 0.6
+	if boots >= 2 and n == T.NOISE["run"]:
+		n *= 0.6
 	if player_in_water() and sp > 8.0:
-		n += T.NOISE_WATER
+		n += T.NOISE_WATER * (0.6 if boots >= 1 else 1.0)
 	return n
 
 
@@ -680,6 +760,10 @@ func _process(delta: float) -> void:
 	var hidden := player_hidden()
 	player.modulate.a = move_toward(player.modulate.a, 0.55 if hidden else 1.0, delta * 3.0)
 	RunState.moth_swarm = false            # the moths set it again this frame if they're on you
+	RunState.lens_on = Input.is_action_pressed("lens") and int(Progress.gear.get("lens", 0)) > 0 and RunState.lantern != "out"
+	for s in spawns:                       # D-044 + G-2 Moon lens: false lights stutter when seen through it
+		if s.get("false_light", false) and not s["picked"]:
+			(s["art"] as Node2D).modulate = Color(0.7, 0.6, 1.0, 0.25 + 0.75 * absf(sin(_clock * 23.0))) if RunState.lens_on else Color.WHITE
 	_tick_lures(delta)
 	for s in spawns:                       # real plants sway; false lights hang dead still (a tell)
 		if s["picked"] or s.get("false_light", false) or s.get("art") == null:
@@ -697,6 +781,8 @@ func _process(delta: float) -> void:
 		if s["picked"] or (s.get("kind", "") == "waystone" and RunState.waystone_used):
 			continue
 		var d := player.global_position.distance_to(s["pos"])
+		if s.get("kind", "") == "station":
+			d *= 0.6                       # stations are big: reachable from further away
 		if d < bd and _picking < 0:
 			bd = d
 			best = i
@@ -711,15 +797,29 @@ func _start_pick(i: int) -> void:
 	if s.get("false_light", false):
 		(s["owner"] as GloamjawGB).lure_touched(s)
 		return
+	if s.get("kind", "") == "station":
+		station_used.emit(String(s["id"]))
+		return
 	if s.get("kind", "") == "waystone":
 		RunState.waystone_used = true
 		RunState.add_oil(T.OIL_WAYSTONE)
 		message.emit("You refill your lantern at the Waystone")
 		return
-	if s["id"] == "tallow":
-		_take(i, 1.0)
-		RunState.add_oil(T.OIL_TALLOW)
-		message.emit("Tallow: a little more oil")
+	if s.get("material", false):
+		s["picked"] = true
+		(s["node"] as Node2D).visible = false
+		lighting.set_power(String(s["light"]), 0.0)
+		_remember_pick(i)
+		RunState.add_material(String(s["id"]))
+		var nm := String(Progress.E["materials"][s["id"]]["name"])
+		if s["id"] == "tallow":
+			RunState.add_oil(T.OIL_TALLOW)
+			message.emit("%s: a little more oil, and something Brannoch can use" % nm)
+		else:
+			message.emit("%s! Brannoch will want this" % nm)
+		return
+	if RunState.basket_full():
+		message.emit("Your basket is full (%d). Head back, or upgrade it at Brannoch's cart" % RunState.capacity())
 		return
 	if s.get("dropped", false):
 		_take(i, float(s["q"]))
@@ -737,13 +837,19 @@ func _start_pick(i: int) -> void:
 		_meter.visible = true
 
 
+func _remember_pick(i: int) -> void:
+	var arr: Array = RunState.picked.get(L["id"], [])
+	arr.append(i)
+	RunState.picked[L["id"]] = arr
+
+
 func _take(i: int, q: float) -> void:
 	var s: Dictionary = spawns[i]
+	_remember_pick(i)
 	s["picked"] = true
 	(s["node"] as Node2D).visible = false
 	lighting.set_power(String(s["light"]), 0.0)
-	if s["id"] != "tallow":
-		RunState.add_item(String(s["id"]), String(s.get("area", L["area"])), q)
+	RunState.add_item(String(s["id"]), String(s.get("area", L["area"])), q)
 
 
 func _quality_now(q: float) -> float:
@@ -890,7 +996,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			RunState.set_lantern("bright")
 		RunState.basket_changed.emit()
 	elif event.is_action_pressed("shutter"):
+		if not RunState.has_shutter():
+			message.emit("No shutter yet: Brannoch sells one")
+			return
 		RunState.set_lantern("dim" if RunState.lantern == "shut" else "shut")
 		RunState.basket_changed.emit()
+	elif event.is_action_pressed("lens") and int(Progress.gear.get("lens", 0)) == 0:
+		message.emit("No Moon lens yet: Brannoch sells one")
 	elif event.is_action_pressed("throw_lure"):
 		throw_lure()

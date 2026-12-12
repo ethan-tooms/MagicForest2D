@@ -14,6 +14,7 @@ var night_seed := 1
 var night := 0                       # nights played this session
 var current := ""
 var path: Array[String] = []         # clearings visited this night, in order
+var trail: Array[String] = []        # G-2: the way back (forward pushes, walking back pops)
 var areas_seen: Array[String] = []
 var items: Array = []                # [{id, area, q}] in picking order
 var basket := {}                     # id -> count (derived from items)
@@ -26,6 +27,9 @@ var waystone_used := false
 var moth_swarm := false              # set each frame by the moths
 var running := false                 # the clock and oil only run while you're in a clearing
 var ended := ""                      # "" / "home" / "dawn"
+var picked := {}                     # G-2: clearing id -> [spawn indices taken] (you can walk back through a clearing)
+var found := {}                      # G-2: materials found tonight (id -> count)
+var lens_on := false                 # G-2: holding the Moon lens (uses oil fast)
 
 
 func new_night(seed_value: int = -1) -> void:
@@ -33,13 +37,17 @@ func new_night(seed_value: int = -1) -> void:
 	night_seed = seed_value if seed_value >= 0 else int(Time.get_unix_time_from_system()) % 100000 + night
 	current = ""
 	path.clear()
+	trail.clear()
 	areas_seen.clear()
 	items.clear()
 	losses.clear()
 	lantern = "bright"
 	oil = 1.0
 	clock = 0.0
-	lures = T.LURES_PER_NIGHT
+	lures = int(Progress.gear_value("lures"))
+	picked.clear()
+	found.clear()
+	lens_on = false
 	waystone_used = false
 	ended = ""
 	_rebuild()
@@ -60,9 +68,12 @@ func _process(delta: float) -> void:
 	if not running or ended != "":
 		return
 	var rate := 0.0
+	var bright_rate := 1.0 / maxf(10.0, Progress.gear_value("oil"))     # D-050: the oil tank sets the night's length
 	match lantern:
-		"bright": rate = T.OIL_BRIGHT
-		"dim": rate = T.OIL_DIM
+		"bright": rate = bright_rate
+		"dim": rate = bright_rate * (T.OIL_DIM / T.OIL_BRIGHT)        # dim lasts 2.67x longer
+	if lens_on and lantern != "out":
+		rate += bright_rate * (2.0 if Progress.gear.get("lens", 0) <= 1 else 1.0)
 	if moth_swarm and lantern != "shut" and lantern != "out":
 		rate *= T.OIL_MOTHS
 	if rate > 0.0:
@@ -133,6 +144,23 @@ func _rebuild() -> void:
 
 func total() -> int:
 	return items.size()
+
+
+func capacity() -> int:
+	return int(Progress.gear_value("basket"))
+
+
+func basket_full() -> bool:
+	return items.size() >= capacity()
+
+
+func has_shutter() -> bool:
+	return int(Progress.gear.get("shutter", 0)) > 0
+
+
+func add_material(id: String) -> void:
+	found[id] = int(found.get(id, 0)) + 1
+	basket_changed.emit()
 
 
 func light_radius() -> float:

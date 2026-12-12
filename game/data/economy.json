@@ -1,0 +1,54 @@
+{
+  "_doc": "G-2 economy: the single source of truth, read by the game (Progress) and tools/sim/economy_sim.py. Gear tiers: 'values' has one more entry than 'tiers' (index 0 = starting kit).",
+  "ingredients": {
+    "glowcap": {"name": "Glowcap", "area": "hollow", "raw": 1.5},
+    "fen_pearl_rice": {"name": "Fen-pearl rice", "area": "fen", "raw": 2.5},
+    "thornberry": {"name": "Thornberry", "area": "thorn", "raw": 3.0},
+    "moonroot_sap": {"name": "Moonroot sap", "area": "deep", "raw": 7.0}
+  },
+  "materials": {
+    "tallow": {"name": "Tallow lump", "area": "hollow"},
+    "mirror_glass": {"name": "Mirror-glass shard", "area": "fen"},
+    "thorn_wire": {"name": "Thorn-wire", "area": "thorn"},
+    "heartwood": {"name": "Moonroot heartwood", "area": "deep"}
+  },
+  "material_chance": 0.4,
+  "gear": {
+    "oil": {"name": "Oil tank", "unit": "s bright", "values": [90, 130, 180, 240, 300, 360],
+      "tiers": [{"price": 110}, {"price": 320}, {"price": 700, "mat": {"tallow": 3}},
+        {"price": 1400, "mat": {"tallow": 4, "heartwood": 1}}, {"price": 2600, "mat": {"heartwood": 3}}]},
+    "basket": {"name": "Basket", "unit": "items", "values": [6, 8, 11, 15, 20, 26],
+      "tiers": [{"price": 90}, {"price": 280}, {"price": 620, "mat": {"thorn_wire": 3}},
+        {"price": 1250, "mat": {"thorn_wire": 4, "heartwood": 1}}, {"price": 2300, "mat": {"heartwood": 3}}]},
+    "lures": {"name": "Lure pouch", "unit": "lures", "values": [1, 2, 3, 4, 5],
+      "tiers": [{"price": 60}, {"price": 220}, {"price": 520, "mat": {"tallow": 2}},
+        {"price": 1100, "mat": {"tallow": 2, "heartwood": 1}}]},
+    "shutter": {"name": "Shutter", "unit": "", "values": [0, 1], "tiers": [{"price": 40}]},
+    "boots": {"name": "Soft boots", "unit": "", "values": [0, 1, 2],
+      "tiers": [{"price": 380}, {"price": 950, "mat": {"thorn_wire": 3}}]},
+    "lens": {"name": "Moon lens", "unit": "", "values": [0, 1, 2],
+      "tiers": [{"price": 600}, {"price": 1500, "mat": {"mirror_glass": 3, "heartwood": 1}}]},
+    "burners": {"name": "Stall burners", "unit": "burners", "values": [1, 2, 3],
+      "tiers": [{"price": 450}, {"price": 1300, "mat": {"mirror_glass": 2}}]},
+    "awning": {"name": "Stall awning", "unit": "", "values": [0, 1, 2],
+      "tiers": [{"price": 500}, {"price": 1500, "mat": {"mirror_glass": 3}}]}
+  },
+  "gear_order": ["oil", "basket", "lures", "shutter", "boots", "lens", "burners", "awning"],
+  "recipes": {
+    "glowcap_skewer": {"name": "Glowcap skewer", "needs": {"glowcap": 1}, "tech": "grill", "price": 6, "start": true},
+    "glowcap_dumplings": {"name": "Steamed glowcap dumplings", "needs": {"glowcap": 2}, "tech": "steam", "price": 14, "start": true},
+    "rice_porridge": {"name": "Fen-pearl rice porridge", "needs": {"fen_pearl_rice": 2}, "tech": "steam", "price": 18},
+    "thorn_skewer": {"name": "Thornberry-glazed skewer", "needs": {"glowcap": 1, "thornberry": 1}, "tech": "grill", "price": 22},
+    "jam_bowl": {"name": "Rice and thornberry jam bowl", "needs": {"fen_pearl_rice": 1, "thornberry": 1}, "tech": "steam", "price": 30},
+    "moonroot_bun": {"name": "Moonroot-glazed bun", "needs": {"moonroot_sap": 1, "fen_pearl_rice": 1}, "tech": "steam", "price": 55}
+  },
+  "recipe_order": ["glowcap_skewer", "glowcap_dumplings", "rice_porridge", "thorn_skewer", "jam_bowl", "moonroot_bun"],
+  "mastery": {"served": [5, 10, 20, 35, 50], "coins_x_price": [4, 8, 15, 25, 40], "ingredients": [2, 3, 4, 5, 6],
+    "price_per_level": 0.25, "patience_per_level": 0.1},
+  "market": {"base_customers": 4, "per_reputation": 5, "per_awning": 3, "arrival_s": 6.5, "patience_s": 30.0,
+    "tip_max": 0.3, "owl_share": [0.2, 0.3, 0.5], "owl_tip": 0.5, "owl_patience": 0.7,
+    "pim_chance": 0.08, "pim_from_day": 3, "grill_s": 3.6, "steam_s": 5.0, "max_menu": 3, "queue": 4,
+    "rep_start": 0.3, "rep_good": 0.06, "rep_walkout": 0.05},
+  "spoil_per_day": 0.25,
+  "raw_share": 0.35
+}

@@ -15,6 +15,8 @@ const KEY_ACTIONS := {
 	"shutter": [KEY_Q],                 # G-1: close the lantern's shutter (dark at once, no oil used)
 	"sneak": [KEY_CTRL, KEY_C],         # G-1: slow, silent walk
 	"throw_lure": [KEY_F],              # G-1: throw a small light
+	"lens": [KEY_R],                    # G-2: hold to look through the Moon lens
+	"quick_menu": [KEY_TAB],            # G-2: the hub quick menu
 	"toggle_debug": [KEY_F3],
 	"compare_reference": [KEY_F4],
 	"camera_reset": [KEY_HOME],

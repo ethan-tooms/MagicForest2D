@@ -298,6 +298,7 @@ func _apply() -> void:
 		for v: String in _sheets[kind]:
 			(_sheets[kind][v] as Sprite2D).visible = kind == state and v == view
 	var s := _sheets[state][view] as Sprite2D
+	_frame = _frame % maxi(1, s.hframes * s.vframes)      # turning mid-cycle into a view with fewer frames (G-2 probe)
 	s.frame = _frame
 	(s.get_node("Glow") as Sprite2D).frame = _frame
 

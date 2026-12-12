@@ -3,7 +3,8 @@ extends RefCounted
 ## G-1 tuning numbers in one place (the playtest list). Times in seconds, distances in world px.
 
 # lantern oil: the run's clock (D-045). 1.0 = a full lantern.
-# D-048: the STARTING lantern is small (a short first trip, Dave the Diver-style); bigger tanks are bought upgrades
+# D-048/D-050: the oil TANK (Progress gear 'oil', economy.json) sets seconds of bright light; these two set the ratio
+# (dim lasts 2.67x longer). The starting tank is 90 s bright.
 const OIL_BRIGHT := 1.0 / 90.0      # per second: the starting lantern lasts 90 s bright
 const OIL_DIM := 1.0 / 240.0        # 4 min dim
 const OIL_SHUT := 0.0

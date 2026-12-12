@@ -13,6 +13,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 [autoload]
 
 InputSetup="*res://scripts/core/input_setup.gd"
+Progress="*res://scripts/meta/progress.gd"
 RunState="*res://scripts/run/run_state.gd"
 
 [display]
