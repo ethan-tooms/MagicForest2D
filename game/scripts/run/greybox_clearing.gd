@@ -73,6 +73,8 @@ func setup(layout: Dictionary) -> void:
 		_place(String(d["kind"]), d["pos"], float(d["r"]))
 	for d in L["foliage"]:
 		_place("foliage", d["pos"], float(d["r"]))
+	for d in L.get("decor", []):
+		_place(String(d["kind"]), d["pos"], float(d["r"]))
 	for w in L["water"]:
 		water_polys.append(w)
 	_build_landmark()
@@ -160,7 +162,7 @@ func _build_ground() -> void:
 	_poly(g, b, rec["ground"], false)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(L["id"])
-	for i in 9:   # moss / soil patches so the floor isn't a flat colour
+	for i in int(9 * ClearingLayout.SIZE * ClearingLayout.SIZE * 0.7):   # moss / soil patches so the floor isn't a flat colour
 		var c := Vector2(rng.randf_range(-0.8, 0.8) * L["rx"], rng.randf_range(-0.8, 0.8) * L["ry"])
 		_poly(g, ellipse(c, rng.randf_range(90, 200), rng.randf_range(50, 110), 18, 0.15, rng.randf() * TAU), rec["ground2"], false)
 	for pth: PackedVector2Array in L["paths"]:
@@ -351,7 +353,10 @@ func _build_spawns() -> void:
 	# D-053: each area's rare material, hidden off the paths near the edge (in the Hollow it's tallow: oil + material)
 	if L["kind"] in ["forage", "start"] and rng.randf() < float(Progress.E["material_chance"]):
 		var mat := MATERIAL_OF[String(L["area"])] as String
-		for tries in 30:
+		var nooks: Array = L.get("nooks", [])
+		if not nooks.is_empty():                   # the end of a side trail: exploring pays
+			add_spawn(mat, nooks[rng.randi() % nooks.size()] * 1.04, {"material": true})
+		for tries in (0 if not nooks.is_empty() else 30):
 			var a := rng.randf() * TAU
 			var k := rng.randf_range(0.7, 0.88)
 			var p := Vector2(cos(a) * L["rx"] * k, sin(a) * L["ry"] * k)
@@ -477,7 +482,7 @@ func _build_creatures() -> void:
 	if area == "fen" and not water_polys.is_empty():
 		_spawn(GlasswaderGB.new(), _centre(water_polys[0]))
 	if area == "thorn":
-		var p: Vector2 = L["landmark"]["pos"] + Vector2(rng.randf_range(-260, 260), rng.randf_range(100, 220))
+		var p: Vector2 = L["landmark"]["pos"] + Vector2(rng.randf_range(-700, 700), rng.randf_range(250, 550))
 		_spawn(BramblebackGB.new(), p)
 	var late: bool = L["kind"] == "forage" and RunState.clock > T.GLOAM_LATE and rng.randf() < 0.6
 	if area == "deep" or late or RunState.lantern == "out":

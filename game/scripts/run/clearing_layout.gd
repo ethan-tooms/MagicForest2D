@@ -27,6 +27,9 @@ const LANDMARK := {"hollow_arch": "root_arch", "hollow_glowcap": "mushroom_tree"
 	"fen_2": "moon_pool", "thorn_1": "antler_stone", "thorn_2": "glade", "waystone": "waystone", "deep_1": "moonroot"}
 
 
+const SIZE := 2.4                    # 2026-12-12 (owner): clearings about 2.4x wider/taller than one screen's worth
+
+
 static func build(id: String, night_seed: int) -> Dictionary:
 	var n := RunGraph.node(id)
 	var area := String(n["area"])
@@ -34,7 +37,7 @@ static func build(id: String, night_seed: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = RunGraph.clearing_seed(night_seed, id)
 	var L := {"id": id, "area": area, "kind": n["kind"], "title": n["title"], "recipe": rec,
-		"rx": rng.randf_range(820.0, 980.0), "ry": rng.randf_range(470.0, 540.0)}
+		"rx": rng.randf_range(820.0, 980.0) * SIZE, "ry": rng.randf_range(470.0, 540.0) * SIZE}
 	L["boundary"] = _boundary(L["rx"], L["ry"], rng)
 	# exits (and the entry, which is an exit you came in by)
 	var exits := {}
@@ -50,34 +53,41 @@ static func build(id: String, night_seed: int) -> Dictionary:
 		exits[s] = e
 	L["exits"] = exits
 	L["entry"] = n["entry"]
-	# paths: each exit to the heart, gently curved
+	# paths: each exit to the heart, winding (two bends); plus side trails into nooks, so there's somewhere to explore
 	var paths: Array = []
 	for s in exits:
-		var a: Vector2 = exits[s]["pos"]
-		var mid := a * 0.5 + a.orthogonal().normalized() * rng.randf_range(-90.0, 90.0)
-		var pts := PackedVector2Array()
-		for i in 13:
-			var t := i / 12.0
-			pts.append(a.lerp(mid, t).lerp(mid.lerp(Vector2.ZERO, t), t))
-		paths.append(pts)
+		paths.append(_trail(exits[s]["pos"], Vector2.ZERO, rng, 260.0))
+	var nooks: Array = []
+	for i in rng.randi_range(2, 3):
+		var a := rng.randf() * TAU
+		var tip := Vector2(cos(a) * L["rx"] * 0.78, sin(a) * L["ry"] * 0.78)
+		var clash := false
+		for s in exits:
+			if absf(angle_difference(a, deg_to_rad(float(SLOT_ANGLE[s])))) < 0.5:
+				clash = true
+		if clash:
+			continue
+		paths.append(_trail(tip, tip * 0.25, rng, 180.0))
+		nooks.append(tip)
 	L["paths"] = paths
+	L["nooks"] = nooks
 	# landmark at the heart, a little off-centre so the paths meet beside it
 	var lk := String(LANDMARK.get(id, ""))
 	L["landmark"] = {"kind": lk, "pos": Vector2(rng.randf_range(-60.0, 60.0), rng.randf_range(-90.0, -40.0))}
 	# water first (it shapes everything else in the fen; a moonpool in the deep and fen_2)
 	var water: Array = []
-	var nw := int(rec.get("water", 0)) + (1 if lk in ["moon_pool", "moonroot"] else 0)
+	var nw := int(rec.get("water", 0)) * 2 + (1 if lk in ["moon_pool", "moonroot"] else 0)
 	for i in nw:
 		var c := Vector2.ZERO if (i == 0 and lk in ["moon_pool", "moonroot"]) else _free_spot(L, rng, [], 0.7, 120.0)
 		if lk == "moonroot" and i == 0:
 			c = L["landmark"]["pos"] + Vector2(0, 110)
-		water.append(_blob(c, rng.randf_range(130.0, 230.0), rng.randf_range(70.0, 120.0), rng))
+		water.append(_blob(c, rng.randf_range(130.0, 230.0) * 1.7, rng.randf_range(70.0, 120.0) * 1.7, rng))
 	L["water"] = water
 	# props in clusters
 	var placed: Array = []
 	for pr in rec["props"]:
 		var kind := String(pr[0])
-		var count := int(pr[1])
+		var count := int(round(float(pr[1]) * SIZE * 2.2))      # denser than area-proportional would be too busy
 		var clusters := maxi(1, count / 3)
 		var centres: Array = []
 		for c in clusters:
@@ -85,21 +95,30 @@ static func build(id: String, night_seed: int) -> Dictionary:
 		for k in count:
 			var cc: Vector2 = centres[k % clusters]
 			for tries in 30:
-				var p := cc + Vector2(rng.randf_range(-170.0, 170.0), rng.randf_range(-100.0, 100.0))
+				var p := cc + Vector2(rng.randf_range(-260.0, 260.0), rng.randf_range(-150.0, 150.0))
 				var r := rng.randf_range(float(pr[2]), float(pr[3]))
 				if _ok(L, p, r, placed, 0.9):
 					placed.append({"kind": kind, "pos": p, "r": r})
 					break
 	L["props"] = placed
+	# ground cover: small, walk-through, everywhere off the paths (fills the larger floor; no collision)
+	var decor: Array = []
+	var dk := {"hollow": "fern", "fen": "reeds", "thorn": "shrub", "deep": "silver_fern"}[area] as String
+	for i in int(70 * SIZE):
+		var p := Vector2(rng.randf_range(-1.0, 1.0) * L["rx"], rng.randf_range(-1.0, 1.0) * L["ry"]) * 0.95
+		if _inside(L, p, 0.95) and not _near_path(L, p, 60.0) and _clear_of(p, placed, 20.0):
+			decor.append({"kind": dk, "pos": p, "r": rng.randf_range(18.0, 32.0)})
+	L["decor"] = decor
 	# the dark wall beyond the edge: big trees / thickets / roots in the area's kind
 	var wall: Array = []
 	var wk := {"hollow": "tree", "fen": "stilt_tree", "thorn": "thicket", "deep": "root"}[area] as String
-	for i in 46:
-		var a := TAU * i / 46.0 + rng.randf_range(-0.04, 0.04)
+	var n_wall := int(46 * SIZE)
+	for i in n_wall:
+		var a := TAU * i / float(n_wall) + rng.randf_range(-0.02, 0.02)
 		var near_exit := false
 		for s in exits:
 			var ea := deg_to_rad(float(SLOT_ANGLE[s]))
-			if absf(angle_difference(a, ea)) < 0.16:
+			if absf(angle_difference(a, ea)) < 0.16 / SIZE * 1.6:
 				near_exit = true
 		if near_exit:
 			continue
@@ -113,9 +132,9 @@ static func build(id: String, night_seed: int) -> Dictionary:
 	L["wall"] = wall
 	# hiding foliage, beside the paths (where you'd want it)
 	var foliage: Array = []
-	for i in int(rec["foliage"]):
+	for i in int(round(float(rec["foliage"]) * SIZE * 1.2)):
 		var pth: PackedVector2Array = paths[rng.randi() % paths.size()]
-		var q: Vector2 = pth[rng.randi_range(3, 9)]
+		var q: Vector2 = pth[rng.randi_range(3, pth.size() - 4)]
 		var side := q.orthogonal().normalized() * rng.randf_range(80.0, 120.0) * (1.0 if rng.randf() < 0.5 else -1.0)
 		if _ok(L, q + side, 44.0, placed, 0.9, false):
 			foliage.append({"pos": q + side, "r": 46.0})
@@ -123,7 +142,7 @@ static func build(id: String, night_seed: int) -> Dictionary:
 	# ingredient spots by ecology: ~6 candidates, 3-4 used tonight
 	var cands: Array = []
 	var by := String(rec["grows_by"])
-	for i in 40:
+	for i in 80:
 		var p := Vector2.ZERO
 		if by == "water" and not water.is_empty():
 			var poly: PackedVector2Array = water[rng.randi() % water.size()]
@@ -136,15 +155,30 @@ static func build(id: String, night_seed: int) -> Dictionary:
 			p = h["pos"] + Vector2.from_angle(rng.randf() * TAU) * (float(h["r"]) + 34.0) * Vector2(1.0, 0.6)
 		if _inside(L, p, 0.88) and cands.all(func(c): return c.distance_to(p) > 140.0) and _clear_of(p, placed, 18.0):
 			cands.append(p)
-		if cands.size() >= 6:
+		if cands.size() >= 10:
 			break
 	cands.shuffle()
 	var used: Array = []
-	var want := rng.randi_range(3, 4) if n["kind"] == "forage" else (1 if n["kind"] == "start" else 0)
+	var want := rng.randi_range(4, 6) if n["kind"] == "forage" else (2 if n["kind"] == "start" else 0)
 	for i in mini(want, cands.size()):
 		used.append({"id": rec["ingredient"], "pos": cands[i]})
 	L["spawns"] = used
 	return L
+
+
+static func _trail(from: Vector2, to: Vector2, rng: RandomNumberGenerator, wiggle: float) -> PackedVector2Array:
+	"""A winding path: a cubic through two offset bends."""
+	var d := to - from
+	var nrm := d.orthogonal().normalized()
+	var b1 := from + d * 0.33 + nrm * rng.randf_range(-wiggle, wiggle)
+	var b2 := from + d * 0.66 + nrm * rng.randf_range(-wiggle, wiggle)
+	var pts := PackedVector2Array()
+	var n := 25
+	for i in n:
+		var t := i / float(n - 1)
+		var u := 1.0 - t
+		pts.append(from * u * u * u + b1 * 3.0 * u * u * t + b2 * 3.0 * u * t * t + to * t * t * t)
+	return pts
 
 
 static func edge_point(L: Dictionary, slot: String) -> Vector2:
@@ -155,8 +189,8 @@ static func edge_point(L: Dictionary, slot: String) -> Vector2:
 static func _boundary(rx: float, ry: float, rng: RandomNumberGenerator) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	var ph := rng.randf() * TAU
-	for i in 72:
-		var a := TAU * i / 72.0
+	for i in 144:
+		var a := TAU * i / 144.0
 		var k := 1.0 + 0.05 * sin(a * 3.0 + ph) + 0.03 * sin(a * 7.0 + ph * 2.0)
 		pts.append(Vector2(cos(a) * rx * k, sin(a) * ry * k))
 	return pts

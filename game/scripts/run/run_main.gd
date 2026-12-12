@@ -20,6 +20,7 @@ var _toast: Label
 var _vignette: ColorRect
 var _oil_bar: ColorRect
 var _oil_back: ColorRect
+var _oil_lab: Label
 var mode := "night"                  # night / summary / hub / market / panel
 var hub: GreyboxClearing
 var market: Market
@@ -64,12 +65,14 @@ void fragment() {
 	_vignette.material = vm
 	ui.add_child(_vignette)
 	_oil_back = ColorRect.new()
-	_oil_back.position = Vector2(70, 101)
+	_oil_back.position = Vector2(80, 112)
 	_oil_back.size = Vector2(260, 14)
 	_oil_back.color = Color(0.05, 0.05, 0.08, 0.8)
 	ui.add_child(_oil_back)
 	_oil_bar = ColorRect.new()
-	_oil_bar.position = Vector2(72, 103)
+	_oil_bar.position = Vector2(82, 114)
+	_oil_lab = _label(ui, 20, Vector2(24, 104), Color("#e8e4d8"))
+	_oil_lab.text = "Oil"
 	_oil_bar.size = Vector2(256, 10)
 	_oil_bar.color = Color("#ffb066")
 	ui.add_child(_oil_bar)
@@ -246,6 +249,7 @@ func _process(_delta: float) -> void:
 	var night := mode == "night"
 	_oil_bar.visible = night
 	_oil_back.visible = night
+	_oil_lab.visible = night
 	_oil_bar.size.x = 256.0 * RunState.oil
 	_oil_bar.color = Color("#ff5a40") if RunState.oil < 0.2 else Color("#ffb066")
 	if Engine.get_process_frames() % 15 == 0:
@@ -315,7 +319,6 @@ func _update_hud() -> void:
 	lines.append("Lantern: %s  (L bright/dim%s%s)   Lures: %d (F)   %02d:%02d   day %d · seed %d" % [RunState.lantern,
 		" · Q shutter" if RunState.has_shutter() else "", " · R lens" if int(Progress.gear.get("lens", 0)) > 0 else "",
 		RunState.lures, (22 + mins / 60) % 24, mins % 60, Progress.day, RunState.night_seed])
-	lines.append("Oil:")
 	_hud.text = "\n".join(lines)
 	var g := PackedStringArray(["Run graph (F9):"])
 	for nid in RunGraph.NODES:

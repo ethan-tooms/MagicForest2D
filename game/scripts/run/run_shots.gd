@@ -17,4 +17,14 @@ func _ready() -> void:
 		var img := get_viewport().get_texture().get_image()
 		img.save_png(ProjectSettings.globalize_path(OUT).path_join("%s.png" % id))
 		print("shot ", id)
+		var cam: Camera2D = main.clearing.camera
+		cam.set_process(false)                 # overview: the whole clearing at once (for layout review only)
+		cam.limit_left = -100000
+		cam.limit_top = -100000
+		cam.limit_right = 100000
+		cam.limit_bottom = 100000
+		cam.global_position = Vector2(0, -120)
+		cam.zoom = Vector2(0.36, 0.36)
+		await get_tree().create_timer(0.5).timeout
+		get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path(OUT).path_join("%s_overview.png" % id))
 	get_tree().quit()

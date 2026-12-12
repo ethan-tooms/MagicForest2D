@@ -103,6 +103,10 @@ Earlier, untuned runs were much slower (the Waystone around night 50–100). As 
 4. Do you want to go deeper because of the recipes?
 5. Does the yard feel free, and is going straight back out a real option?
 
+## Since the checkpoint
+
+- 2026-12-12: clearings are about 2.4x bigger with side trails and nooks (D-058). Probes still pass (G-2 16/16, G-1 11/11 on seeds 7, 11, 23).
+
 ## Known limits
 
 - All placeholder art (greybox yard, market and customers); portraits are crops of your generated sheets.

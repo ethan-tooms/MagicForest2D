@@ -53,7 +53,7 @@ func _ready() -> void:
 	var c := await _goto("hollow_glowcap")
 	var moths := c.creatures.filter(func(x): return x is MothsGB)
 	if not moths.is_empty():
-		await _walk(c, moths[0].home, 6.0)
+		await _walk(c, moths[0].home, 16.0)
 		await _wait(2.0)
 	_ok("moths", not moths.is_empty() and moths.any(func(m): return m.state == "swarm"), "n=%d" % moths.size())
 	# 3. pluck harvest adds an item with quality
