@@ -1,5 +1,21 @@
 # Night Market Forager — Art Bible
 
+> **2026-12-11: new style adopted (D-047).** The owner's generated designs replace the painterly VF-A/VF-B look below. The source of truth is now:
+> - the style block in `docs/art/ASSET_PROMPTS.md`
+> - the keeper images in `docs/art/generated/`
+>
+> The forager keeps her design (hood, bell, scarf, patched cloak, basket, lantern staff), now with the anime-ish face, which fits this style.
+>
+> **Process:** a first pass of every asset as generated, then a second pass with the critic's fixes:
+> - a world-specific hook per character
+> - Vessa redesigned away from a cultural cliché
+> - a creepier Pim
+> - light value accents for readability at 130 px
+> - clean flat texture
+> - true turnarounds
+>
+> The sections below (v3) stay as history and for their production conventions (camera, scale, the reserved amber, lighting), which still apply.
+
 **Status:** v3 (2026-12-08). **The visual foundation is approved (D-032).** Every new asset must match the two approved references below and the conventions in this document. Refinements that reinforce the direction are welcome; a substantially different style needs a discussion with the owner first. *v2 (candidate pipelines) and v1 (side-view pixel art) are superseded.*
 
 ---

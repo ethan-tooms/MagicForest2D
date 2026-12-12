@@ -1,6 +1,6 @@
 # G-1: A playable night (gameplay prototype with placeholder art). Plan, for approval
 
-**Status:** PROPOSED 2026-12-11. B10's run system (R-3) is already approved and is built first. Everything else here waits for approval.
+**Status:** **APPROVED 2026-12-11** (owner), building. R-3 run system built (commit bc268ac). Owner change: creatures may attack; **a hit costs oil** instead of health (D-045).
 
 ## Why this bucket (the critic's view)
 
@@ -66,7 +66,7 @@ That is a moment players tell their friends about, and no forager game I know ha
 | Creature | Senses | What it does | Cost to you | Counterplay |
 |---|---|---|---|---|
 | **Lampwick moths** (Hollow) | Light | Swarm a bright lantern | Oil drains 2× while swarmed | Dim the lantern to scatter them, or throw a lure |
-| **Brambleback** (Thornwood) | Sight cone, longer when bright | Notices you, stamps, then bluff-charges | A hit knocks out 1–2 ingredients, which scatter and can be picked up again | Stay dim, go round behind it, hide in thickets |
+| **Brambleback** (Thornwood) | Sight cone, longer when bright | Notices you, stamps, then charges | A hit costs oil and knocks out 1–2 ingredients, which scatter and can be picked up again | Stay dim, go round behind it, hide in thickets |
 | **Glasswader** (Mirror Fen) | Your reflection: only when you stand in water within range | Shrieks and stalks off | The shriek alerts every creature in the clearing | Take the dry routes, cross water only when it's looking away |
 | **Gloamjaw** (Deep, and in dark corners of other areas late in the night) | Darkness | Hangs false lights. Creeps closer when you're dim, recoils from bright light | **Caught:** you lose a third of the basket and are thrown out to the next clearing | Read the false lights; bright lantern when it's close (costs oil); never let the oil run out |
 
