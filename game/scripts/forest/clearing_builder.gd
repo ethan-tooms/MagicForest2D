@@ -82,6 +82,9 @@ const LIGHT_GLOW := {"glowcap_": "glowcap", "lantern_pod_": "plant_pod", "mushro
 
 
 func _ready() -> void:
+	if "--run" in OS.get_cmdline_user_args():      # G-1 / B10 R-3: the night run
+		get_tree().change_scene_to_file.call_deferred("res://scenes/run/run_main.tscn")
+		return
 	stress = "--stress" in OS.get_cmdline_user_args()
 	base_dir = clearing_json.get_base_dir()
 	data = JSON.parse_string(FileAccess.get_file_as_string(clearing_json))

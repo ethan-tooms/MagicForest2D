@@ -1,6 +1,6 @@
 # B10: The forest run and its areas (plan, for approval)
 
-**Status:** **APPROVED 2026-12-09** (owner), building. **R-1 done 2026-12-09: at the look-check stop** (stills in run/r1/, ART_BIBLE §14; Cult of the Lamb added as a reference, art/REFERENCE_STUDY_COTL.md).
+**Status:** **APPROVED 2026-12-09** (owner), building. **2026-12-11: R-3 (run system) built with greybox clearings** (`--run`; see run/G1_PLAN.md). The area art (R-1 stills, R-2 exporter, R-4…R-7 kits) waits for the owner's generated designs (art/ASSET_PROMPTS.md). **R-1 done 2026-12-09: at the look-check stop** (stills in run/r1/, ART_BIBLE §14; Cult of the Lamb added as a reference, art/REFERENCE_STUDY_COTL.md).
 
 **Objective:** Turn the single clearing into a **run**: a chain of clearings you walk through, choosing your route at forks, across **four areas of the Overwood**, each with its own plants, look, ingredient and creature. At the end, you go home with your basket.
 
