@@ -1,6 +1,6 @@
 # G-2 plan: the whole loop (night → market → upgrades → a deeper night)
 
-**Status:** PROPOSED 2026-12-11, **revision 3** (owner: the market and the shop are choices, not forced steps; progression should take much longer, then longer still), **APPROVED 2026-12-11** (owner), building. The two open questions went to the recommendations: the shutter is bought, and leftovers spoil (D-055). It follows G-1 (the playable night) and D-048 (roguelite progression in the way Dave the Diver is).
+**Status:** PROPOSED 2026-12-11, **revision 3** (owner: the market and the shop are choices, not forced steps; progression should take much longer, then longer still), **APPROVED 2026-12-11** (owner); **built**, see G2_CHECKPOINT.md. The two open questions went to the recommendations: the shutter is bought, and leftovers spoil (D-055). It follows G-1 (the playable night) and D-048 (roguelite progression in the way Dave the Diver is).
 
 ## 1. Goal
 

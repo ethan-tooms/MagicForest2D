@@ -74,6 +74,8 @@ func _process(delta: float) -> void:
 		"dim": rate = bright_rate * (T.OIL_DIM / T.OIL_BRIGHT)        # dim lasts 2.67x longer
 	if lens_on and lantern != "out":
 		rate += bright_rate * (2.0 if Progress.gear.get("lens", 0) <= 1 else 1.0)
+	if current != "" and RunGraph.NODES.has(current) and RunGraph.area_of(current) == "deep":
+		rate *= float(Progress.E.get("deep_drain", 1.0))      # G-2: the Deep drinks light
 	if moth_swarm and lantern != "shut" and lantern != "out":
 		rate *= T.OIL_MOTHS
 	if rate > 0.0:

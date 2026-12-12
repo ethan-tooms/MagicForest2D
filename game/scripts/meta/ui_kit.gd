@@ -24,12 +24,14 @@ static func panel(pos: Vector2, size: Vector2) -> PanelContainer:
 	return p
 
 
-static func label(text: String, size := 22, col := TEXT) -> Label:
+static func label(text: String, size := 22, col := TEXT, wrap := true) -> Label:
+	"""wrap only inside containers (a free-floating label has no width and would wrap every letter)."""
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", col)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if wrap:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
 
 

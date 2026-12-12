@@ -450,7 +450,7 @@ func add_station(st: Dictionary) -> void:
 	lab.add_theme_color_override("font_color", Color("#f0e6d0"))
 	lab.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	lab.add_theme_constant_override("outline_size", 6)
-	lab.position = Vector2(-90, -230 if st["id"] == "gate" else -180)
+	lab.position = Vector2(-90, -215 if st["id"] == "gate" else -180)
 	lab.z_index = 50
 	n.add_child(lab)
 	spawns.append({"id": String(st["id"]), "kind": "station", "pos": pos, "node": n, "ring": ring, "light": "", "picked": false})
@@ -802,7 +802,7 @@ func _start_pick(i: int) -> void:
 		return
 	if s.get("kind", "") == "waystone":
 		RunState.waystone_used = true
-		RunState.add_oil(T.OIL_WAYSTONE)
+		RunState.add_oil(float(Progress.E["waystone_refill"]))
 		message.emit("You refill your lantern at the Waystone")
 		return
 	if s.get("material", false):

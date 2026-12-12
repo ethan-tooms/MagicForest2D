@@ -104,6 +104,10 @@ void fragment() {
 		_load(start, RunGraph.node(start)["entry"], false)
 	else:
 		_go_hub(false)
+	if "--g2-shots" in args:
+		var g2s := preload("res://scripts/meta/g2_shots.gd").new()
+		g2s.main = self
+		add_child(g2s)
 	if "--g2-probe" in args:
 		Progress.save_enabled = false
 		var g2 := preload("res://scripts/meta/g2_probe.gd").new()
@@ -465,7 +469,7 @@ func use_station(id: String) -> void:
 
 
 func open_panel(kind: String) -> void:
-	if panel != null and is_instance_valid(panel):
+	if panel != null and is_instance_valid(panel) and not panel.is_queued_for_deletion():
 		return
 	var titles := {"cart": "Brannoch's cart", "board": "Recipe board", "quick": "Day %d" % Progress.day}
 	panel = {"cart": CartPanel, "board": RecipePanel, "quick": QuickMenu}[kind].new()
@@ -473,7 +477,10 @@ func open_panel(kind: String) -> void:
 	if hub:
 		hub.player.input_enabled = false
 	mode = "panel"
+	var this_panel := panel
 	panel.closed.connect(func():
+		if panel != this_panel and panel != null and is_instance_valid(panel) and not panel.is_queued_for_deletion():
+			return                         # another panel already took over (quick menu -> station)
 		mode = "hub"
 		if hub:
 			hub.player.input_enabled = true

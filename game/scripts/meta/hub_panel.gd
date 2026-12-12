@@ -15,7 +15,6 @@ func open(title: String, pos := Vector2(560, 120), size := Vector2(800, 0)) -> v
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.45)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.size = Vector2(1920, 1080)
 	add_child(dim)
 	_panel = UIKit.panel(pos, size)

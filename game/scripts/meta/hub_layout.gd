@@ -7,7 +7,7 @@ const STATIONS := [
 	{"id": "stall", "title": "Your stall cart", "pos": Vector2(-330, 40), "hint": "Open the market tonight"},
 	{"id": "cart", "title": "Brannoch's cart", "pos": Vector2(330, 30), "hint": "Gear, and he buys raw ingredients"},
 	{"id": "board", "title": "Recipe board", "pos": Vector2(-120, -170), "hint": "Recipes, mastery, the pantry"},
-	{"id": "gate", "title": "The forest gate", "pos": Vector2(0, -330), "hint": "Set out for the next night"},
+	{"id": "gate", "title": "The forest gate", "pos": Vector2(0, -250), "hint": "Set out for the next night"},
 ]
 
 
@@ -22,7 +22,7 @@ static func build() -> Dictionary:
 	L["entry"] = "s"
 	var path := PackedVector2Array()
 	for i in 13:
-		path.append(s_pos.lerp(Vector2(0, -330), i / 12.0))
+		path.append(s_pos.lerp(Vector2(0, -250), i / 12.0))
 	L["paths"] = [path]
 	L["props"] = [{"kind": "rock", "pos": Vector2(-470, -60), "r": 50.0}, {"kind": "shrub", "pos": Vector2(480, -150), "r": 60.0},
 		{"kind": "fern", "pos": Vector2(220, 230), "r": 40.0}, {"kind": "fern", "pos": Vector2(-250, 250), "r": 40.0}]
