@@ -38,6 +38,7 @@
 | B9b | Snare: place, bait, catch, Startled quality | FS-7 | Proposed |
 | B9c | Fishing prototype (Moonminnow) | FS-5 | Proposed |
 | B10 | The forest run and its areas: clearing pipeline, run chaining with a fork and a camp, Mirror Fen, Thornwood and Moonroot Deep (plants, ingredient, creature each), Lampwick moths | FS-8 | **Approved 2026-12-09; R-1 look check awaiting owner** (run/B10_PLAN.md) |
+| G-1 | A playable night: run chaining (B10 R-3), lantern oil and night clock (B5), one detection model (B8), the four area creatures with consequences, sneak/hide/lure (B9), four ingredients, haul summary; placeholder art | B10 R-3 | **Proposed 2026-12-11** (run/G1_PLAN.md); R-3 part building (already approved) |
 | B11 | Market hub scene (iso) + counter interaction | B1 | Proposed |
 | B12 | First customer & order | B11 | Proposed |
 | B13 | First recipe + one cooking technique | FS-5, B12 | Proposed |
