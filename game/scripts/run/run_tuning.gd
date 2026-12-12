@@ -3,8 +3,9 @@ extends RefCounted
 ## G-1 tuning numbers in one place (the playtest list). Times in seconds, distances in world px.
 
 # lantern oil: the run's clock (D-045). 1.0 = a full lantern.
-const OIL_BRIGHT := 1.0 / 240.0     # per second: a full lantern lasts 4 min bright
-const OIL_DIM := 1.0 / 720.0        # 12 min dim
+# D-048: the STARTING lantern is small (a short first trip, Dave the Diver-style); bigger tanks are bought upgrades
+const OIL_BRIGHT := 1.0 / 90.0      # per second: the starting lantern lasts 90 s bright
+const OIL_DIM := 1.0 / 240.0        # 4 min dim
 const OIL_SHUT := 0.0
 const OIL_MOTHS := 2.0              # drain multiplier while moths swarm the lantern
 const OIL_WAYSTONE := 0.5           # refill at the camp (once a night)

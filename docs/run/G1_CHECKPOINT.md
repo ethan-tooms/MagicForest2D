@@ -23,7 +23,7 @@ godot --path game -- --run [--run-seed=N] [--clearing=<id>]
 
 ## What's in
 
-- **Oil is the run's clock** (D-045). It drains about 3× faster bright (4 min) than dim (12 min). The shutter uses no oil. At the Waystone you can refill +50%, once a night, and rare tallow lumps add +25%. The lantern gutters below 15%. At 0 it goes out, and the Gloamjaw can then appear anywhere.
+- **Oil is the run's clock** (D-045). The starting lantern lasts 90 s bright or 4 min dim (D-048: short first trips; bigger tanks will be upgrades). The shutter uses no oil. At the Waystone you can refill +50%, once a night, and rare tallow lumps add +25%. The lantern gutters below 15%. At 0 it goes out, and the Gloamjaw can then appear anywhere.
 - **Night clock:** 22:00 to 06:00 in 12 real minutes. At dawn you're swept home, and the freshest third of the basket loses 30% quality.
 - **Detection channels:**
   - Light radius (bright 360 / dim 190 / shut 0)
@@ -64,7 +64,7 @@ Off-screen screenshots are in `docs/run/g1/shots/`.
 
 ## Playtest questions (the tuning lives in `game/scripts/run/run_tuning.gd`)
 
-1. Does oil feel like the right clock? Is 4 min bright / 12 min dim too generous or too tight?
+1. Does oil feel like the right clock? Is the starting 90 s bright / 4 min dim short enough that early nights stay close to home?
 2. Is it clear why a creature noticed you? The ?/! marks are placeholders, and the real tells come with the art.
 3. Gloamjaw: is the 0.9 s warning fair? Can you learn the false-light tells?
 4. Are the harvest actions fun or fussy? The thornberry timing especially.

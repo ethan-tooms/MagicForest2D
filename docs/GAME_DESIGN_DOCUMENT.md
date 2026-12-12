@@ -118,6 +118,11 @@ Tonal reference: *Delicious in Dungeon* — for **feeling only** (living ecosyst
 - Requests board in the Day phase creates exploration goals.
 
 ### 5.7 Progression (unlocks over stat bumps)
+**Owner direction 2026-12-11 (D-048): roguelite in the way Dave the Diver is.**
+- You start with poor gear and can't travel far: the starting lantern lasts about 90 s bright or 4 min dim, and the basket is small. Early nights reach the Hollow and perhaps one area beyond.
+- You cook and sell what the starting ingredients make, earn money, and buy better equipment: a bigger oil tank, a larger basket, quieter boots, more lures, lenses, a knife. Each upgrade pushes the next night deeper.
+- The Deep is reached only after several upgrades.
+- Gear opens distance and new verbs; the forest stays dangerous.
 - Tools (lantern upgrades, lures, bigger basket, foraging knife) — new *verbs*.
 - Stall stations — new *techniques/recipes*.
 - Kinship — new *forest behavior/areas*.
