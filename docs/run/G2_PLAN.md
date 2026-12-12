@@ -1,56 +1,63 @@
 # G-2 plan: the whole loop (night → market → upgrades → a deeper night)
 
-**Status:** PROPOSED 2026-12-11, waiting for the owner's approval. It follows G-1 (the playable night) and D-048 (roguelite progression in the way Dave the Diver is).
+**Status:** PROPOSED 2026-12-11, **revision 2** (owner: the market and the shop are choices, not forced steps; progression should take much longer), waiting for approval. It follows G-1 (the playable night) and D-048 (roguelite progression in the way Dave the Diver is).
 
 ## 1. Goal
 
 G-1 made one night playable. G-2 makes the **reason to come back**: what you bring home becomes dishes, dishes become coins, and coins buy gear that lets the next night go further.
 
-At the end of G-2 you can play about 10 in-game days in a row:
+At the end of G-2 the loop runs for as long as you like:
 - On day 1, a 90-second lantern gets you into the Hollow and out again.
-- Each night's sales buy one more piece of gear.
-- After about 6–8 nights you can reach Moonroot Deep.
+- Between nights you choose what to do from an interactive home hub: open the stall, visit Brannoch's cart, look over your recipes, or set straight out again.
+- Progress is deliberately slow. This is a long game: Moonroot Deep is a goal for around night 15–20, and the full G-2 kit takes about 40 nights (§6).
 
 It uses **placeholder art** like G-1 (D-046), so the numbers can be tuned before art is produced. Your generated character sheets appear as portraits.
 
-**Critic's bar:** Dave the Diver works because both halves feed each other and the sushi service is quick and busy, not a menu screen. The market must be **played**, not clicked through. A night's service is about 3 minutes of serving customers against their patience, never a spreadsheet.
+**Critic's bar:** Dave the Diver works because both halves feed each other and the sushi service is quick and busy, not a menu screen. The market must be **played**, not clicked through. A night's service is about 3 minutes of serving customers against their patience, never a spreadsheet. And like Dave the Diver, everything between runs is reached from **one interactive hub the player navigates**, not a fixed sequence of screens.
 
-## 2. The day, step by step
+## 2. Between nights: the home hub (all optional)
+
+When you get home (after the haul summary), you're in **the hub: your cottage yard at dusk**. It's a small walkable scene with four stations; walk up to one and press E, or use the quick menu (Tab) to jump to any of them. Nothing is forced, and you can go straight to the next night.
 
 ```
-NIGHT (G-1, now limited by your gear)
-   │  basket: items with quality
-   ▼
-HOME: haul summary (G-1) + "what can I cook?" preview
-   ▼
-EVENING: THE MARKET (new, about 3 min)
-   │  1. Pick tonight's menu: up to 3 dishes the basket can make; servings come from ingredient counts
-   │  2. Service: customers queue with an order and patience; cook (one short action), plate, serve
-   │  3. Close: coins, tips, Brannoch's verdict on your best and worst dish
-   ▼
-BRANNOCH'S CART: buy upgrades (new)
-   │  his old forager's kit, sold one piece at a time
-   ▼
-NEXT NIGHT: oil, basket and tools set by what you own; the clock and the forest seed are new
+                 ┌───────────── THE HUB (cottage yard, dusk) ─────────────┐
+ NIGHT (G-1) ───►│  • Your stall cart   → open the market tonight (optional)│
+  haul summary   │  • Brannoch's cart   → buy gear, sell raw ingredients    │
+                 │  • Recipe board      → recipes known, what the pantry    │
+                 │                        can make, freshness of leftovers  │
+                 │  • The forest gate   → set out for the next night        │
+                 └───────────────────────────┬────────────────────────────┘
+                                             ▼
+                                  NEXT NIGHT (gear decides how far)
 ```
 
-**Save:** the game saves automatically after the cart (coins, gear, recipes, leftovers, day). Quitting during a night restarts that night.
+**The choices and what they cost:**
+- **Open the stall:** about 3 minutes of service. It's the best money by far, and the only way to learn what customers like. You can open it once per evening; afterwards you're back in the hub.
+- **Skip the stall:** go straight to the next night. Nothing is lost except time, but leftovers lose freshness (§5), so a pantry you never sell from slowly wastes away.
+- **Brannoch's cart:** buy gear (§3), or **sell raw ingredients** for about 35% of what a dish would earn. That's quick money for players who'd rather forage than cook, but much less of it.
+- **Recipe board:** see what you know, what tonight's pantry could make, and which leftovers are going off.
+- **The forest gate:** start the next night. The clock, the forest seed and your oil reset; your gear decides how far you can get.
+
+**The hub quick menu (Tab)** works like Dave the Diver's: a small panel with the four destinations, coins, day number, and pantry at a glance. It's the fast path for players who don't want to walk.
+
+**Save:** the game saves every time you enter the hub, and when you set out. Quitting during a night restarts that night.
 
 ## 3. Starting kit and upgrades (D-050, proposed)
 
-The starting kit is poor on purpose. Every upgrade either **goes further** (oil, basket) or **adds a verb** (shutter, lens, burner), never just "+5%".
+The starting kit is poor on purpose, and the climb is long. Every upgrade either **goes further** (oil, basket) or **adds a verb** (shutter, lens, burner), never just "+5%". Prices rise steeply from tier to tier, so later tiers take several good nights each.
 
-| Line | Start | Tier 1 | Tier 2 | Tier 3 | What it changes |
-|---|---|---|---|---|---|
-| **Oil tank** | 90 s bright / 4 min dim | 150 s / 6.5 min | 240 s / 10 min | 360 s / 15 min | How far you can go: the main gate on depth |
-| **Basket** | 6 items | 10 | 16 | 24 | When it's full, you can't pick: go home or choose what to leave |
-| **Lure pouch** | 1 lure | 3 | 5 | — | Handling creatures |
-| **Shutter** (Q) | none | Shutter: go dark at once, uses no oil | — | — | A new stealth verb (in G-1 everyone has it; in G-2 it's bought) |
-| **Soft boots** | — | Walking noise ×0.6 | Running noise ×0.6 | — | Sneaking past the Brambleback and the Glasswader |
-| **Moon lens** | — | False lights flicker when seen through the lens (hold R; it uses oil quickly) | — | — | A new verb against the Gloamjaw (D-044) |
-| **Stall: second burner** | 1 burner | Cook 2 dishes at once | — | — | Serve more customers before they run out of patience |
+| Line | Start | Tiers | What it changes |
+|---|---|---|---|
+| **Oil tank** | 90 s bright / 4 min dim | 5 tiers: 130 s → 180 s → 240 s → 300 s → 360 s bright (dim about 2.7× each) | How far you can go: the main gate on depth. The Deep needs tier 3–4 |
+| **Basket** | 6 items | 5 tiers: 8 → 11 → 15 → 20 → 26 | When it's full, you can't pick: go home or choose what to leave |
+| **Lure pouch** | 1 lure | 4 tiers: 2 → 3 → 4 → 5 | Handling creatures |
+| **Shutter** (Q) | none | 1 tier: go dark at once, uses no oil | A new stealth verb (in G-1 everyone has it; in G-2 it's bought) |
+| **Soft boots** | — | 2 tiers: walking noise ×0.6, then running noise ×0.6 | Sneaking past the Brambleback and the Glasswader |
+| **Moon lens** | — | 2 tiers: false lights flicker through the lens (hold R; uses oil fast), then the lens costs half the oil | A new verb against the Gloamjaw (D-044) |
+| **Stall burners** | 1 burner | 2 tiers: a second, then a third burner | Serve more customers before their patience runs out |
+| **Stall awning** | small crowd | 2 tiers: more customers each evening, then night owls who tip more | Makes the market worth more as you grow |
 
-About 14 purchases in all. Prices are set so night 1 pays for one cheap item, and a full kit takes about 12–15 nights (§6).
+**23 purchases in all.** Night 1 pays for one cheap item (the shutter or the first lure pouch); the last tiers cost as much as several deep-forest nights. More lines arrive with later buckets (knife, snare, fishing line, lenses for each ingredient, Kinship), so the climb keeps going after G-2.
 
 ## 4. The market (placeholder art)
 
@@ -91,37 +98,41 @@ When you bring a new ingredient home, Brannoch teaches you its recipe, with a li
 
 ## 6. Pacing targets (checked by a simulation script, not guessed)
 
-`tools/sim/economy_sim.py` will play the G-2 loop with simple rules: what a careful player picks per clearing, average cooking quality 0.75, average patience. It reports how many nights each milestone takes.
+`tools/sim/economy_sim.py` will play the G-2 loop with simple rules: what a careful player picks per clearing, average cooking quality 0.75, average patience, and either opening the stall every night or only selling raw. It reports how many nights each milestone takes.
 
-| Milestone | Target |
+This is meant to be a long game. G-2 sets the slow early climb; later buckets add areas, creatures, Kinship and tools on top.
+
+| Milestone | Target (opening the stall most nights) |
 |---|---|
-| Night 1 income | 40–60 coins (one tier-1 item) |
-| First reach Mirror Fen or Thornwood | Night 2–3 |
-| First reach the Waystone camp | Night 4–5 |
-| First reach Moonroot Deep | Night 6–8 |
-| Whole kit bought | Night 12–15 |
+| Night 1 income | 30–50 coins (one cheap item) |
+| First reach Mirror Fen or Thornwood | Night 3–5 |
+| First reach the Waystone camp | Night 8–12 |
+| First reach Moonroot Deep | Night 15–20 |
+| Whole G-2 kit bought | Night 35–45 |
+| Playing time for the G-2 kit | About 6–8 hours (a night plus an evening is about 8–10 minutes) |
 
-If the simulation misses these targets, I tune the prices and oil numbers before the playtest, and the checkpoint shows the final table.
+A player who only sells raw ingredients should get there too, but roughly twice as slowly. If the simulation misses these targets, I tune the prices and oil numbers before the playtest, and the checkpoint shows the final table.
 
 ## 7. Build parts (built in this order, inside this one bucket)
 
 1. **Save state:** a `Progress` autoload (day, coins, gear tiers, known recipes, leftovers, reputation); save and load to `user://save.json`; a debug reset (F8).
-2. **Gear in the forest:**
+2. **The home hub:** the walkable cottage yard (greybox) with four stations, the Tab quick menu, and "set out" from the forest gate.
+3. **Gear in the forest:**
    - RunState reads oil capacity, basket size, lures, shutter, boots and lens from Progress instead of the G-1 constants.
    - "Basket full" prompt.
    - The Moon lens tell on false lights.
-3. **The market scene:** stall greybox, menu board, queue, burner and counter interactions, the grill and steam actions, payment, tips, walk-outs.
-4. **Recipes and the teaching moments:** the recipe table; Brannoch's lines with his portrait (cropped from `docs/art/generated/brannoch.png`, as a placeholder).
-5. **Brannoch's cart (the shop):** a list of upgrades with prices, owned and locked states, buy and confirm.
-6. **The day flow:** haul → market → cart → next night, with fades and a day counter; the HUD shows coins.
-7. **Economy simulation and tuning** (§6).
-8. **Tests:**
-   - A headless loop probe (night → menu → serve 3 customers → buy the oil tank → the next night's oil lasts longer → save → load).
-   - Off-screen screenshots of the market and the cart.
+4. **The market scene:** stall greybox, menu board, queue, burner and counter interactions, the grill and steam actions, payment, tips, walk-outs.
+5. **Recipes and the teaching moments:** the recipe table; Brannoch's lines with his portrait (cropped from `docs/art/generated/brannoch.png`, as a placeholder).
+6. **Brannoch's cart (the shop):** a list of upgrades with prices, owned and locked states, buy and confirm; selling raw ingredients.
+7. **The day flow:** haul → hub (any station, in any order, or none) → next night, with fades and a day counter; the HUD shows coins.
+8. **Economy simulation and tuning** (§6).
+9. **Tests:**
+   - A headless loop probe: night → hub → stall (serve 3 customers) → cart (buy the oil tank) → the next night's oil lasts longer → save → load; and a second path that skips the stall and the cart and goes straight from the hub to the next night.
+   - Off-screen screenshots of the hub, the market and the cart.
 
 ## 8. Checkpoint
 
-One stop at the end: a playtest of about 5 days in a row. I'll give:
+One stop at the end: a playtest of as many days as you like (about 5 is enough to judge the early climb). I'll give:
 - the controls
 - the pacing table (simulated against the targets)
 - screenshots
@@ -131,6 +142,7 @@ One stop at the end: a playtest of about 5 days in a row. I'll give:
   2. Is service busy and fun, or fussy?
   3. Does each upgrade feel like it opens something?
   4. Do you want to go deeper because of the recipes?
+  5. Does the hub feel free, and is going straight back out a real option?
 
 ## 9. Not in G-2 (later buckets)
 
@@ -149,9 +161,9 @@ One stop at the end: a playtest of about 5 days in a row. I'll give:
 
 | ID | Proposal |
 |---|---|
-| **D-049** | **The day loop:** night → haul → market (menu, then a played service) → Brannoch's cart → next night; autosave after the cart; a failed service lowers reputation, and there's no game over |
-| **D-050** | **Starting kit and upgrade lines** as in §3. The shutter becomes a bought upgrade, not a starting tool |
-| **D-051** | **Brannoch sells his old forager's kit** (he's the shop and the recipe teacher), which gives the mentor a role in every day |
+| **D-049** | **The day loop:** night → haul → **an optional home hub** (stall, Brannoch's cart, recipe board, forest gate; walkable, with a Tab quick menu like Dave the Diver's). The player chooses any, all or none, and can go straight to the next night. Autosave on entering the hub. A failed service lowers reputation; there's no game over |
+| **D-050** | **Starting kit and upgrade lines** as in §3 (23 purchases). The shutter becomes a bought upgrade, not a starting tool. **A long climb:** the Deep around night 15–20, the whole G-2 kit around night 35–45, with more to come in later buckets |
+| **D-051** | **Brannoch sells his old forager's kit and buys raw ingredients cheaply** (he's the shop and the recipe teacher), so a player who skips the stall still earns, just slower |
 | **D-052** | **Dish quality = ingredient quality × cooking**, so careful foraging pays at the counter |
 
 **Two questions you can answer with the approval (my recommendation first):**

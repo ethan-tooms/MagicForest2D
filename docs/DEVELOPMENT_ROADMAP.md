@@ -39,7 +39,7 @@
 | B9c | Fishing prototype (Moonminnow) | FS-5 | Proposed |
 | B10 | The forest run and its areas: clearing pipeline, run chaining with a fork and a camp, Mirror Fen, Thornwood and Moonroot Deep (plants, ingredient, creature each), Lampwick moths | FS-8 | **Approved 2026-12-09; R-1 look check awaiting owner** (run/B10_PLAN.md) |
 | G-1 | A playable night: run chaining (B10 R-3), lantern oil and night clock (B5), one detection model (B8), the four area creatures with consequences, sneak/hide/lure (B9), four ingredients, haul summary; placeholder art | B10 R-3 | **Built 2026-12-11, at the playtest checkpoint** (run/G1_PLAN.md, run/G1_CHECKPOINT.md) |
-| G-2 | The whole loop: gear-limited nights, the market (menu + played service, grill/steam), 6 recipes taught by Brannoch, Brannoch's cart with 7 upgrade lines, save/load, economy simulation; placeholder art. Covers a prototype of B11–B14 | G-1, D-048 | **Proposed 2026-12-11** (run/G2_PLAN.md) |
+| G-2 | The whole loop: gear-limited nights, an optional home hub (stall, Brannoch's cart, recipe board, forest gate), the market (menu + played service, grill/steam), 6 recipes taught by Brannoch, Brannoch's cart with 8 upgrade lines (23 purchases, a long climb), save/load, economy simulation; placeholder art. Covers a prototype of B11–B14 | G-1, D-048 | **Proposed 2026-12-11** (run/G2_PLAN.md) |
 | B11 | Market hub scene (iso) + counter interaction | B1 | Proposed |
 | B12 | First customer & order | B11 | Proposed |
 | B13 | First recipe + one cooking technique | FS-5, B12 | Proposed |
