@@ -113,6 +113,10 @@ void fragment() {
 		var g2s := preload("res://scripts/meta/g2_shots.gd").new()
 		g2s.main = self
 		add_child(g2s)
+	if "--pim-sample" in args:                 # G-4 (D-081): Pim's animation sample (record with --write-movie)
+		var ps := preload("res://scripts/meta/pim_sample.gd").new()
+		ps.main = self
+		add_child(ps)
 	if "--g3-shots" in args:
 		var g3s := preload("res://scripts/meta/g3_shots.gd").new()
 		g3s.main = self

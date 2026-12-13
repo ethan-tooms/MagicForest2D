@@ -171,7 +171,17 @@ The owner asked that any animating be researched first. The research and the rul
 | **The Tallowtoads** | Hops with an anticipation squash, stretch in the air, a hard landing and a settle; the **candle flames lag** on a spring; tongue and eat poses |
 | **The Warden** | Slow and heavy: a long-arc glide, a low-frequency bob, **moss and antlers drag** with high damping, a slow head-dip when eating |
 
-**The gate: Pim first.**
+**Rev 3 (2026-12-13, owner, during the build): real skeletal rigs for every character.**
+- The first Pim sample squashed and warped the whole pose painting. The owner: "pim is just an animated image, pim is going to need an actual skeleton rig and so will any other character we use".
+- So each character is rebuilt as a Skeleton2D rig from a **part sheet**: separate pieces with overlapping joints, eye and mouth overlays, segmented ears, tails and flames. The forager's sheet exists (prompt 41, `forager rig.png`). Pim, the Tallowtoad, the Warden, Vessa and the villagers need prompts 49-53.
+- The rig pipeline works from a data file per character: parts, pivots, the bone tree and draw order.
+  - **Pose keys** are bone rotations, eased pose to pose.
+  - **Secondary motion** comes from springs on the ear, flame, moss and hair bones.
+  - **Blinks and mouths** are overlay swaps.
+  - **Squash** is applied to the body bone only.
+- **The gate moves to the first rig, shown as a GIF.** Until a character's rig exists, it appears as its still painted pose (swapped on beats), not a warped image.
+
+**The gate (rev 2, superseded by rev 3 above): Pim first.**
 - Pim is animated first: walk in, sit, order, eat, pay, leave.
 - I capture it as a short GIF (from Godot frame captures, with PIL; no new tools) and show the owner, checked against the research checklist.
 - **The toads and the Warden wait for the owner's OK on Pim.** If the bar isn't met, it's fixed before it spreads.
