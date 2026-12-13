@@ -8,13 +8,14 @@ const OUT := "res://../docs/run/g1/shots"
 
 func _ready() -> void:
 	# stay out of the owner's way: no keyboard focus, window parked off-screen (launch with --position -10000,-10000)
-	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
-	var out := OUT if not GreyboxClearing.KIT_ON else "res://../docs/art/kit_sample"
+	if DisplayServer.window_get_position().x < -5000:     # parked off-screen: never take focus; on-screen: the owner is watching
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
+	else:
+		DisplayServer.window_move_to_foreground()     # on-screen: the owner is watching (G-4)
+	var out := OUT if not GreyboxClearing.KIT_ON else "res://../docs/art/kit_all"     # G-4: every area in the owner's kits
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out))
 	await get_tree().create_timer(1.0).timeout
 	for id in RunGraph.NODES:
-		if GreyboxClearing.KIT_ON and String(RunGraph.node(id)["area"]) != "hollow":
-			continue
 		main._load(id, RunGraph.node(id)["entry"], false)
 		await get_tree().create_timer(1.6).timeout
 		var img := get_viewport().get_texture().get_image()

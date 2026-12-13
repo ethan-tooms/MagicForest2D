@@ -241,12 +241,12 @@
    ]
   },
   "awning": {
-   "name": "Stall awning",
-   "unit": "",
+   "name": "Stall tables",
+   "unit": "seats",
    "values": [
-    0,
-    1,
-    2
+    4,
+    6,
+    8
    ],
    "tiers": [
     {
@@ -259,6 +259,40 @@
      }
     }
    ]
+  },
+  "tray": {
+   "name": "Serving tray",
+   "unit": "dishes carried",
+   "values": [
+    1,
+    2,
+    3
+   ],
+   "tiers": [
+    {
+     "price": 180
+    },
+    {
+     "price": 420
+    }
+   ]
+  },
+  "menu_board": {
+   "name": "Menu board",
+   "unit": "dishes",
+   "values": [
+    3,
+    4,
+    5
+   ],
+   "tiers": [
+    {
+     "price": 220
+    },
+    {
+     "price": 560
+    }
+   ]
   }
  },
  "gear_order": [
@@ -269,7 +303,9 @@
   "boots",
   "lens",
   "burners",
-  "awning"
+  "awning",
+  "tray",
+  "menu_board"
  ],
  "recipes": {
   "glowcap_skewer": {
@@ -387,7 +423,16 @@
   "craving_share_max": 0.4,
   "craving_bonus": 0.25,
   "quiet_start_s": 8.0,
-  "ivette_every_days": 7
+  "ivette_every_days": 7,
+  "service_s": 240.0,
+  "last_orders_s": 30.0,
+  "stall_patience_s": 50.0,
+  "stall_grill_s": 6.0,
+  "stall_steam_s": 8.5,
+  "burn_k": 1.6,
+  "eat_s": 3.0,
+  "pass_max": 6,
+  "queue_patience_k": 0.5
  },
  "spoil_per_day": 0.25,
  "raw_share": 0.35,

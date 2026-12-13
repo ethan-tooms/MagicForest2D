@@ -77,7 +77,7 @@ Run them yourself (headless; add `-Windowed` to watch them play):
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\run_probes.ps1
 ```
 
-Known issue: in a **window**, the G-3 probe sometimes ends without printing (1 run in 3 so far; headless is reliable). Not yet traced; possibly the probe's timing in a windowed run, possibly a real crash, so it's worth checking at playtest.
+~~Known issue: in a window, the G-3 probe sometimes ends without printing.~~ **Resolved 2026-12-13:** not a crash. The capture windows sat off-screen, so the owner saw an empty window and closed it, which quits the game cleanly with no message. Esc-quit and window-close now print a line, and on-screen runs take focus so they can be watched.
 
 - **G-3 probe: 22/22.** Moon and weather mix; fog; drizzle and new moon; full moon; a sketch; moving ruins a sketch; the sketch cap; the Almanac pausing; milestones; the camp; a note; Act 3; the desk station; restock; an errand; the lens gate; the desk panel; dialogue; tastes; the quiet start; cravings served and Ivette's visit; the save round trip.
 - **G-2 probe: 16/16.** **G-1 probe: 11/11** on seeds 7, 11 and 23.

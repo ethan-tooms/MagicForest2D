@@ -107,8 +107,8 @@ void fragment() {
 		_load(start, RunGraph.node(start)["entry"], false)
 	else:
 		_go_hub(false)
-	if "--kit" in args:
-		GreyboxClearing.KIT_ON = true          # art-kit sample (Glowcap Hollow sheet)
+	if "--no-kit" in args:
+		GreyboxClearing.KIT_ON = false         # G-4: kits are on by default (D-080); this gives the greybox back
 	if "--g2-shots" in args:
 		var g2s := preload("res://scripts/meta/g2_shots.gd").new()
 		g2s.main = self
@@ -442,6 +442,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_graph.visible = not _graph.visible
 			KEY_ESCAPE:
 				if mode == "hub" or mode == "night":
+					print("quit: Esc pressed (%s)" % mode)
 					get_tree().quit()
 	if mode == "hub" and event.is_action_pressed("quick_menu"):
 		open_panel("quick")
@@ -640,3 +641,8 @@ func _next_say() -> void:
 	l.custom_minimum_size = Vector2(940, 0)
 	h.add_child(l)
 	_ui.add_child(_say_box)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		print("quit: the window was closed")

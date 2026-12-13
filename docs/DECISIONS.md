@@ -73,3 +73,15 @@ Status values: Proposed · Awaiting design approval · Approved for production �
 | D-067 | Quiet start | The first customer arrives 8 s after opening; no prep menu | **Owner approved** (2026-12-13, G-3) |
 | D-068 | First full moon on day 4 | The moon cycle starts at a waxing crescent on day 1 (the plan said full on day 5, which would have made night 1 a new moon, the darkest night to learn on) | Built (2026-12-13, G-3); owner to confirm at playtest |
 | D-069 | Creature poses from the owner's sheets | Brambleback and moths from creature sheet 5, Glasswader and Gloamjaw from sheet 1 (sheet 6's wolf-like Gloamjaw drifts from the original design); used as Almanac poses in G-3, rigs stay in the ART bucket | Chosen 2026-12-13 (owner said to choose) |
+| D-070 | Walkable stall | One fixed-camera screen in the threshold painting's layout; the forager walks it; about 2.5 s from the stove to the farthest seat | **Owner approved** (2026-12-13, G-4) |
+| D-071 | Order flow | Take the order at the seat (cravings chosen there), ticket rail, windows only playable at the station, carry by hand (Tray for more) or leave on the pass, serve at the seat | **Owner approved** (2026-12-13, G-4) |
+| D-072 | Seats and gear | Awning becomes Tables (4/6/8 seats); new Tray (2/3) and Simmer pot lines | **Owner approved** (2026-12-13, G-4) |
+| D-073 | Simmer pot | Stir on the pulse, 3 bowls per pot, burns if left alone; 3 pot recipes; earthy taste and warden moss | **Owner approved** (2026-12-13, G-4) |
+| D-074 | Spirit regulars | Pim, the Tallowtoads, the Warden with quirks, refusals and tips; customers are folk and spirits, never forest creatures | **Owner approved** (2026-12-13, G-4) |
+| D-075 | Kinship | 0-5 hearts per regular with unlocks; total Kinship raises the spirit share up to about 35% | **Owner approved** (2026-12-13, G-4) |
+| D-076 | Staff | Help Wanted board after Act 2 and 6 seats or the pot; folk cook or serve, spirits serve only; Speed/Skill/Charm, wages, up to 2 | **Owner approved** (2026-12-13, G-4) |
+| D-077 | Vessa | Her stall takes 0-25% of walk-ins by relative reputation; weekly 3-judge cook-off; trust leads to a respect scene; dawnsilk later | **Owner approved** (2026-12-13, G-4) |
+| D-078 | Closing time | About 4 min of service (lantern clock 18:00-22:00), last orders at 30 s, seated customers finished | **Owner approved** (2026-12-13, G-4) |
+| D-079 | Adaptable menu | Cravings from all known recipes, mid-shift swaps at the menu board, Menu board gear 3/4/5 slots | **Owner approved** (2026-12-13, G-4) |
+| D-080 | Owner art in now | Stall, yard stations, all four forest kits on by default (--no-kit to switch off), ground, decals, materials, camp, notes, icons, spirit customers | **Owner approved** (2026-12-13, G-4) |
+| D-081 | Animation by researched rules | ANIMATION_RESEARCH.md; Pim shown to the owner as a GIF before the other regulars are animated | **Owner approved** (2026-12-13, G-4) |

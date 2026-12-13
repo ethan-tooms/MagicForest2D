@@ -1,123 +1,259 @@
 class_name Market
 extends Node2D
-## G-2: the evening market (D-049, D-052, D-054). Placeholder art.
-## 1. Menu: pick up to 3 dishes the pantry can make.
-## 2. Service: customers queue with an order and a patience ring. A/D (or arrows) picks a customer, E starts their
-##    dish on a free burner. Each burner is played with its number key (1/2/3) or Space (the burner whose window is open):
-##      grill: flip once in the middle window, take it off in the end window
-##      steam: take it off when the lid rattles (one wider window, later)
-##    Pay = price (with mastery) x quality (ingredients x cooking); tips from patience left. Walk-outs return the
-##    ingredients and cost reputation. Esc closes the stall early.
-## 3. Close: takings, reputation, a line from Brannoch.
+## G-4 (D-070..D-079): the walkable stall. One fixed screen in the market-threshold layout: your stall on the left
+## (stove, pot, pass, menu board), tables in the middle, the lane on the right where customers walk in.
+## The forager walks it (same controls as the forest). E at a station:
+##   seat      take the order (a craving: W/S picks which menu dish, E again to confirm) · serve the dish you carry
+##   stove     play a burner in its window (flip / take off) · else start the oldest ticket · else a dish for the pass
+##   pass      pick dishes up (hands: 1, the Tray 2/3) · or put down what you carry
+##   board     swap a dish on tonight's menu (time runs on; a dish with an open ticket can't come off)
+## The evening runs to a closing bell (D-078): last orders 30 s before; the seated are finished, the queue goes home.
+## Dishes aren't tied to a customer: any matching dish serves any order for it. Pay = price x quality (+ craving
+## bonus) + tip from patience left. Walk-outs give the ingredients back and cost reputation.
+## Keeps the G-2/G-3 API the probes use: menu, _open, auto_menu, autoplay, customers, burners, phase, start_shelf,
+## fits, cravings_seen/served, ivette_done, walkouts, served_now, to_come.
 
 signal finished
 
 const PORTRAIT := "res://assets/portraits/brannoch.png"
-const PIM_PORTRAIT := "res://assets/portraits/pim.png"
-const QUEUE_X := [560.0, 820.0, 1080.0, 1340.0]
-const BURNER_X := [700.0, 960.0, 1220.0]
+const SPIRITS := "res://assets/spirits/"
+const STOVE := Vector2(-560, -70)
+const POT := Vector2(-400, -130)
+const PASS := Vector2(-300, 40)
+const BOARD := Vector2(-700, 130)
+const STALL_ART := Vector2(-540, -150)
+const TABLES := [Vector2(-60, -110), Vector2(250, -110), Vector2(-60, 170), Vector2(250, 170)]
+const SEAT_DX := 92.0
+const DOOR := Vector2(860, 260)
+const QUEUE := [Vector2(500, 230), Vector2(580, 262), Vector2(660, 294), Vector2(740, 326)]
+const FOLK_COLS := ["#8a6a5a", "#6a7a8a", "#7a6a8a", "#8a7a5a", "#5a7a6a", "#9a6a6a"]
 
 var M: Dictionary
+var stall: GreyboxClearing
 var phase := "menu"
 var menu: Array = []
-var customers: Array = []            # {type, recipe, items, patience, max, node, bar, bubble, cooking}
-var burners: Array = []              # {recipe, cust, t, tech, flipped, flip_ok, node, bar, label}
-var spare: Array = []                # dishes cooked for someone who left: {recipe, q}
-var selected := 0
+var customers: Array = []            # {type, state, seat, recipe, craving, choice, items, cooked, patience, max, node, ...}
+var burners: Array = []              # {recipe, ticket, t, tech, flipped, flip_ok, ing_q}
+var tickets: Array = []              # customers who've ordered and not been served, oldest first
+var pass_dishes: Array = []          # [{recipe, q, t}]
+var hands: Array = []                # [{recipe, q}]
+var seats: Array = []                # Vector2 per seat
+var seat_taken: Array = []           # customer dict or null
+var spare: Array = []                # (G-3 name, kept for the probes: the pass is the shelf now)
 var to_come := 0
 var _next := 1.0
+var _gap := 6.0
 var pim_done := false
 var takings := 0
 var tips := 0
 var walkouts := 0
-var served_now: Array = []           # [{recipe, q}]
-var autoplay := false                # probes and capture
+var served_now: Array = []
+var autoplay := false
+var ivette_done := false
+var cravings_served := 0
+var cravings_seen := 0
+var cravings_unfit := 0              # rev 2: cravings nothing on the menu fitted when ordered (the sim's fit rate)
+var swaps := 0
+var shelf_pick := 0
+var svc_t := 0.0                     # seconds of service so far
+var last_orders := false
+var bell := false
 var ui: CanvasLayer
 var _menu_panel: Control
 var _hint: Label
 var _top: Label
 var _toast: Label
+var _clock: Label
+var _rail: HBoxContainer
+var _carry: Node2D
+var _carry_spring := Spring2.new(5.0, 0.55)     # ANIMATION_RESEARCH: the carried dish drags and settles
 var _t := 0.0
-var shelf_pick := 0                  # G-3 quiet start: which menu dish E starts for the shelf
-var ivette_done := false
-var cravings_served := 0
-var cravings_seen := 0
+var _bot_cd := 0.0
+var _choosing = null                 # the craving customer whose dish you're picking (W/S, E confirms, Esc backs off)
 
 
 func _ready() -> void:
 	M = Progress.E["market"]
+	stall = GreyboxClearing.new()
+	stall.name = "Stall"
+	add_child(stall)
+	stall.setup(layout())
+	_build_scene()
+	stall.station_used.connect(act)
+	stall.message.connect(_say_toast)
+	stall.player.global_position = STOVE + Vector2(110, 60)
+	stall.camera.set_process(false)          # one fixed screen (D-070)
+	stall.camera.limit_left = -100000
+	stall.camera.limit_top = -100000
+	stall.camera.limit_right = 100000
+	stall.camera.limit_bottom = 100000
+	stall.camera.global_position = Vector2(-70, -110)
+	stall.camera.zoom = Vector2(1.2, 1.2)
 	ui = CanvasLayer.new()
 	ui.layer = 25
 	add_child(ui)
-	_build_scene()
 	_top = UIKit.label("", 24, UIKit.TEXT, false)
 	_top.position = Vector2(30, 20)
 	ui.add_child(_top)
+	_clock = UIKit.label("", 26, UIKit.EDGE, false)
+	_clock.position = Vector2(1500, 20)
+	_clock.size = Vector2(390, 40)
+	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ui.add_child(_clock)
+	_rail = HBoxContainer.new()
+	_rail.position = Vector2(30, 64)
+	_rail.add_theme_constant_override("separation", 8)
+	ui.add_child(_rail)
 	_hint = UIKit.label("", 20, UIKit.DIM, false)
 	_hint.position = Vector2(30, 1030)
 	_hint.size = Vector2(1860, 40)
 	ui.add_child(_hint)
 	_toast = UIKit.label("", 26, UIKit.EDGE, false)
-	_toast.position = Vector2(0, 120)
+	_toast.position = Vector2(0, 150)
 	_toast.size = Vector2(1920, 40)
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ui.add_child(_toast)
 	_show_menu()
 
 
-# ------------------------------------------------------------------ scene (greybox)
-func _rect(parent: Node, r: Rect2, col: Color) -> Polygon2D:
-	var p := Polygon2D.new()
-	p.polygon = PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
-	p.color = col
-	parent.add_child(p)
-	return p
+# ------------------------------------------------------------------ the place
+static func layout() -> Dictionary:
+	var L := {"id": "stall", "area": "market", "kind": "stall", "title": "The night market",
+		"recipe": {"ground": Color("#3a3040"), "ground2": Color("#30283a"), "path": Color("#5a4a46"), "wall": Color("#120e1c")},
+		"rx": 860.0, "ry": 420.0}
+	var b := PackedVector2Array()
+	for p in [Vector2(-860, -330), Vector2(860, -330), Vector2(900, 400), Vector2(-900, 400)]:
+		b.append(p)
+	L["boundary"] = b
+	L["exits"] = {}
+	L["entry"] = ""
+	L["paths"] = []
+	L["props"] = []
+	L["wall"] = []
+	L["foliage"] = []
+	L["water"] = []
+	L["decor"] = []
+	L["landmark"] = {"kind": "", "pos": Vector2(0, -2000)}
+	L["spawns"] = []
+	return L
+
+
+func n_seats() -> int:
+	return int(Progress.gear_value("awning"))      # G-4: the awning line is Tables now: 4 / 6 / 8 seats (D-072)
+
+
+func max_menu() -> int:
+	return int(Progress.gear_value("menu_board")) if Progress.E["gear"].has("menu_board") else int(M["max_menu"])
+
+
+func carry_max() -> int:
+	return int(Progress.gear_value("tray")) if Progress.E["gear"].has("tray") else 1
 
 
 func _build_scene() -> void:
-	var cam := Camera2D.new()
-	cam.position = Vector2(960, 540)
-	add_child(cam)
-	cam.make_current()
-	_rect(self, Rect2(-200, -200, 2400, 1500), Color("#141224"))            # night sky
-	_rect(self, Rect2(-200, 300, 2400, 900), Color("#24202e"))              # market ground
-	for i in 7:                                                            # paper lanterns along a string
-		var c := Polygon2D.new()
-		c.polygon = GreyboxClearing.ellipse(Vector2(200 + i * 260, 120 + (i % 2) * 20), 22, 28, 12)
-		c.color = Color("#ffb066") if i % 3 != 1 else Color("#5fe0e8")
-		add_child(c)
-	_rect(self, Rect2(420, 640, 1080, 60), Color("#6a4a34"))                # counter top
-	_rect(self, Rect2(420, 700, 1080, 220), Color("#4a3424"))               # counter front
-	_rect(self, Rect2(400, 560, 1120, 24), Color("#a03a3a"))                # awning edge
-	var n_b := int(Progress.gear_value("burners"))
-	for i in n_b:
-		var b := Node2D.new()
-		b.position = Vector2(BURNER_X[i], 760)
-		add_child(b)
-		_rect(b, Rect2(-90, -40, 180, 80), Color("#2a2426"))
-		var bar := _rect(b, Rect2(-80, 50, 0, 14), Color("#ffb066"))
-		var lab := UIKit.label("%d: free" % (i + 1), 20, UIKit.TEXT, false)
-		lab.position = Vector2(-80, -36)
-		b.add_child(lab)
-		var zone1 := _rect(b, Rect2(0, 50, 0, 14), Color(1, 1, 1, 0.25))
-		var zone2 := _rect(b, Rect2(0, 50, 0, 14), Color(1, 1, 1, 0.25))
-		burners.append({"recipe": "", "cust": null, "t": 0.0, "node": b, "bar": bar, "label": lab, "z1": zone1, "z2": zone2})
-	# the forager behind the counter (placeholder silhouette)
-	var f := Polygon2D.new()
-	f.polygon = PackedVector2Array([Vector2(930, 640), Vector2(990, 640), Vector2(985, 560), Vector2(960, 470), Vector2(935, 560)])
-	f.color = Color("#7a4a9a")
-	add_child(f)
+	var w := stall.world
+	# the backdrop: other stalls' roofs and a string of lanterns across the top (placeholder; the threshold painting's)
+	var back := Node2D.new()
+	back.z_index = -6
+	stall.add_child(back)
+	for i in 7:
+		var x := -980.0 + i * 330.0
+		var h := 70.0 + float((i * 53) % 50)
+		stall._poly(back, PackedVector2Array([Vector2(x, -330), Vector2(x + 260, -330), Vector2(x + 250, -330 - h),
+			Vector2(x + 130, -360 - h), Vector2(x + 10, -330 - h)]), Color("#1e1828"), false)
+	for i in 13:
+		var p := Vector2(-900.0 + i * 150.0, -395.0 + 22.0 * sin(i * 1.1))
+		stall._poly(back, GreyboxClearing.ellipse(p, 13, 17, 10), Color("#ffb066") if i % 4 else Color("#5fe0e8"), false, 1.4)
+	# your stall: the owner's forager-stall painting (D-080)
+	var sn := Node2D.new()
+	sn.position = STALL_ART
+	w.add_child(sn)
+	stall._poly(sn, GreyboxClearing.ellipse(Vector2.ZERO, 260, 70, 18), Color(0, 0, 0, 0.35), false)
+	stall._kit_sprite(sn, "yard/stall", 560.0)
+	stall._add_light("stall", STALL_ART + Vector2(0, 40), Vector2(420, 210), Color("#ffb066"), 0.9, 120)
+	# the stations (rings and E, from the clearing's station code)
+	for st in [{"id": "stove", "title": "Stove", "pos": STOVE}, {"id": "pass", "title": "Pass", "pos": PASS},
+			{"id": "board", "title": "Menu board", "pos": BOARD}]:
+		stall.add_station(st)
+	_add_board_art()
+	_add_pass_art()
+	# tables and seats
+	var ns := n_seats()
+	var nt := int(ceil(ns / 2.0))
+	var body := StaticBody2D.new()
+	stall.add_child(body)
+	for t in nt:
+		var tp: Vector2 = TABLES[t]
+		var tn := Node2D.new()
+		tn.position = tp
+		w.add_child(tn)
+		stall._poly(tn, GreyboxClearing.ellipse(Vector2(0, 6), 96, 34, 18), Color(0, 0, 0, 0.35), false)
+		for lx in [-50, 50]:
+			stall._poly(tn, PackedVector2Array([Vector2(lx - 5, 0), Vector2(lx + 5, 0), Vector2(lx + 5, -44), Vector2(lx - 5, -44)]), Color("#3a2a22"))
+		stall._poly(tn, GreyboxClearing.ellipse(Vector2(0, -50), 86, 32, 20), Color("#6a4a34"))
+		stall._poly(tn, GreyboxClearing.ellipse(Vector2(0, -54), 78, 27, 20), Color("#7a5a40"))
+		var cs := CollisionShape2D.new()
+		var sh := CircleShape2D.new()
+		sh.radius = 58.0
+		cs.shape = sh
+		cs.position = tp
+		cs.scale = Vector2(1.0, 0.5)
+		body.add_child(cs)
+		stall._add_light("table_%d" % t, tp + Vector2(0, -20), Vector2(240, 120), Color("#ffb066"), 0.55, 160)
+		for k in 2:
+			if seats.size() >= ns:
+				break
+			var sp: Vector2 = tp + Vector2(-SEAT_DX if k == 0 else SEAT_DX, 22)
+			seats.append(sp)
+			seat_taken.append(null)
+			var stool := Node2D.new()
+			stool.position = sp
+			w.add_child(stool)
+			stall._poly(stool, GreyboxClearing.ellipse(Vector2(0, 4), 26, 10, 12), Color(0, 0, 0, 0.3), false)
+			stall._poly(stool, PackedVector2Array([Vector2(-14, 0), Vector2(14, 0), Vector2(12, -30), Vector2(-12, -30)]), Color("#4a3428"))
+			stall._poly(stool, GreyboxClearing.ellipse(Vector2(0, -32), 22, 9, 12), Color("#6a4a34"))
+			stall.add_station({"id": "seat_%d" % (seats.size() - 1), "title": "", "pos": sp + Vector2(0, 46)})
+	# the carried dishes ride above the forager's head on a spring
+	_carry = Node2D.new()
+	_carry.z_index = 40
+	stall.add_child(_carry)
 
 
-# ------------------------------------------------------------------ 1. menu
-func _show_menu() -> void:
-	phase = "menu"
+func _add_board_art() -> void:
+	var n := Node2D.new()
+	n.position = BOARD
+	stall.world.add_child(n)
+	stall._poly(n, PackedVector2Array([Vector2(-4, 0), Vector2(4, 0), Vector2(4, -60), Vector2(-4, -60)]), Color("#3a2a22"))
+	stall._poly(n, PackedVector2Array([Vector2(-58, -60), Vector2(58, -60), Vector2(52, -160), Vector2(-52, -160)]), Color("#2a2a2e"))
+	stall._poly(n, PackedVector2Array([Vector2(-50, -66), Vector2(50, -66), Vector2(45, -154), Vector2(-45, -154)]), Color("#3a4a3e"))
+
+
+func _add_pass_art() -> void:
+	var n := Node2D.new()
+	n.position = PASS
+	n.name = "PassArt"
+	stall.world.add_child(n)
+	stall._poly(n, GreyboxClearing.ellipse(Vector2(0, 4), 92, 28, 14), Color(0, 0, 0, 0.3), false)
+	stall._poly(n, PackedVector2Array([Vector2(-80, 0), Vector2(80, 0), Vector2(80, -52), Vector2(-80, -52)]), Color("#4a3426"))
+	stall._poly(n, PackedVector2Array([Vector2(-90, -52), Vector2(90, -52), Vector2(80, -70), Vector2(-80, -70)]), Color("#7a5a40"))
+
+
+# ------------------------------------------------------------------ 1. the menu (and rev 2's mid-shift swaps)
+func _show_menu(swap := false) -> void:
+	if not swap:
+		phase = "menu"
+	stall.player.input_enabled = false
 	_menu_panel = Control.new()
 	ui.add_child(_menu_panel)
-	_rebuild_menu()
+	_rebuild_menu(swap)
 
 
-func _rebuild_menu() -> void:
+func _locked(r: String) -> bool:
+	"""A dish can't come off the menu while someone's ticket wants it or it's cooking."""
+	return tickets.any(func(c): return String(c["recipe"]) == r) or burners.any(func(b): return String(b["recipe"]) == r)
+
+
+func _rebuild_menu(swap := false) -> void:
 	for c in _menu_panel.get_children():
 		c.queue_free()
 	var p := UIKit.panel(Vector2(560, 160), Vector2(800, 0))
@@ -125,7 +261,7 @@ func _rebuild_menu() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
 	p.add_child(v)
-	v.add_child(UIKit.label("Tonight's menu (up to %d)" % int(M["max_menu"]), 30, UIKit.EDGE))
+	v.add_child(UIKit.label(("Swap a dish (%d slots; the evening carries on)" if swap else "Tonight's menu (up to %d)") % max_menu(), 30, UIKit.EDGE))
 	v.add_child(UIKit.label("Tonight: %s.   Brannoch: \"%s\"" % [Conditions.label(), Conditions.brannoch_hint()], 19, UIKit.DIM))
 	var first: Button = null
 	for r in Progress.E["recipe_order"]:
@@ -133,53 +269,92 @@ func _rebuild_menu() -> void:
 			continue
 		var n := Progress.servings(r)
 		var on: bool = r in menu
-		var b := UIKit.button("%s %s   %s   %d coins   can make %d   (%s)" % ["[x]" if on else "[ ]", Progress.recipe(r)["name"],
-			Progress.recipe(r)["tech"], int(round(Progress.dish_price(r))), n, ", ".join(Progress.recipe_tags(r))],
-			_toggle.bind(String(r)), n > 0)
+		var lock := swap and on and _locked(r)
+		var b := UIKit.button("%s %s   %s   %d coins   can make %d   (%s)%s" % ["[x]" if on else "[ ]", Progress.recipe(r)["name"],
+			Progress.recipe(r)["tech"], int(round(Progress.dish_price(r))), n, ", ".join(Progress.recipe_tags(r)),
+			"   - on a ticket" if lock else ""], _toggle.bind(String(r), swap), (n > 0 or on) and not lock)
 		v.add_child(b)
-		if first == null and n > 0:
+		if first == null and (n > 0 or on) and not lock:
 			first = b
-	var open_b := UIKit.button("Open the stall", _open, not menu.is_empty())
-	v.add_child(open_b)
-	v.add_child(UIKit.label("Esc: back to the yard (the stall stays shut tonight is fine too)", 17, UIKit.DIM))
+	var go := UIKit.button("Back to service" if swap else "Open the stall", _close_swap if swap else _open, not menu.is_empty())
+	v.add_child(go)
+	v.add_child(UIKit.label("Esc: back to service" if swap else "Esc: back to the yard (the stall stays shut tonight is fine too)", 17, UIKit.DIM))
 	await get_tree().process_frame
-	if not menu.is_empty():
-		open_b.grab_focus()
+	if not is_instance_valid(go):
+		return
+	if not menu.is_empty() and not swap:
+		go.grab_focus()
 	elif first:
 		first.grab_focus()
 
 
-func _toggle(r: String) -> void:
+func _toggle(r: String, swap := false) -> void:
 	if r in menu:
+		if swap and _locked(r):
+			return
 		menu.erase(r)
-	elif menu.size() < int(M["max_menu"]):
+	elif menu.size() < max_menu():
 		menu.append(r)
-	_rebuild_menu()
+		if swap:
+			swaps += 1
+	_rebuild_menu(swap)
+
+
+func swap_dish(out_r: String, in_r: String) -> bool:
+	"""rev 2 (D-079): the board's swap, for the bot and the probes."""
+	if not out_r in menu or _locked(out_r) or in_r in menu or Progress.servings(in_r) <= 0:
+		return false
+	menu[menu.find(out_r)] = in_r
+	swaps += 1
+	for c in customers:
+		if c["state"] == "order" and not c["craving"].is_empty():
+			c["choice"] = _best_choice(c)
+			_update_bubble(c)
+	return true
+
+
+func _close_swap() -> void:
+	if is_instance_valid(_menu_panel):
+		_menu_panel.queue_free()
+	_menu_panel = null
+	stall.player.input_enabled = true
+	for c in customers:
+		if c["state"] == "order" and not c["craving"].is_empty():
+			c["choice"] = _best_choice(c)
+			_update_bubble(c)
 
 
 func _open() -> void:
 	if menu.is_empty():
 		return
-	_menu_panel.queue_free()
+	if is_instance_valid(_menu_panel):
+		_menu_panel.queue_free()
+	_menu_panel = null
+	stall.player.input_enabled = true
 	phase = "service"
 	Progress.stall_opened_today = true
 	var awn := int(Progress.gear.get("awning", 0))
 	to_come = int(round(float(M["base_customers"]) + float(M["per_reputation"]) * Progress.reputation + float(M["per_awning"]) * awn))
-	to_come = maxi(1, int(round(to_come * Conditions.customers_k())))      # D-066: tonight's moon and weather
-	_next = float(M.get("quiet_start_s", 8.0))                              # D-067: a quiet start to get a dish going
-	_hint.text = "A/D pick a customer · E cook their order (W/S: which dish, for a craving) · 1/2/3 or Space play a burner · Esc close early"
-	_say_toast("Quiet for a moment: E starts a dish for the shelf (W/S to choose)")
+	to_come = maxi(1, int(round(to_come * Conditions.customers_k())))     # D-066
+	_next = float(M.get("quiet_start_s", 8.0))                             # D-067
+	var span := float(M["service_s"]) - float(M["last_orders_s"]) - _next - 10.0
+	_gap = span / maxf(1.0, float(to_come))                                # D-078: spread across the evening
+	burners.clear()
+	for i in int(Progress.gear_value("burners")):
+		burners.append({"recipe": "", "ticket": null, "t": 0.0})
+	_hint.text = "Walk to a seat and E to take an order · the stove: E plays a burner · the pass: E picks up / puts down · the board: swap a dish · Esc close early"
+	_say_toast("Quiet for a moment: E at the stove puts a dish on the pass (W/S there to choose)")
 
 
 func auto_menu() -> void:
 	"""Probe/capture: the best-paying dishes the pantry can make."""
 	var known: Array = Progress.recipes_known.filter(func(r): return Progress.servings(r) > 0)
 	known.sort_custom(func(a, b): return Progress.dish_price(a) > Progress.dish_price(b))
-	menu = known.slice(0, int(M["max_menu"]))
+	menu = known.slice(0, max_menu())
 	_open()
 
 
-# ------------------------------------------------------------------ 2. service
+# ------------------------------------------------------------------ 2. customers
 func _makeable() -> Array:
 	return menu.filter(func(r): return Progress.servings(r) > 0)
 
@@ -203,8 +378,9 @@ func fits(craving: Dictionary, r: String) -> bool:
 
 
 func _make_craving(opts: Array) -> Dictionary:
-	"""A craving at least one makeable menu dish satisfies (weighted by tonight's conditions)."""
-	var cands: Array = []                  # [craving, weight]
+	"""A craving some dish in `opts` satisfies, weighted by tonight's conditions. Rev 2 (D-079): opts is every known
+	recipe you could make, not tonight's menu, so sometimes nothing on the menu fits and a swap is the answer."""
+	var cands: Array = []
 	var seen := {}
 	for r in opts:
 		var t := Progress.recipe_tags(r)
@@ -238,16 +414,24 @@ func _best_choice(c: Dictionary) -> String:
 	return best if best != "" else (opts[0] if not opts.is_empty() else "")
 
 
+func _free_seat() -> int:
+	for i in seat_taken.size():
+		if seat_taken[i] == null:
+			return i
+	return -1
+
+
 func _spawn_customer() -> void:
 	var opts := _makeable()
-	if opts.is_empty():
+	var known: Array = Progress.recipes_known.filter(func(r): return Progress.servings(r) > 0)
+	if opts.is_empty() and known.is_empty():
 		to_come = 0
 		return
 	var type := "villager"
 	var awn := int(Progress.gear.get("awning", 0))
 	var pim_k := 1.5 if Conditions.moon(Progress.day) == "full" else 1.0
 	if not ivette_done and Progress.flag("met_ivette") and Progress.day % int(M.get("ivette_every_days", 7)) == 0:
-		type = "ivette"                     # G-3: Ivette stops by once a week, always with a craving
+		type = "ivette"
 		ivette_done = true
 	elif not pim_done and Progress.day >= int(M["pim_from_day"]) and randf() < float(M["pim_chance"]) * 3.0 * pim_k:
 		type = "pim"
@@ -255,109 +439,269 @@ func _spawn_customer() -> void:
 	elif randf() < float(M["owl_share"][awn]) * Conditions.owl_k():
 		type = "owl"
 	var craving := {}
-	if type == "ivette" or (type != "pim" and randf() < _craving_share()):
-		craving = _make_craving(opts)
-	var r := ""
-	var items: Array = []
+	if (type == "ivette" or (type != "pim" and randf() < _craving_share())) and not known.is_empty():
+		craving = _make_craving(known)
+	if craving.is_empty() and opts.is_empty():
+		return                                  # nothing on the menu to order and no craving: they walk on by
+	var pat := float(M["stall_patience_s"]) * (float(M["owl_patience"]) if type == "owl" else 1.0) * Conditions.patience_k()
+	var c := {"type": type, "state": "walk_in", "seat": -1, "recipe": "", "craving": craving, "items": [], "cooked": false,
+		"patience": pat, "max": pat, "t": 0.0, "eat": 0.0, "walk": 0.0}
 	if craving.is_empty():
-		r = opts[randi() % opts.size()]
-		for ing in Progress.recipe(r)["needs"]:
-			items.append_array(Progress.take_from_pantry(ing, int(Progress.recipe(r)["needs"][ing])))
-	var pat := float(M["patience_s"]) * (float(M["owl_patience"]) if type == "owl" else 1.0) * Conditions.patience_k()
-	if r != "":
-		pat *= 1.0 + float(Progress.E["mastery"]["patience_per_level"]) * int(Progress.mastery.get(r, 0))
-	var c := {"type": type, "recipe": r, "items": items, "patience": pat, "max": pat, "cooking": false, "craving": craving}
-	if not craving.is_empty():
+		c["recipe"] = opts[randi() % opts.size()]
+	else:
 		c["choice"] = _best_choice(c)
 		cravings_seen += 1
-	var n := Node2D.new()
-	add_child(n)
-	var col := {"villager": Color("#8a7a6a"), "owl": Color("#5a6a9a"), "pim": Color("#3a2a5a"), "ivette": Color("#5a6a3a")}[type] as Color
-	var body := Polygon2D.new()
-	body.polygon = GreyboxClearing.ellipse(Vector2(0, -60), 55, 80, 16)
-	body.color = col
-	n.add_child(body)
-	if type in ["pim", "ivette"]:
-		var tex := TextureRect.new()
-		tex.texture = load(PIM_PORTRAIT if type == "pim" else "res://assets/portraits/ivette.png")
-		tex.size = Vector2(140, 124)
-		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tex.position = Vector2(-70, -150)
-		n.add_child(tex)
-	var lab := UIKit.label({"villager": "Villager", "owl": "Night owl", "pim": "Pim!", "ivette": "Ivette"}[type], 18, UIKit.DIM, false)
-	lab.position = Vector2(-50, 30)
-	n.add_child(lab)
-	var bubble := UIKit.label("", 18, UIKit.TEXT, false)
-	bubble.position = Vector2(-130, -262)
-	bubble.size = Vector2(260, 60)
-	bubble.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	n.add_child(bubble)
-	c["bubble"] = bubble
-	if r != "":
-		var icon := TextureRect.new()
-		icon.texture = load("res://assets/icons/dishes/%s.png" % r)
-		icon.size = Vector2(64, 64)
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.position = Vector2(-32, -236)
-		n.add_child(icon)
-	_update_bubble(c)
-	var bar := _rect(n, Rect2(-60, -160, 120, 10), UIKit.GOOD)
-	var sel := _rect(n, Rect2(-70, 55, 140, 6), UIKit.EDGE)
-	c["node"] = n
-	c["bar"] = bar
-	c["sel"] = sel
+	_make_customer_node(c)
 	customers.append(c)
+	var s := _free_seat()
+	if s >= 0:
+		_sit(c, s)
+	else:
+		c["state"] = "queue"
 	if type == "ivette":
-		var said := Dialogue.pick("ivette_customer", {"craving": String(craving["text"]).trim_prefix("something ")})
+		var said := Dialogue.pick("ivette_customer", {"craving": String(craving.get("text", "something good")).trim_prefix("something ")})
 		_say_toast("Ivette: \"%s\"" % (String(said[0]["text"]) if not said.is_empty() else "Hello!"))
-	# a spare dish that suits them is served at once
-	for d in spare:
-		if (r != "" and d["recipe"] == r) or (r == "" and fits(craving, String(d["recipe"]))):
-			spare.erase(d)
-			c["recipe"] = String(d["recipe"])
-			_serve(c, float(d["q"]))
-			break
+
+
+func _make_customer_node(c: Dictionary) -> void:
+	var n := Node2D.new()
+	n.position = DOOR
+	stall.world.add_child(n)
+	var body := Node2D.new()
+	body.name = "Body"
+	n.add_child(body)
+	match String(c["type"]):
+		"pim":
+			var sp := stall._kit_sprite(body, SPIRITS + "pim/stand.png", 120.0)
+			c["sprite"] = sp
+		"ivette":
+			var tex := TextureRect.new()
+			tex.texture = load("res://assets/portraits/ivette.png")
+			tex.size = Vector2(120, 106)
+			tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tex.position = Vector2(-60, -170)
+			stall._poly(body, GreyboxClearing.ellipse(Vector2(0, -50), 34, 56, 14), Color("#5a6a3a"))
+			body.add_child(tex)
+		_:
+			var col := Color(FOLK_COLS[randi() % FOLK_COLS.size()]) if c["type"] == "villager" else Color("#4a5a8a")
+			stall._poly(body, GreyboxClearing.ellipse(Vector2(0, 4), 30, 11, 12), Color(0, 0, 0, 0.3), false)
+			stall._poly(body, PackedVector2Array([Vector2(-26, 0), Vector2(26, 0), Vector2(20, -80), Vector2(0, -96), Vector2(-20, -80)]), col)
+			stall._poly(body, GreyboxClearing.ellipse(Vector2(0, -112), 20, 20, 14), col.lightened(0.35))
+			if c["type"] == "owl":
+				stall._poly(body, PackedVector2Array([Vector2(-26, -118), Vector2(26, -118), Vector2(0, -150)]), Color("#2a3060"))
+	var bub := Node2D.new()
+	bub.name = "Bubble"
+	bub.z_index = 60
+	n.add_child(bub)
+	var bg := Polygon2D.new()
+	bg.polygon = PackedVector2Array([Vector2(-110, -250), Vector2(110, -250), Vector2(110, -168), Vector2(12, -168), Vector2(0, -154), Vector2(-12, -168), Vector2(-110, -168)])
+	bg.color = Color(0.08, 0.07, 0.12, 0.85)
+	bub.add_child(bg)
+	var icon := TextureRect.new()
+	icon.size = Vector2(60, 60)
+	icon.position = Vector2(-104, -242)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	bub.add_child(icon)
+	var lab := UIKit.label("", 17, UIKit.TEXT, false)
+	lab.position = Vector2(-40, -246)
+	lab.size = Vector2(146, 70)
+	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	bub.add_child(lab)
+	var bar := Polygon2D.new()
+	bar.polygon = PackedVector2Array([Vector2(-100, -262), Vector2(100, -262), Vector2(100, -256), Vector2(-100, -256)])
+	bar.color = UIKit.GOOD
+	bub.add_child(bar)
+	c["node"] = n
+	c["body"] = body
+	c["bubble"] = bub
+	c["icon"] = icon
+	c["label"] = lab
+	c["bar"] = bar
+	bub.visible = false
+
+
+func _sit(c: Dictionary, s: int) -> void:
+	c["seat"] = s
+	seat_taken[s] = c
+	c["state"] = "walk_in"
+	c["from"] = (c["node"] as Node2D).position
+	c["walk"] = 0.0
 
 
 func _update_bubble(c: Dictionary) -> void:
-	var b: Label = c["bubble"]
-	if c["craving"].is_empty():
-		b.text = String(Progress.recipe(c["recipe"])["name"])
-		b.position.y = -262
-	else:
-		var ch := String(c.get("choice", ""))
-		var ok := ch != "" and fits(c["craving"], ch)
-		b.text = "\"%s\"\n%s %s" % [String(c["craving"]["text"]).capitalize(), "→" if ok else "✗",
-			Progress.recipe(ch)["name"] if ch != "" else "nothing fits"]
-		b.add_theme_color_override("font_color", UIKit.TEXT if ok else UIKit.BAD)
-		b.position.y = -230
+	var bub: Node2D = c["bubble"]
+	var lab: Label = c["label"]
+	var icon: TextureRect = c["icon"]
+	bub.visible = c["state"] in ["order", "wait", "eat"]
+	lab.remove_theme_color_override("font_color")
+	match String(c["state"]):
+		"order":
+			if c["craving"].is_empty():
+				lab.text = "Ready to order"
+				icon.texture = null
+			else:
+				var ch := String(c.get("choice", ""))
+				var ok := ch != "" and fits(c["craving"], ch)
+				lab.text = "\"%s\"\n%s %s" % [String(c["craving"]["text"]).capitalize(), "→" if ok else "✗",
+					Progress.recipe(ch)["name"] if ch != "" and c.get("choosing", false) else ("nothing on the menu" if not ok else "")]
+				if not ok:
+					lab.add_theme_color_override("font_color", UIKit.BAD)
+				icon.texture = load("res://assets/icons/dishes/%s.png" % ch) if ch != "" and c.get("choosing", false) else null
+		"wait":
+			lab.text = String(Progress.recipe(c["recipe"])["name"])
+			icon.texture = load("res://assets/icons/dishes/%s.png" % c["recipe"])
+		"eat":
+			lab.text = "Mm..."
+			icon.texture = load("res://assets/icons/dishes/%s.png" % c["recipe"])
 
 
 func cycle_choice(dir: int) -> void:
-	"""W/S: which menu dish to cook for the selected craving (or for the shelf when nobody's waiting)."""
-	var opts := _makeable()
-	if opts.is_empty():
+	"""W/S: at a craving customer's seat, which menu dish; at the stove with nothing to cook, which dish for the pass."""
+	var c = _choosing if _choosing != null else _near_customer()
+	if c != null and c["state"] == "order" and not c["craving"].is_empty():
+		var opts := _makeable()
+		if opts.is_empty():
+			return
+		c["choosing"] = true
+		var i := opts.find(String(c.get("choice", "")))
+		c["choice"] = opts[(i + dir + opts.size()) % opts.size()]
+		_update_bubble(c)
 		return
-	if customers.is_empty():
-		shelf_pick = (shelf_pick + dir + opts.size()) % opts.size()
-		_say_toast("For the shelf: " + String(Progress.recipe(opts[shelf_pick])["name"]))
+	var opts2 := _makeable()
+	if opts2.is_empty():
 		return
-	if selected >= customers.size():
+	shelf_pick = (shelf_pick + dir + opts2.size()) % opts2.size()
+	_say_toast("For the pass: " + String(Progress.recipe(opts2[shelf_pick])["name"]))
+
+
+func _near_customer():
+	var best = null
+	var bd := 140.0
+	for c in customers:
+		if int(c["seat"]) < 0:
+			continue
+		var d := stall.player.global_position.distance_to(seats[int(c["seat"])] + Vector2(0, 46))
+		if d < bd:
+			bd = d
+			best = c
+	return best
+
+
+# ------------------------------------------------------------------ 3. the stations
+func act(id: String) -> void:
+	if phase != "service" or _menu_panel != null:
 		return
-	var c: Dictionary = customers[selected]
-	if c["craving"].is_empty() or c["cooking"]:
+	if id.begins_with("seat_"):
+		var c = seat_taken[int(id.trim_prefix("seat_"))]
+		if c != null:
+			_act_seat(c)
 		return
-	var i := opts.find(String(c.get("choice", "")))
-	c["choice"] = opts[(i + dir + opts.size()) % opts.size()]
-	_update_bubble(c)
+	match id:
+		"stove": _act_stove()
+		"pass": _act_pass()
+		"board":
+			if last_orders:
+				_say_toast("Too late to change the menu tonight")
+			else:
+				_show_menu(true)
+
+
+func _act_seat(c: Dictionary) -> void:
+	match String(c["state"]):
+		"order":
+			if not c["craving"].is_empty() and not c.get("choosing", false):
+				c["choosing"] = true             # first E: show the dish you'd make; W/S changes it, E confirms
+				if not autoplay:
+					_choosing = c
+					stall.player.input_enabled = false
+					_say_toast("W/S: which dish · E: take the order · Esc: not yet")
+				_update_bubble(c)
+				return
+			_end_choosing()
+			var r := String(c["recipe"]) if c["craving"].is_empty() else String(c.get("choice", ""))
+			if not c["craving"].is_empty() and (r == "" or not fits(c["craving"], r)):
+				_say_toast("Nothing on the menu fits: swap a dish at the board")
+				return
+			if r == "" or Progress.servings(r) <= 0:
+				_say_toast("You're out of %s: swap it at the board" % (Progress.recipe(r)["name"] if r != "" else "that"))
+				return
+			c["recipe"] = r
+			for ing in Progress.recipe(r)["needs"]:
+				c["items"].append_array(Progress.take_from_pantry(ing, int(Progress.recipe(r)["needs"][ing])))
+			c["state"] = "wait"
+			c["patience"] = c["max"]              # they relax once they've ordered
+			tickets.append(c)
+			_update_bubble(c)
+			_say_toast("Order: %s" % Progress.recipe(r)["name"])
+		"wait":
+			for d in hands:
+				if String(d["recipe"]) == String(c["recipe"]):
+					hands.erase(d)
+					_serve(c, float(d["q"]))
+					_draw_carry()
+					return
+			_say_toast("They're waiting for %s" % Progress.recipe(c["recipe"])["name"])
+
+
+func _end_choosing() -> void:
+	if _choosing != null:
+		_choosing = null
+		if phase == "service" and _menu_panel == null:
+			stall.player.input_enabled = true
+
+
+func _near_stove() -> bool:
+	return stall.player.global_position.distance_to(STOVE) < 190.0
+
+
+func _act_stove() -> void:
+	for i in burners.size():                    # a burner in its window comes first
+		if _in_window(burners[i], 0.25):
+			play_burner(i)
+			return
+	var free := -1
+	for i in burners.size():
+		if burners[i]["recipe"] == "":
+			free = i
+			break
+	if free < 0:
+		_say_toast("Every burner is busy")
+		return
+	for c in tickets:                           # the oldest ticket nobody's cooking yet
+		if not c["cooked"] and not _covered(c):
+			c["cooked"] = true
+			_light_burner(burners[free], String(c["recipe"]), c, c["items"])
+			c["items"] = []
+			return
+	start_shelf()
+
+
+func _covered(c: Dictionary) -> bool:
+	"""Is there already a dish for this ticket (cooking, on the pass, in hand) that older tickets don't claim?"""
+	var r := String(c["recipe"])
+	var have := 0
+	for b in burners:
+		if String(b["recipe"]) == r:
+			have += 1
+	for d in pass_dishes + hands:
+		if String(d["recipe"]) == r:
+			have += 1
+	var before := 0
+	for t in tickets:
+		if t == c:
+			break
+		if String(t["recipe"]) == r:
+			before += 1
+	return have > before
 
 
 func start_shelf() -> void:
-	"""Cook a menu dish with nobody waiting for it: it goes on the spare shelf for the next order that wants it."""
+	"""Cook a menu dish nobody has ordered yet: it goes to the pass for the next order that wants it."""
 	var opts := _makeable()
 	if opts.is_empty():
+		_say_toast("Nothing to cook")
 		return
 	var r: String = opts[clampi(shelf_pick, 0, opts.size() - 1)]
 	for b in burners:
@@ -366,85 +710,34 @@ func start_shelf() -> void:
 			for ing in Progress.recipe(r)["needs"]:
 				items.append_array(Progress.take_from_pantry(ing, int(Progress.recipe(r)["needs"][ing])))
 			_light_burner(b, r, null, items)
+			_say_toast("A %s for the pass" % Progress.recipe(r)["name"])
 			return
 	_say_toast("Every burner is busy")
 
-func _layout_queue() -> void:
-	for i in customers.size():
-		var c: Dictionary = customers[i]
-		var n: Node2D = c["node"]
-		n.position = n.position.lerp(Vector2(QUEUE_X[i], 560), 0.15) if n.position != Vector2.ZERO else Vector2(QUEUE_X[i], 560)
-		(c["sel"] as Polygon2D).visible = i == selected
-		var k := clampf(float(c["patience"]) / float(c["max"]), 0.0, 1.0)
-		(c["bar"] as Polygon2D).scale.x = k
-		(c["bar"] as Polygon2D).color = UIKit.GOOD if k > 0.5 else (UIKit.EDGE if k > 0.25 else UIKit.BAD)
 
-
-func _process(delta: float) -> void:
-	_t += delta
-	_top.text = "Day %d · The market · coins %d (+%d tonight) · customers still to come %d · walk-outs %d" % [
-		Progress.day, Progress.coins, takings + tips, to_come, walkouts]
-	if phase != "service":
+func _act_pass() -> void:
+	if not pass_dishes.is_empty() and hands.size() < carry_max():
+		while not pass_dishes.is_empty() and hands.size() < carry_max():
+			hands.append(pass_dishes.pop_front())
+		_draw_carry()
+		_draw_pass()
 		return
-	_next -= delta
-	if _next <= 0.0 and to_come > 0 and customers.size() < int(M["queue"]):
-		_spawn_customer()
-		if to_come > 0:
-			to_come -= 1
-		_next = float(M["arrival_s"]) * randf_range(0.7, 1.3)
-	for c in customers.duplicate():
-		c["patience"] = float(c["patience"]) - delta * (0.5 if c["cooking"] else 1.0)     # cooking for them: they wait calmer
-		if float(c["patience"]) <= 0.0:
-			_walk_out(c)
-	for b in burners:
-		_tick_burner(b, delta)
-	selected = clampi(selected, 0, maxi(0, customers.size() - 1))
-	_layout_queue()
-	if autoplay:
-		_autoplay()
-	if to_come <= 0 and customers.is_empty() and burners.all(func(b): return b["recipe"] == ""):
-		_close()
-
-
-func _walk_out(c: Dictionary) -> void:
-	customers.erase(c)
-	(c["node"] as Node2D).queue_free()
-	walkouts += 1
-	for b in burners:                       # the dish keeps cooking; it goes on the spare shelf
-		if b["cust"] == c:
-			b["cust"] = null
-	if not c["cooking"]:
-		Progress.give_back(c["items"])
-	_say_toast("A customer gave up waiting")
-
-
-func _start_cooking(c: Dictionary) -> void:
-	if c["cooking"]:
+	if not hands.is_empty():
+		if pass_dishes.size() + hands.size() > int(M["pass_max"]):
+			_say_toast("The pass is full")
+			return
+		pass_dishes.append_array(hands)
+		hands.clear()
+		_draw_carry()
+		_draw_pass()
 		return
-	if not c["craving"].is_empty():
-		var ch := String(c.get("choice", ""))
-		if ch == "" or Progress.servings(ch) <= 0:
-			_say_toast("You can't make that any more")
-			return
-		c["recipe"] = ch
-		c["items"] = []
-		for ing in Progress.recipe(ch)["needs"]:
-			c["items"].append_array(Progress.take_from_pantry(ing, int(Progress.recipe(ch)["needs"][ing])))
-	for b in burners:
-		if b["recipe"] == "":
-			_light_burner(b, String(c["recipe"]), c, c["items"])
-			c["cooking"] = true
-			return
-	if not c["craving"].is_empty():          # no burner: put the ingredients back, keep the choice
-		Progress.give_back(c["items"])
-		c["items"] = []
-		c["recipe"] = ""
-	_say_toast("Every burner is busy")
+	_say_toast("Nothing on the pass")
 
 
-func _light_burner(b: Dictionary, r: String, c, items: Array) -> void:
+# ------------------------------------------------------------------ cooking
+func _light_burner(b: Dictionary, r: String, ticket, items: Array) -> void:
 	b["recipe"] = r
-	b["cust"] = c
+	b["ticket"] = ticket
 	b["t"] = 0.0
 	b["tech"] = Progress.recipe(r)["tech"]
 	b["flipped"] = false
@@ -452,64 +745,47 @@ func _light_burner(b: Dictionary, r: String, c, items: Array) -> void:
 	var q := 0.0
 	for it in items:
 		q += float(it["q"])
-	b["ing_q"] = q / maxf(1.0, items.size())
-	_draw_zones(b)
+	b["ing_q"] = q / maxf(1.0, items.size()) if not items.is_empty() else 0.7
 
 
 func _total(b: Dictionary) -> float:
-	return float(M["grill_s"]) if b["tech"] == "grill" else float(M["steam_s"])
+	return float(M["stall_grill_s"]) if b["tech"] == "grill" else float(M["stall_steam_s"])
 
 
 func _windows(b: Dictionary) -> Array:
-	"""[[start, end, kind]...] in seconds."""
 	var T := _total(b)
 	if b["tech"] == "grill":
-		return [[T * 0.38, T * 0.6, "flip"], [T * 0.85, T * 1.05, "done"]]
-	return [[T * 0.88, T * 1.12, "done"]]
+		return [[T * 0.38, T * 0.6, "flip"], [T * 0.85, T * 1.15, "done"]]
+	return [[T * 0.85, T * 1.15, "done"]]
 
 
-func _draw_zones(b: Dictionary) -> void:
-	var w := _windows(b)
-	var span := _total(b) * 1.3
-	for k in 2:
-		var z: Polygon2D = b["z1"] if k == 0 else b["z2"]
-		if k < w.size():
-			var x0 := -80.0 + 160.0 * float(w[k][0]) / span
-			var x1 := -80.0 + 160.0 * float(w[k][1]) / span
-			z.polygon = PackedVector2Array([Vector2(x0, 50), Vector2(x1, 50), Vector2(x1, 64), Vector2(x0, 64)])
-			z.visible = true
-		else:
-			z.visible = false
+func _in_window(b: Dictionary, slack := 0.0) -> bool:
+	if b["recipe"] == "":
+		return false
+	var t := float(b["t"])
+	for w in _windows(b):
+		if w[2] == "flip" and b["flipped"]:
+			continue
+		if t >= float(w[0]) - slack and t <= float(w[1]):
+			return true
+	return false
 
 
 func _tick_burner(b: Dictionary, delta: float) -> void:
-	var i := burners.find(b)
 	if b["recipe"] == "":
-		(b["label"] as Label).text = "%d: free" % (i + 1)
-		(b["bar"] as Polygon2D).polygon = PackedVector2Array()
-		(b["z1"] as Polygon2D).visible = false
-		(b["z2"] as Polygon2D).visible = false
 		return
 	b["t"] = float(b["t"]) + delta
-	var span := _total(b) * 1.3
-	var x := -80.0 + 160.0 * minf(1.0, float(b["t"]) / span)
-	(b["bar"] as Polygon2D).polygon = PackedVector2Array([Vector2(-80, 50), Vector2(x, 50), Vector2(x, 64), Vector2(-80, 64)])
-	var state := "cooking"
 	var w := _windows(b)
 	if b["tech"] == "grill" and not b["flipped"] and float(b["t"]) > float(w[0][1]):
-		b["flipped"] = true                 # missed the flip: one side scorched
+		b["flipped"] = true                     # missed the flip: one side scorched
 		b["flip_ok"] = 0.6
-	for win in w:
-		if float(b["t"]) >= float(win[0]) and float(b["t"]) <= float(win[1]) and not (win[2] == "flip" and b["flipped"]):
-			state = "FLIP!" if win[2] == "flip" else ("TAKE OFF!" if b["tech"] == "grill" else "LID RATTLES!")
-	(b["label"] as Label).text = "%d: %s %s" % [i + 1, Progress.recipe(b["recipe"])["name"], state]
-	(b["label"] as Label).add_theme_color_override("font_color", UIKit.EDGE if state != "cooking" else UIKit.TEXT)
-	if float(b["t"]) > span:                # burnt
+	if float(b["t"]) > _total(b) * float(M["burn_k"]):
 		_finish(b, 0.15)
+		_say_toast("Something burnt on the stove!")
 
 
 func play_burner(i: int) -> void:
-	if i >= burners.size():
+	if i >= burners.size() or not _near_stove():
 		return
 	var b: Dictionary = burners[i]
 	if b["recipe"] == "":
@@ -527,32 +803,39 @@ func play_burner(i: int) -> void:
 	var tol := (float(done[1]) - float(done[0])) * 0.5
 	var cook := clampf(1.0 - maxf(0.0, absf(t - ideal) - tol * 0.3) / (tol * 2.5), 0.25, 1.0)
 	if t < float(done[0]) - tol * 2.0:
-		cook = 0.3                          # raw in the middle
+		cook = 0.3
 	_finish(b, cook * float(b["flip_ok"]))
 
 
 func _finish(b: Dictionary, cook_q: float) -> void:
-	var q := clampf(float(b["ing_q"]) * cook_q, 0.05, 1.0)
-	var c = b["cust"]
-	var r := String(b["recipe"])
+	var d := {"recipe": String(b["recipe"]), "q": clampf(float(b["ing_q"]) * cook_q, 0.05, 1.0), "t": 0.0}
 	b["recipe"] = ""
-	b["cust"] = null
-	if c != null and c in customers:
-		_serve(c, q)
+	b["ticket"] = null
+	if hands.size() < carry_max() and _near_stove():
+		hands.append(d)
+		_draw_carry()
 	else:
-		spare.append({"recipe": r, "q": q})
-		_say_toast("Dish kept for the next order")
+		pass_dishes.append(d)
+		_draw_pass()
 
 
+# ------------------------------------------------------------------ serving and paying
 func _serve(c: Dictionary, q: float) -> void:
 	var r := String(c["recipe"])
-	if not c["craving"].is_empty() and not fits(c["craving"], r):
-		spare.append({"recipe": r, "q": q})       # D-065: a half-fit is refused; the dish goes on the shelf
-		c["recipe"] = ""
+	tickets.erase(c)
+	if not c["cooked"]:
+		Progress.give_back(c["items"])         # served from someone else's dish: this order's ingredients go back
 		c["items"] = []
-		c["cooking"] = false
-		_say_toast("\"That's not %s!\"  (on the shelf it goes)" % String(c["craving"]["text"]))
-		return
+	c["cooked"] = true
+	c["q"] = q
+	c["state"] = "eat"
+	c["eat"] = float(M["eat_s"])
+	_update_bubble(c)
+
+
+func _pay(c: Dictionary) -> void:
+	var r := String(c["recipe"])
+	var q := float(c["q"])
 	var price := Progress.dish_price(r) * q
 	if not c["craving"].is_empty():
 		price *= 1.0 + float(M.get("craving_bonus", 0.25))
@@ -564,18 +847,227 @@ func _serve(c: Dictionary, q: float) -> void:
 		"pim": price = Progress.dish_price(r) * randf_range(0.5, 2.5)
 		_: tip = Progress.dish_price(r) * float(M["tip_max"]) * frac * q
 	if "warm" in Progress.recipe_tags(r):
-		tip *= Conditions.warm_tip_k()            # D-066: drizzle	takings += int(round(price))
+		tip *= Conditions.warm_tip_k()            # D-066: drizzle
+	takings += int(round(price))                 # (G-3 bug: this line had slipped into the comment above)
 	tips += int(round(tip))
 	Progress.coins += int(round(price)) + int(round(tip))
 	Progress.served[r] = int(Progress.served.get(r, 0)) + 1
 	served_now.append({"recipe": r, "q": q})
-	customers.erase(c)
-	(c["node"] as Node2D).queue_free()
 	var words := "Perfect!" if q > 0.85 else ("Tasty" if q > 0.6 else ("Edible..." if q > 0.35 else "Ugh"))
-	if c["type"] == "pim":
-		_say_toast("Pim pays in buttons (%d coins' worth)" % int(round(price)))
-	else:
-		_say_toast("%s  +%d%s" % [words, int(round(price)), (" (+%d tip)" % int(round(tip))) if tip >= 0.5 else ""])
+	_coin_pop(c, "+%d%s" % [int(round(price + tip)), "  " + words if c["type"] != "pim" else "  (buttons)"])
+	_leave(c, false)
+
+
+func _coin_pop(c: Dictionary, text: String) -> void:
+	var l := UIKit.label(text, 22, UIKit.EDGE, false)
+	l.position = (c["node"] as Node2D).position + Vector2(-60, -200)
+	l.z_index = 70
+	stall.world.add_child(l)
+	var tw := create_tween()
+	tw.tween_property(l, "position:y", l.position.y - 60.0, 1.2)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 1.2)
+	tw.tween_callback(l.queue_free)
+
+
+func _leave(c: Dictionary, angry: bool) -> void:
+	if int(c["seat"]) >= 0:
+		seat_taken[int(c["seat"])] = null
+	tickets.erase(c)
+	c["state"] = "leave"
+	c["from"] = (c["node"] as Node2D).position
+	c["walk"] = 0.0
+	(c["bubble"] as Node2D).visible = angry
+	if angry:
+		(c["label"] as Label).text = "Too slow..."
+		(c["icon"] as TextureRect).texture = null
+	_seat_queue()
+
+
+func _walk_out(c: Dictionary, counts := true) -> void:
+	if c == _choosing:
+		_end_choosing()
+	if not c["cooked"]:
+		Progress.give_back(c["items"])
+		c["items"] = []
+	if counts:
+		walkouts += 1
+		_say_toast("A customer gave up waiting")
+	_leave(c, counts)
+
+
+func _seat_queue() -> void:
+	for c in customers:
+		if c["state"] == "queue":
+			var s := _free_seat()
+			if s < 0:
+				return
+			_sit(c, s)
+
+
+# ------------------------------------------------------------------ the evening
+func _process(delta: float) -> void:
+	_t += delta
+	var ev := clampf(svc_t / float(M["service_s"]), 0.0, 1.0)
+	var mins := int(18 * 60 + ev * 240)
+	_clock.text = "%02d:%02d%s" % [mins / 60, mins % 60, "  · last orders" if last_orders and not bell else ("  · closing" if bell else "")]
+	_top.text = "Day %d · The market · coins %d (+%d tonight) · walk-outs %d · carrying %d/%d" % [
+		Progress.day, Progress.coins, takings + tips, walkouts, hands.size(), carry_max()]
+	_tick_carry(delta)
+	if phase != "service":
+		return
+	svc_t += delta
+	if not last_orders and svc_t >= float(M["service_s"]) - float(M["last_orders_s"]):
+		last_orders = true
+		to_come = 0
+		for c in customers.duplicate():
+			if c["state"] == "queue":
+				_walk_out(c, false)        # the queue goes home: no reputation lost (D-078)
+		_say_toast("Last orders!  (Brannoch rings the little bell)")
+	if not bell and svc_t >= float(M["service_s"]):
+		bell = true
+		_say_toast("The closing bell: finish who's seated")
+	_next -= delta
+	if _next <= 0.0 and to_come > 0 and not last_orders:
+		var queued := customers.filter(func(c): return c["state"] == "queue").size()
+		if queued < int(M["queue"]):
+			_spawn_customer()
+			to_come -= 1
+		_next = _gap * randf_range(0.7, 1.3)
+	for c in customers.duplicate():
+		_tick_customer(c, delta)
+	for b in burners:
+		_tick_burner(b, delta)
+	for d in pass_dishes:
+		d["t"] = float(d["t"]) + delta
+	_draw_rail()
+	if autoplay:
+		_autoplay(delta)
+		if Engine.time_scale < 2.0:
+			Engine.time_scale = 4.0             # probes: the evening at 4x
+	var seated := customers.any(func(c): return c["state"] in ["walk_in", "order", "wait", "eat", "queue"])
+	if (bell or (to_come <= 0 and last_orders)) and not seated:
+		_close()
+	elif to_come <= 0 and not seated and customers.is_empty() and svc_t > float(M.get("quiet_start_s", 8.0)) + 5.0 \
+			and _makeable().is_empty() and burners.all(func(b): return b["recipe"] == ""):
+		_close()                                # nothing left to sell
+
+
+func _tick_customer(c: Dictionary, delta: float) -> void:
+	var n: Node2D = c["node"]
+	var body: Node2D = c["body"]
+	c["t"] = float(c["t"]) + delta
+	match String(c["state"]):
+		"walk_in", "leave", "queue":
+			var to: Vector2
+			if c["state"] == "walk_in":
+				to = seats[int(c["seat"])]
+			elif c["state"] == "leave":
+				to = DOOR + Vector2(200, 60)
+			else:
+				var qi := customers.filter(func(x): return x["state"] == "queue").find(c)
+				to = QUEUE[clampi(qi, 0, QUEUE.size() - 1)]
+			var spd := 150.0 if c["type"] != "pim" else 210.0
+			var dv := to - n.position
+			if dv.length() > 4.0:
+				n.position += dv.normalized() * minf(dv.length(), spd * delta)
+				body.position.y = -absf(sin(c["t"] * 9.0)) * (10.0 if c["type"] == "pim" else 4.0)   # a step bob (Pim hops)
+				body.scale.x = -1.0 if dv.x < 0 else 1.0
+			else:
+				body.position.y = 0.0
+				if c["state"] == "walk_in":
+					c["state"] = "order"
+					c["patience"] = c["max"]
+					if c["type"] == "pim" and c.has("sprite"):
+						(c["sprite"] as Sprite2D).texture = load(SPIRITS + "pim/sit.png")
+					_update_bubble(c)
+				elif c["state"] == "leave":
+					customers.erase(c)
+					n.queue_free()
+					return
+			if c["state"] == "queue":
+				c["patience"] = float(c["patience"]) - delta * float(M["queue_patience_k"])
+				if float(c["patience"]) <= 0.0:
+					_walk_out(c)
+		"order", "wait":
+			c["patience"] = float(c["patience"]) - delta * (0.6 if c["state"] == "wait" else 1.0)
+			body.position.y = sin(c["t"] * 2.2) * 1.5       # breathing while they sit
+			if float(c["patience"]) <= 0.0:
+				_walk_out(c)
+		"eat":
+			c["eat"] = float(c["eat"]) - delta
+			body.position.y = -absf(sin(c["t"] * 5.0)) * 3.0
+			if float(c["eat"]) <= 0.0:
+				_pay(c)
+	if c["state"] in ["order", "wait"]:
+		var k := clampf(float(c["patience"]) / float(c["max"]), 0.0, 1.0)
+		var bar: Polygon2D = c["bar"]
+		bar.scale.x = k
+		bar.color = UIKit.GOOD if k > 0.5 else (UIKit.EDGE if k > 0.25 else UIKit.BAD)
+
+
+# ------------------------------------------------------------------ what you carry, the pass, the ticket rail
+func _tick_carry(delta: float) -> void:
+	if stall == null or stall.player == null:
+		return
+	var target := stall.player.global_position + Vector2(0, -165)
+	if _carry_spring.pos == Vector2.ZERO:
+		_carry_spring.snap(target)
+	_carry.global_position = _carry_spring.step(target, delta)
+	_carry.rotation = clampf(-_carry_spring.vel.x * 0.0012, -0.25, 0.25)    # it tips as you start and stop
+
+
+func _dish_icon(r: String, size := 56.0) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = load("res://assets/icons/dishes/%s.png" % r)
+	t.size = Vector2(size, size)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	return t
+
+
+func _draw_carry() -> void:
+	for ch in _carry.get_children():
+		ch.queue_free()
+	for i in hands.size():
+		var ic := _dish_icon(String(hands[i]["recipe"]))
+		ic.position = Vector2(-28 + (i - (hands.size() - 1) * 0.5) * 50.0, -28 - i * 6.0)
+		_carry.add_child(ic)
+
+
+func _draw_pass() -> void:
+	var n: Node2D = stall.world.get_node("PassArt")
+	for ch in n.get_children():
+		if ch is TextureRect:
+			ch.queue_free()
+	for i in pass_dishes.size():
+		var ic := _dish_icon(String(pass_dishes[i]["recipe"]), 46.0)
+		ic.position = Vector2(-80 + (i % 3) * 52.0, -110 - (i / 3) * 30.0)
+		n.add_child(ic)
+
+
+func _draw_rail() -> void:
+	for ch in _rail.get_children():
+		ch.queue_free()
+	for b in burners:
+		var box := UIKit.label("", 17, UIKit.TEXT, false)
+		if b["recipe"] == "":
+			box.text = "[ burner free ]"
+			box.modulate = Color(1, 1, 1, 0.5)
+		else:
+			var st := "cooking"
+			if _in_window(b):
+				st = "FLIP!" if b["tech"] == "grill" and not b["flipped"] else "TAKE OFF!"
+				box.add_theme_color_override("font_color", UIKit.EDGE)
+			elif float(b["t"]) > _total(b) * 1.15:
+				st = "BURNING"
+				box.add_theme_color_override("font_color", UIKit.BAD)
+			box.text = "[ %s: %s ]" % [Progress.recipe(b["recipe"])["name"], st]
+		_rail.add_child(box)
+	for c in tickets:
+		var row := HBoxContainer.new()
+		row.add_child(_dish_icon(String(c["recipe"]), 36.0))
+		row.add_child(UIKit.label("seat %d%s" % [int(c["seat"]) + 1, " ✓" if c["cooked"] or _covered(c) else ""], 17, UIKit.DIM, false))
+		_rail.add_child(row)
 
 
 func _say_toast(t: String) -> void:
@@ -586,32 +1078,123 @@ func _say_toast(t: String) -> void:
 	tw.tween_property(_toast, "modulate:a", 0.0, 0.5)
 
 
-func _autoplay() -> void:
-	for i in customers.size():
-		if not customers[i]["cooking"] and burners.any(func(b): return b["recipe"] == ""):
-			_start_cooking(customers[i])
-	for i in burners.size():
-		var b: Dictionary = burners[i]
-		if b["recipe"] == "":
-			continue
-		var w := _windows(b)
-		var t := float(b["t"])
-		if b["tech"] == "grill" and not b["flipped"] and t > (float(w[0][0]) + float(w[0][1])) * 0.5:
-			play_burner(i)
-		elif t > (float(w[w.size() - 1][0]) + float(w[w.size() - 1][1])) * 0.5 and (b["tech"] != "grill" or b["flipped"]):
-			play_burner(i)
+# ------------------------------------------------------------------ the bot (probes and captures): it walks, like you
+func _station_pos(id: String) -> Vector2:
+	if id.begins_with("seat_"):
+		return seats[int(id.trim_prefix("seat_"))] + Vector2(0, 46)
+	return {"stove": STOVE, "pass": PASS, "board": BOARD}[id]
 
 
-# ------------------------------------------------------------------ 3. close
+func _bot_goal() -> String:
+	for b in burners:                                     # a window is about to open: be at the stove
+		if b["recipe"] != "":
+			var w := _windows(b)
+			for win in w:
+				if win[2] == "flip" and b["flipped"]:
+					continue
+				if float(b["t"]) >= float(win[0]) - 1.2 and float(b["t"]) <= float(win[1]):
+					return "stove"
+	for d in hands:                                       # serve what you carry
+		for c in tickets:
+			if String(c["recipe"]) == String(d["recipe"]):
+				return "seat_%d" % int(c["seat"])
+	for c in customers:                                   # take orders (swap the menu first if nothing fits)
+		if c["state"] == "order":
+			if not c["craving"].is_empty() and _best_fit(c) == "":
+				var known: Array = Progress.recipes_known.filter(func(r): return Progress.servings(r) > 0 and fits(c["craving"], r))
+				if not known.is_empty() and menu.any(func(r): return not _locked(r)):
+					return "board"
+				continue
+			return "seat_%d" % int(c["seat"])
+	if hands.size() < carry_max():                        # pick up from the pass what someone's waiting for
+		for d in pass_dishes:
+			if tickets.any(func(c): return String(c["recipe"]) == String(d["recipe"])):
+				return "pass"
+	for c in tickets:                                     # cook the next ticket
+		if not c["cooked"] and not _covered(c) and burners.any(func(b): return b["recipe"] == ""):
+			return "stove"
+	return "stove"
+
+
+func _best_fit(c: Dictionary) -> String:
+	for r in _makeable():
+		if fits(c["craving"], r):
+			return r
+	return ""
+
+
+func _autoplay(delta: float) -> void:
+	_bot_cd -= delta
+	var goal := _bot_goal()
+	var p := stall.player
+	var to := _station_pos(goal)
+	var dv := to - p.global_position
+	if dv.length() > 60.0:
+		p.autopilot_input = Vector2(dv.x, dv.y * 2.0).normalized()
+		return
+	p.autopilot_input = Vector2.ZERO
+	if _bot_cd > 0.0:
+		return
+	_bot_cd = 0.3
+	if goal == "board":
+		for c in customers:
+			if c["state"] == "order" and not c["craving"].is_empty() and _best_fit(c) == "":
+				var want: Array = Progress.recipes_known.filter(func(r): return Progress.servings(r) > 0 and fits(c["craving"], r) and not r in menu)
+				var out: Array = menu.filter(func(r): return not _locked(r))
+				if not want.is_empty() and not out.is_empty():
+					swap_dish(String(out[0]), String(want[0]))
+				return
+		return
+	if goal.begins_with("seat_"):
+		var c = seat_taken[int(goal.trim_prefix("seat_"))]
+		if c != null and c["state"] == "order" and not c["craving"].is_empty():
+			c["choosing"] = true
+			c["choice"] = _best_fit(c)
+		if c != null:
+			_act_seat(c)
+		return
+	if goal == "stove":
+		for i in burners.size():
+			var b: Dictionary = burners[i]
+			if b["recipe"] == "":
+				continue
+			var w := _windows(b)
+			var t := float(b["t"])
+			if b["tech"] == "grill" and not b["flipped"] and t > (float(w[0][0]) + float(w[0][1])) * 0.5:
+				play_burner(i)
+				return
+			var dn: Array = w[w.size() - 1]
+			if t > (float(dn[0]) + float(dn[1])) * 0.5 and (b["tech"] != "grill" or b["flipped"]):
+				play_burner(i)
+				return
+		if not _in_window_any(1.2):
+			for c in tickets:
+				if not c["cooked"] and not _covered(c):
+					_act_stove()
+					return
+		return
+	act(goal)
+
+
+func _in_window_any(slack: float) -> bool:
+	return burners.any(func(b): return _in_window(b, slack))
+
+
+# ------------------------------------------------------------------ 4. close
 func _close() -> void:
 	if phase == "closed":
 		return
 	phase = "closed"
-	for c in customers.duplicate():         # closing early: those still waiting leave, their ingredients come back
-		customers.erase(c)
-		(c["node"] as Node2D).queue_free()
-		if not c["cooking"]:
-			Progress.give_back(c["items"])
+	Engine.time_scale = 1.0
+	stall.player.input_enabled = false
+	stall.player.autopilot_input = null
+	for c in customers.duplicate():
+		if c["state"] in ["order", "wait", "queue", "walk_in"]:
+			if not c["cooked"]:
+				Progress.give_back(c["items"])
+				c["items"] = []
+	for d in hands + pass_dishes:              # unsold dishes: Brannoch buys them cheap at close
+		Progress.coins += int(round(Progress.dish_price(String(d["recipe"])) * 0.3))
 	var before := Progress.reputation
 	if walkouts == 0 and served_now.size() >= 3:
 		Progress.reputation += float(M["rep_good"])
@@ -624,8 +1207,9 @@ func _close() -> void:
 	v.add_theme_constant_override("separation", 10)
 	p.add_child(v)
 	v.add_child(UIKit.label("The stall closes", 30, UIKit.EDGE))
-	v.add_child(UIKit.label("Served %d · walk-outs %d\nTakings %d + tips %d = %d coins\nReputation %d%% → %d%%" % [
-		served_now.size(), walkouts, takings, tips, takings + tips, int(before * 100.0), int(Progress.reputation * 100.0)], 22))
+	v.add_child(UIKit.label("Served %d · walk-outs %d · cravings %d/%d · menu swaps %d\nTakings %d + tips %d = %d coins\nReputation %d%% → %d%%" % [
+		served_now.size(), walkouts, cravings_served, cravings_seen, swaps, takings, tips, takings + tips,
+		int(before * 100.0), int(Progress.reputation * 100.0)], 22))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 16)
 	v.add_child(h)
@@ -646,7 +1230,6 @@ func _close() -> void:
 
 
 func _verdict() -> String:
-	"""Brannoch's verdict (lines in dialogue.json)."""
 	var trig := "market_none"
 	var ctx := {}
 	if not served_now.is_empty():
@@ -667,38 +1250,40 @@ func _verdict() -> String:
 	var got := Dialogue.pick(trig, ctx)
 	return String(got[0]["text"]) if not got.is_empty() else "..."
 
+
 func _unhandled_input(event: InputEvent) -> void:
-	if phase == "menu" and event.is_action_pressed("ui_cancel"):
+	if _menu_panel != null and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		finished.emit()
+		if phase == "menu":
+			finished.emit()
+		else:
+			_close_swap()
 		return
-	if phase != "service":
+	if phase != "service" or _menu_panel != null:
+		return
+	if _choosing != null:                       # picking a dish for a craving: the forager stands still
+		get_viewport().set_input_as_handled()
+		if _choosing["state"] != "order":
+			_end_choosing()
+		elif event.is_action_pressed("ui_cancel"):
+			_choosing["choosing"] = false
+			_update_bubble(_choosing)
+			_end_choosing()
+		elif event.is_action_pressed("move_up") or event.is_action_pressed("ui_up"):
+			cycle_choice(-1)
+		elif event.is_action_pressed("move_down") or event.is_action_pressed("ui_down"):
+			cycle_choice(1)
+		elif event.is_action_pressed("interact"):
+			_act_seat(_choosing)
 		return
 	if event.is_action_pressed("ui_cancel"):
 		_close()
-	elif event.is_action_pressed("move_left") or event.is_action_pressed("ui_left"):
-		selected = maxi(0, selected - 1)
-	elif event.is_action_pressed("move_right") or event.is_action_pressed("ui_right"):
-		selected = mini(customers.size() - 1, selected + 1)
-	elif event.is_action_pressed("interact"):
-		if selected < customers.size():
-			_start_cooking(customers[selected])
-		elif customers.is_empty():
-			start_shelf()
-	elif event.is_action_pressed("move_up") or event.is_action_pressed("ui_up"):
-		cycle_choice(-1)
-	elif event.is_action_pressed("move_down") or event.is_action_pressed("ui_down"):
-		cycle_choice(1)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var k := (event as InputEventKey).physical_keycode
 		if k in [KEY_1, KEY_2, KEY_3]:
 			play_burner(k - KEY_1)
 		elif k == KEY_SPACE:
 			for i in burners.size():
-				var b: Dictionary = burners[i]
-				if b["recipe"] == "":
-					continue
-				for win in _windows(b):
-					if float(b["t"]) >= float(win[0]) - 0.3 and float(b["t"]) <= float(win[1]):
-						play_burner(i)
-						return
+				if _in_window(burners[i], 0.3):
+					play_burner(i)
+					return

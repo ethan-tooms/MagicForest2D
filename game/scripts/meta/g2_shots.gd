@@ -12,7 +12,10 @@ func _shot(name: String) -> void:
 
 
 func _ready() -> void:
-	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
+	if DisplayServer.window_get_position().x < -5000:     # parked off-screen: never take focus; on-screen: the owner is watching
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
+	else:
+		DisplayServer.window_move_to_foreground()     # on-screen: the owner is watching (G-4)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	Progress.save_enabled = false
 	Progress.reset()                       # a mid-game state so the panels have something to show
@@ -49,6 +52,6 @@ func _ready() -> void:
 	await _shot("market_menu")
 	main.market.autoplay = true
 	main.market.auto_menu()
-	await get_tree().create_timer(9.0).timeout
+	await get_tree().create_timer(70.0).timeout      # game time (the bot plays at 4x): well into the evening
 	await _shot("market_service")
 	get_tree().quit()

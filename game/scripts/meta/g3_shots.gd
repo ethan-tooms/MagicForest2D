@@ -20,7 +20,10 @@ func _goto(id: String) -> GreyboxClearing:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
+	if DisplayServer.window_get_position().x < -5000:     # parked off-screen: never take focus; on-screen: the owner is watching
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
+	else:
+		DisplayServer.window_move_to_foreground()     # on-screen: the owner is watching (G-4)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	Progress.save_enabled = false
 	Progress.reset()                       # mid-game: Ivette met, a few pages filled, a note found
@@ -51,16 +54,19 @@ func _ready() -> void:
 	Ivette.restock(true)
 	main.open_panel("desk")
 	await _shot("ivette_desk")
-	main.panel.close()
+	if is_instance_valid(main.panel):
+		main.panel.close()
 	main.open_panel("almanac")
 	main.panel._show("glasswader")
 	await _shot("almanac_creature")
-	main.panel.close()
+	if is_instance_valid(main.panel):
+		main.panel.close()
 	main.open_panel("almanac")
 	main.panel._tab(3)
 	main.panel._show("fen_2")
 	await _shot("almanac_note")
-	main.panel.close()
+	if is_instance_valid(main.panel):
+		main.panel.close()
 	# nights
 	Conditions.force = {"moon": "waxing", "weather": "fog"}
 	main.set_out()

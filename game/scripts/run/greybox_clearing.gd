@@ -25,6 +25,7 @@ const LOOK := {
 	"fen": {"ambient": [0.20, 0.27, 0.42], "moon_rim_color": "#b0d0f0", "moon_rim_k": 0.65, "fog": Color("#2a3e4a")},
 	"thorn": {"ambient": [0.22, 0.19, 0.30], "moon_rim_color": "#b09ad0", "moon_rim_k": 0.45, "fog": Color("#3a2a2e")},
 	"deep": {"ambient": [0.15, 0.16, 0.32], "moon_rim_color": "#a8b8ff", "moon_rim_k": 0.6, "fog": Color("#1c2240")},
+	"market": {"ambient": [0.30, 0.25, 0.40], "moon_rim_color": "#c8b0f0", "moon_rim_k": 0.4, "fog": Color("#2a2238")},   # G-4
 }
 
 var L: Dictionary
@@ -155,7 +156,7 @@ func _add_light(name_: String, pos: Vector2, radius: Vector2, col: Color, power:
 # ------------------------------------------------------------------ ground
 func _build_ground() -> void:
 	var rec: Dictionary = L["recipe"]
-	if KIT_ON and String(L["area"]) == "hollow":     # floor tones pulled from the owner's Hollow paintings (violet moss, plum path)
+	if false and KIT_ON and String(L["area"]) == "hollow":     # (G-4: replaced by the ground textures) floor tones pulled from the owner's Hollow paintings (violet moss, plum path)
 		rec = rec.duplicate()
 		rec["ground"] = Color("#2a2c48")
 		rec["ground2"] = Color("#30304e")
@@ -172,17 +173,47 @@ func _build_ground() -> void:
 	for p in b:
 		outer.append(p * 1.12)
 	_poly(g, outer, Color(rec["ground2"]).darkened(0.35), false)
-	_poly(g, b, rec["ground"], false)
+	var floor_poly := _poly(g, b, rec["ground"], false)
+	var textured := KIT_ON and (KIT.has(String(L["area"])) or String(L["area"]) == "market")
+	if textured:                              # G-4 (D-080): the owner's ground textures, mirrored so the tiles don't seam
+		var garea := "hollow" if String(L["area"]) == "market" else String(L["area"])    # the market sits at the Hollow's edge
+		floor_poly.texture = load("res://assets/kit/%s/ground.png" % garea)
+		floor_poly.texture_repeat = CanvasItem.TEXTURE_REPEAT_MIRROR
+		floor_poly.texture_scale = Vector2(1.6, 1.6)
+		floor_poly.color = Color(0.85, 0.85, 0.9) if garea == String(L["area"]) else Color(0.62, 0.52, 0.52)   # market: quieter, so people read
+		var rim := _poly(g, outer, Color(0.4, 0.4, 0.45), false)
+		rim.texture = floor_poly.texture
+		rim.texture_repeat = CanvasItem.TEXTURE_REPEAT_MIRROR
+		rim.texture_scale = floor_poly.texture_scale
+		g.move_child(rim, floor_poly.get_index())
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(L["id"])
-	for i in int(9 * ClearingLayout.SIZE * ClearingLayout.SIZE * 0.7):   # moss / soil patches so the floor isn't a flat colour
+	if textured:                              # G-4: a few of the owner's ground decals, off the paths
+		var pool: Array = {"hollow": ["moss_a", "moss_b", "stones_a", "stones_c"], "fen": ["puddle_a", "puddle_b", "moss_c", "stones_b"],
+			"thorn": ["leaves", "stones_a", "moss_b"], "deep": ["stones_a", "stones_c", "moss_c", "puddle_b"],
+			"market": ["stones_a", "stones_c", "stones_b"]}[String(L["area"])]
+		var drng := RandomNumberGenerator.new()
+		drng.seed = hash(String(L["id"]) + "decal")
+		for i in int(14 * ClearingLayout.SIZE):
+			var c := Vector2(drng.randf_range(-0.85, 0.85) * L["rx"], drng.randf_range(-0.85, 0.85) * L["ry"])
+			var t: Texture2D = load("res://assets/kit/decals/%s.png" % String(pool[drng.randi() % pool.size()]))
+			var sp := Sprite2D.new()
+			sp.texture = t
+			sp.position = c
+			var k := drng.randf_range(150.0, 260.0) / float(t.get_width())
+			sp.scale = Vector2(k, k)
+			sp.flip_h = drng.randf() < 0.5
+			sp.modulate = Color(0.8, 0.8, 0.85, 0.85)
+			sp.material = _mat(false)
+			g.add_child(sp)
+	for i in (0 if textured else int(9 * ClearingLayout.SIZE * ClearingLayout.SIZE * 0.7)):   # moss / soil patches so the floor isn't a flat colour
 		var c := Vector2(rng.randf_range(-0.8, 0.8) * L["rx"], rng.randf_range(-0.8, 0.8) * L["ry"])
 		_poly(g, ellipse(c, rng.randf_range(90, 200), rng.randf_range(50, 110), 18, 0.15, rng.randf() * TAU), rec["ground2"], false)
 	for pth: PackedVector2Array in L["paths"]:
 		var ln := Line2D.new()
 		ln.points = pth
 		ln.width = 74.0
-		ln.default_color = Color(rec["path"], 0.75)
+		ln.default_color = Color(rec["path"], 0.75) if not (KIT_ON and KIT.has(String(L["area"]))) else Color(Color(rec["path"]).darkened(0.55), 0.45)
 		ln.joint_mode = Line2D.LINE_JOINT_ROUND
 		ln.begin_cap_mode = Line2D.LINE_CAP_ROUND
 		ln.end_cap_mode = Line2D.LINE_CAP_ROUND
@@ -211,22 +242,46 @@ func _place(kind: String, pos: Vector2, r: float, wall := false) -> Node2D:
 	return n
 
 
-# ------------------------------------------------------------------ art kit (sample, 2026-12-12): the owner's Glowcap Hollow
-# sheet, cut by tools/art/cut_kit.py. On with --kit; Hollow only. Each entry: sprite pool, width as a multiple of r.
-static var KIT_ON := false
-const KIT_DIR := "res://assets/kit/hollow/"
+# ------------------------------------------------------------------ art kits (G-4, D-080): the owner's four area sheets, cut by
+# tools/art/cut_kit.py into assets/kit/<area>/. On by default; --no-kit for greybox. Entry: sprite pool, width as a multiple of r.
+static var KIT_ON := true
 const KIT := {
-	"tree": [["tree_a", "tree_b"], 5.2],
-	"rock": [["rock_l", "rock_m", "rock_m", "stump", "log"], 3.0],
-	"fern": [["fern_a", "fern_b", "palecap_s", "palecap_m", "palecap_l", "bloom", "moss_mound", "rock_s"], 3.4],
-	"foliage": [["bush_red", "bush_teal"], 2.9],
+	"hollow": {
+		"tree": [["tree_a", "tree_b"], 5.2],
+		"rock": [["rock_l", "rock_m", "rock_m", "stump", "log"], 3.0],
+		"fern": [["fern_a", "fern_b", "palecap_s", "palecap_m", "palecap_l", "bloom", "moss_mound", "rock_s"], 3.4],
+		"foliage": [["bush_red", "bush_teal"], 2.9],
+	},
+	"fen": {
+		"stilt_tree": [["willow_a", "willow_b"], 5.4],
+		"hummock": [["hummock_a", "hummock_b", "roots", "driftlog"], 3.6],
+		"reeds": [["pampas_a", "pampas_b", "pampas_c", "cattail_a", "cattail_b", "cattail_c", "lily_s"], 2.6],
+		"foliage": [["pampas_a", "pampas_b", "pampas_c"], 2.9],
+	},
+	"thorn": {
+		"thicket": [["thicket_a", "thicket_b", "thicket_c"], 3.2],
+		"thorn_tree": [["thorn_tree_a", "thorn_tree_b"], 4.4],
+		"shrub": [["shrub_a", "shrub_b", "bramble", "leaves_a", "leaves_b", "log"], 3.2],
+		"foliage": [["shrub_a", "shrub_b"], 2.9],
+	},
+	"deep": {
+		"root": [["column_twist", "hanging_a", "hanging_b", "trunk_sap", "stump_pool"], 3.0],
+		"column": [["column_twist", "crystal_a", "crystal_b"], 3.4],
+		"silver_fern": [["fern_a", "fern_b", "fern_c", "mushrooms", "crystal_c"], 3.4],
+		"foliage": [["fern_a", "fern_b", "fern_c"], 2.9],
+	},
 }
 var _kit_tex := {}
 
 
 func _kit_sprite(parent: Node2D, tex_name: String, width: float, dk := 1.0, flip := false) -> Sprite2D:
 	if not _kit_tex.has(tex_name):
-		_kit_tex[tex_name] = load(KIT_DIR + tex_name + ".png")
+		if tex_name.begins_with("res://"):
+			_kit_tex[tex_name] = load(tex_name)
+		elif "/" in tex_name:
+			_kit_tex[tex_name] = load("res://assets/kit/" + tex_name + ".png")
+		else:
+			_kit_tex[tex_name] = load(("res://assets/kit/%s/" % _kit_area()) + tex_name + ".png")
 	var t: Texture2D = _kit_tex[tex_name]
 	var sp := Sprite2D.new()
 	sp.texture = t
@@ -245,16 +300,21 @@ func _kit_sprite(parent: Node2D, tex_name: String, width: float, dk := 1.0, flip
 	return sp
 
 
+func _kit_area() -> String:
+	var a := String(L.get("area", "hollow"))
+	return a if KIT.has(a) else "hollow"
+
+
 func _kit_draw(n: Node2D, kind: String, r: float, wall: bool) -> bool:
-	if not KIT_ON or String(L.get("area", "")) != "hollow" or not KIT.has(kind):
+	if not KIT_ON or not KIT.has(String(L.get("area", ""))) or not KIT[_kit_area()].has(kind):
 		return false
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(n.position.x * 31 + n.position.y * 17)
-	var pool: Array = KIT[kind][0]
+	var pool: Array = KIT[_kit_area()][kind][0]
 	var tex: String = pool[rng.randi() % pool.size()]
-	if kind in ["tree", "rock"]:
+	if kind in ["tree", "rock", "stilt_tree", "thicket", "thorn_tree", "root", "column"]:
 		_poly(n, ellipse(Vector2(0, 0), r * 1.1, r * 0.4, 16), Color(0, 0, 0, 0.35), false)
-	_kit_sprite(n, tex, r * float(KIT[kind][1]) * rng.randf_range(0.9, 1.15), 0.6 if wall else 1.0, rng.randf() < 0.5)
+	_kit_sprite(n, tex, r * float(KIT[_kit_area()][kind][1]) * rng.randf_range(0.9, 1.15), 0.6 if wall else 1.0, rng.randf() < 0.5)
 	return true
 
 
@@ -341,6 +401,10 @@ func _build_landmark() -> void:
 	n.name = "Landmark"
 	world.add_child(n)
 	match String(lm["kind"]):
+		"cottage" when KIT_ON:
+			_poly(n, ellipse(Vector2(0, 0), 190, 60, 18), Color(0, 0, 0, 0.35), false)
+			_kit_sprite(n, "yard/cottage", 380.0)
+			_add_light("landmark", p + Vector2(80, 10), Vector2(380, 190), Color("#ffb066"), 0.7, 90)
 		"cottage":
 			_poly(n, PackedVector2Array([Vector2(-150, 0), Vector2(150, 0), Vector2(150, -150), Vector2(-150, -150)]), Color("#5a4a3c"))
 			_poly(n, PackedVector2Array([Vector2(-180, -150), Vector2(180, -150), Vector2(0, -290)]), Color("#3a2a3a"))
@@ -349,12 +413,29 @@ func _build_landmark() -> void:
 			_add_light("landmark", p + Vector2(80, 10), Vector2(380, 190), Color("#ffb066"), 0.7, 90)
 		"mushroom_tree" when KIT_ON:
 			_poly(n, ellipse(Vector2(0, 0), 170, 60, 20), Color(0, 0, 0, 0.35), false)
-			_kit_sprite(n, "glowcap_l", 420.0)
+			_kit_sprite(n, "hollow/glowcap_l", 420.0)
 			_add_light("landmark", p, Vector2(460, 230), Color("#5fe0e8"), 1.0, 200)
 		"mushroom_tree":
 			_poly(n, PackedVector2Array([Vector2(-30, 0), Vector2(30, 0), Vector2(20, -220), Vector2(-20, -220)]), Color("#cfc6b0"))
 			_poly(n, ellipse(Vector2(0, -240), 190, 80, 24, 0.06), Color("#3ab8c8"), true, 0.9)
 			_add_light("landmark", p, Vector2(420, 210), Color("#5fe0e8"), 0.9, 200)
+		"drowned_willow" when KIT_ON:
+			_poly(n, ellipse(Vector2(0, 10), 240, 90, 24, 0.1), Color("#1c3c48"), false, 0.25)
+			water_polys.append(_offset(ellipse(Vector2(0, 10), 240, 90, 24, 0.1), p))
+			_kit_sprite(n, "fen/willow_b", 420.0)
+			for k in 3:
+				var lp := _kit_sprite(n, "fen/" + ["lily_l", "lily_m", "lily_s"][k], 70.0 - k * 12)
+				lp.position = Vector2(-150 + k * 140, 40 - (k % 2) * 30)
+			_add_light("landmark", p, Vector2(380, 190), Color("#5ad0c0"), 0.6, 40)
+		"root_arch" when KIT_ON and String(L.get("area", "")) == "deep":
+			_kit_sprite(n, "deep/arch_a", 460.0)
+			_add_light("landmark", p + Vector2(0, 20), Vector2(260, 130), Color("#5fe0e8"), 0.35, 120)
+		"moonroot" when KIT_ON:
+			_poly(n, ellipse(Vector2(0, 0), 220, 80, 20), Color(0, 0, 0, 0.35), false)
+			_kit_sprite(n, "deep/arch_b", 560.0)
+			var col := _kit_sprite(n, "deep/column_twist", 260.0)
+			col.position = Vector2(0, 30)
+			_add_light("landmark", p, Vector2(480, 240), Color("#8aa8ff"), 1.0, 160)
 		"root_arch":
 			for s in [-1, 1]:
 				_poly(n, PackedVector2Array([Vector2(s * 150 - 30, 0), Vector2(s * 150 + 30, 0), Vector2(s * 60, -260), Vector2(s * 20, -260)]), Color("#3a3428"))
@@ -372,6 +453,10 @@ func _build_landmark() -> void:
 			_poly(n, ellipse(Vector2(0, 0), 200, 90, 24, 0.08), Color("#3a6a90"), false, 0.6)
 			water_polys.append(_offset(ellipse(Vector2(0, 0), 200, 90, 24, 0.08), p))
 			_add_light("landmark", p, Vector2(360, 180), Color("#a8c8ff"), 0.6, 30)
+		"antler_stone" when KIT_ON:
+			_poly(n, ellipse(Vector2(0, 0), 110, 40, 16), Color(0, 0, 0, 0.35), false)
+			_kit_sprite(n, "thorn/antler_stone", 260.0)
+			_add_light("landmark", p, Vector2(240, 120), Color("#c07090"), 0.3, 80)
 		"antler_stone":
 			_poly(n, PackedVector2Array([Vector2(-34, 0), Vector2(34, 0), Vector2(24, -170), Vector2(-20, -180)]), Color("#6a6458"))
 			for s in [-1, 1]:
@@ -402,6 +487,17 @@ func _add_camp(p: Vector2) -> void:
 	n.name = "OdileCamp"
 	world.add_child(n)
 	var ring := _poly(n, ellipse(Vector2.ZERO, 90, 38, 24), Color(AMBER, 0.0), false, 1.0)
+	if KIT_ON:                                                 # G-4 (D-080): the owner's camp pieces
+		_kit_sprite(n, "camp/stove", 110.0)
+		var br := _kit_sprite(n, "camp/bedroll", 110.0)
+		br.position = Vector2(110, 10)
+		var cr := _kit_sprite(n, "camp/crate", 90.0)
+		cr.position = Vector2(-110, -6)
+		var sf := _kit_sprite(n, "camp/staff", 80.0)
+		sf.position = Vector2(-60, -30)
+		_add_light("camp", p + Vector2(30, -20), Vector2(260, 130), Color("#c8c0e0"), 0.35, 40)
+		spawns.append({"id": "camp", "kind": "camp", "pos": p, "node": n, "ring": ring, "light": "", "picked": false})
+		return
 	_poly(n, PackedVector2Array([Vector2(-30, 0), Vector2(30, 0), Vector2(24, -46), Vector2(-24, -46)]), Color("#3a3434"))   # cold stove
 	_poly(n, ellipse(Vector2(0, -48), 26, 8, 12), Color("#2a2426"))
 	_poly(n, PackedVector2Array([Vector2(-4, -50), Vector2(4, -50), Vector2(4, -96), Vector2(-4, -96)]), Color("#3a3434"))
@@ -443,8 +539,12 @@ func _add_note(id: String, p: Vector2) -> void:
 	n.name = "OdileNote"
 	world.add_child(n)
 	var ring := _poly(n, ellipse(Vector2.ZERO, 46, 20, 24), Color(AMBER, 0.0), false, 1.0)
-	_poly(n, ellipse(Vector2(0, -6), 26, 14, 12), Color("#5a5660"))                                            # a flat stone
-	_poly(n, PackedVector2Array([Vector2(-12, -14), Vector2(14, -18), Vector2(12, -30), Vector2(-14, -26)]), Color("#e8dcc0"), true, 0.5)
+	if KIT_ON:
+		var look: Array = ["notes/under_stone", "notes/pinned", "notes/moss", "notes/scroll", "notes/bottle", "notes/bell"]
+		_kit_sprite(n, String(look[absi(hash(id)) % look.size()]), 64.0)
+	else:
+		_poly(n, ellipse(Vector2(0, -6), 26, 14, 12), Color("#5a5660"))                                            # a flat stone
+		_poly(n, PackedVector2Array([Vector2(-12, -14), Vector2(14, -18), Vector2(12, -30), Vector2(-14, -26)]), Color("#e8dcc0"), true, 0.5)
 	var lname := "note_%d" % _n_light
 	_n_light += 1
 	_add_light(lname, p, Vector2(110, 55), Color("#ffe0b0"), 0.3, 20)
@@ -520,12 +620,20 @@ func add_spawn(id: String, pos: Vector2, extra := {}) -> Dictionary:
 	n.add_child(art)
 	match id:
 		"glowcap" when KIT_ON:
-			_kit_sprite(art, ["glowcap_s", "glowcap_m"][int(absf(pos.x)) % 2], 96.0)
+			_kit_sprite(art, "hollow/" + ["glowcap_s", "glowcap_m"][int(absf(pos.x)) % 2], 96.0)
 		"glowcap":
 			for k in 3:
 				var o := Vector2((k - 1) * 18, -(k % 2) * 6)
 				_poly(art, PackedVector2Array([o + Vector2(-4, 0), o + Vector2(4, 0), o + Vector2(3, -24), o + Vector2(-3, -24)]), Color("#d8d0c0"))
 				_poly(art, ellipse(o + Vector2(0, -26), 16, 9, 12), lk[0], true, 1.0)
+		"tallow", "mirror_glass", "thorn_wire", "heartwood" when KIT_ON:     # G-4: the owner's material icons
+			_kit_sprite(art, "res://assets/icons/materials/%s.png" % id, 46.0)
+		"fen_pearl_rice" when KIT_ON:
+			_kit_sprite(art, "fen/" + ["rice_a", "rice_b", "rice_c"][int(absf(pos.x)) % 3], 70.0)
+		"thornberry" when KIT_ON:
+			_kit_sprite(art, "thorn/" + ["berry_a", "berry_b"][int(absf(pos.x)) % 2], 84.0)
+		"moonroot_sap" when KIT_ON:
+			_kit_sprite(art, "deep/trunk_sap", 70.0)
 		"fen_pearl_rice":
 			for k in 7:
 				var x := (k - 3) * 6.0
@@ -568,7 +676,16 @@ func add_station(st: Dictionary) -> void:
 	n.name = "Station_" + String(st["id"])
 	world.add_child(n)
 	var ring := _poly(n, ellipse(Vector2.ZERO, 80, 34, 24), Color(AMBER, 0.0), false, 1.0)
-	match String(st["id"]):
+	var yard_art := {"stall": ["yard/stall", 300.0, "#ffb066"], "cart": ["yard/cart", 250.0, "#ffb066"],
+		"board": ["yard/board", 190.0, "#ffb066"], "gate": ["yard/gate", 290.0, "#5fe0e8"], "desk": ["yard/desk", 300.0, "#ffb066"]}
+	var drew := false
+	if KIT_ON and yard_art.has(String(st["id"])):          # G-4 (D-080): the owner's yard stations
+		var a: Array = yard_art[String(st["id"])]
+		_poly(n, ellipse(Vector2(0, 0), float(a[1]) * 0.42, float(a[1]) * 0.15, 16), Color(0, 0, 0, 0.35), false)
+		_kit_sprite(n, String(a[0]), float(a[1]))
+		_add_light(String(st["id"]), pos + Vector2(0, -40), Vector2(220, 110), Color(String(a[2])), 0.45, 60)
+		drew = true
+	match ("" if drew else String(st["id"])):
 		"stall":
 			_poly(n, PackedVector2Array([Vector2(-80, 0), Vector2(80, 0), Vector2(80, -70), Vector2(-80, -70)]), Color("#6a4a34"))
 			_poly(n, PackedVector2Array([Vector2(-95, -130), Vector2(95, -130), Vector2(80, -100), Vector2(-80, -100)]), Color("#a03a3a"))
@@ -837,7 +954,7 @@ func _obs_stop(why := "") -> void:
 
 
 func _tick_observe(delta: float) -> void:
-	if String(L.get("kind", "")) == "hub" or player == null:
+	if String(L.get("kind", "")) in ["hub", "stall"] or player == null:
 		return
 	if not Input.is_action_pressed("observe"):
 		if not _obs.is_empty():

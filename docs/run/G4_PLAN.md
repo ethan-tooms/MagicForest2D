@@ -1,6 +1,6 @@
 # G-4 plan: the walkable stall, spirit regulars, the simmer pot, staff, and Vessa
 
-**Status:** PROPOSED rev 2, 2026-12-13. The owner approved rev 1 "so far" and asked for three changes, all in this revision:
+**Status:** APPROVED 2026-12-13 (rev 2, with both recommendations: about 4 minutes of service; all four forest kits on now), building. The owner approved rev 1 "so far" and asked for three changes, all in this revision:
 1. Every evening has a **closing time** (§3b).
 2. **Menu slots can be upgraded**, and you can **swap a dish mid-shift**, with cravings drawn from everything you know rather than just tonight's menu, so you have to adapt (§3c).
 3. **Use the owner's new art** now, with any animation done to the researched standard (§2b, §5b, and `docs/art/ANIMATION_RESEARCH.md`).
