@@ -9,6 +9,15 @@ const STATIONS := [
 	{"id": "board", "title": "Recipe board", "pos": Vector2(-120, -170), "hint": "Recipes, mastery, the pantry"},
 	{"id": "gate", "title": "The forest gate", "pos": Vector2(0, -250), "hint": "Set out for the next night"},
 ]
+const DESK := {"id": "desk", "title": "Ivette's desk", "pos": Vector2(330, -190), "hint": "Field requests and research"}
+
+
+static func stations() -> Array:
+	"""G-3: Ivette's desk joins the yard once she has arrived (D-061)."""
+	var out: Array = STATIONS.duplicate()
+	if Progress.flag("met_ivette"):
+		out.append(DESK)
+	return out
 
 
 static func build() -> Dictionary:

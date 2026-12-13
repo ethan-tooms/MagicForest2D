@@ -31,7 +31,7 @@ func sees_player() -> bool:
 	if clearing.player_hidden():
 		return false
 	var d := to_player()
-	var reach := T.BRAMBLE_SIGHT + float(T.BRAMBLE_LIGHT_BONUS[RunState.lantern])
+	var reach := (T.BRAMBLE_SIGHT + float(T.BRAMBLE_LIGHT_BONUS[RunState.lantern]) * Conditions.light_k()) * Conditions.sight_k()
 	var g := Vector2(d.x, d.y * 2.0)
 	if g.length() > reach:
 		return false

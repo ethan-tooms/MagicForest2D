@@ -41,10 +41,10 @@ func tick(delta: float) -> void:
 			if lure != Vector2.INF:
 				walk_toward(lure, 60.0, delta)
 			var d := to_player().length()
-			if clearing.player_in_water() and not clearing.player_hidden() and d < T.WADER_RANGE:
+			if clearing.player_in_water() and not clearing.player_hidden() and d < (T.WADER_RANGE * Conditions.water_sight_k()):
 				var k := 1.2 if RunState.lantern == "bright" else 0.75     # a lit reflection shows more
 				k += clearing.player_noise() * 0.8                           # splashing gives you away (soft boots help)
-				awareness = minf(1.0, awareness + delta * k * (1.3 - d / T.WADER_RANGE))
+				awareness = minf(1.0, awareness + delta * k * (1.3 - d / (T.WADER_RANGE * Conditions.water_sight_k())))
 				if awareness > 0.4:
 					facing = Vector2(signf(to_player().x), 0)
 			else:

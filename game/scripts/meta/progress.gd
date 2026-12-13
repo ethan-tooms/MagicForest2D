@@ -20,6 +20,17 @@ var materials := {}                  # id -> count
 var seen: Array = []                 # ingredient ids ever brought home
 var stall_opened_today := false
 var save_enabled := true             # probes turn this off
+# G-3
+var world_seed := 0                  # rolls the weather (Conditions) so a reload never rerolls
+var flags := {}                      # story/milestone flags: name -> true
+var almanac := {}                    # "creature:behaviour" -> sketches; "place:<area>" -> 1
+var notes: Array = []                # Odile's notes found (ids)
+var said: Array = []                 # dialogue lines marked once, already said
+var requests: Array = []             # Ivette's open requests [{id, kind, ...}]
+var studies_done: Array = []
+var research: Array = []             # unlocked by studies: "false_lights", ...
+var ivette_trust := 0
+var requests_day := 0                # the day the desk was last restocked
 
 
 func _ready() -> void:
@@ -45,7 +56,50 @@ func reset() -> void:
 	materials = {}
 	seen = []
 	stall_opened_today = false
+	world_seed = randi()
+	flags = {}
+	almanac = {}
+	notes = []
+	said = []
+	requests = []
+	studies_done = []
+	research = []
+	ivette_trust = 0
+	requests_day = 0
 	changed.emit()
+
+
+# ------------------------------------------------------------------ G-3: flags, the Almanac
+func flag(name: String) -> bool:
+	return bool(flags.get(name, false))
+
+
+func set_flag(name: String, on := true) -> void:
+	if on:
+		flags[name] = true
+	else:
+		flags.erase(name)
+
+
+const SKETCHES_PER := 3                  # sketches to complete one behaviour
+
+
+func add_sketch(creature: String, behaviour: String) -> int:
+	"""One more sketch of a behaviour. Returns the new count (capped at SKETCHES_PER)."""
+	var k := "%s:%s" % [creature, behaviour]
+	almanac[k] = mini(SKETCHES_PER, int(almanac.get(k, 0)) + 1)
+	return int(almanac[k])
+
+
+func sketches(creature: String, behaviour: String) -> int:
+	return int(almanac.get("%s:%s" % [creature, behaviour], 0))
+
+
+func lock_reason(line: String) -> String:
+	"""D-061: some gear needs Ivette's research before Brannoch will sell it."""
+	if line == "lens" and int(gear.get("lens", 0)) == 0 and not "false_lights" in research:
+		return "Brannoch: \"Ask the scholar about false lights first.\""
+	return ""
 
 
 # ------------------------------------------------------------------ gear
@@ -72,7 +126,7 @@ func can_afford(cost: Dictionary) -> bool:
 
 func buy(line: String) -> bool:
 	var cost := next_tier(line)
-	if not can_afford(cost):
+	if not can_afford(cost) or lock_reason(line) != "":
 		return false
 	coins -= int(cost["price"])
 	for m in cost.get("mat", {}):
@@ -85,6 +139,23 @@ func buy(line: String) -> bool:
 # ------------------------------------------------------------------ recipes and mastery
 func recipe(id: String) -> Dictionary:
 	return E["recipes"][id]
+
+
+func recipe_tags(id: String) -> Array:
+	"""D-065: tastes from the ingredients, changed by the technique. Grilling burns off glow and bitterness and adds
+	smoke; steaming keeps them and adds warmth."""
+	var t: Array = []
+	for ing in recipe(id)["needs"]:
+		for g in E["ingredients"][ing].get("tags", []):
+			if not g in t:
+				t.append(g)
+	if recipe(id)["tech"] == "grill":
+		t.erase("glowing")
+		t.erase("bitter")
+		t.append("smoky")
+	else:
+		t.append("warm")
+	return t
 
 
 func dish_price(id: String) -> float:
@@ -220,7 +291,9 @@ func save_game() -> void:
 		return
 	var d := {"v": 1, "day": day, "coins": coins, "reputation": reputation, "gear": gear, "recipes_known": recipes_known,
 		"mastery": mastery, "served": served, "pantry": pantry, "materials": materials, "seen": seen,
-		"stall_opened_today": stall_opened_today}
+		"stall_opened_today": stall_opened_today, "world_seed": world_seed, "flags": flags, "almanac": almanac,
+		"notes": notes, "said": said, "requests": requests, "studies_done": studies_done, "research": research,
+		"ivette_trust": ivette_trust, "requests_day": requests_day}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(d))
@@ -248,5 +321,16 @@ func load_game() -> bool:
 		materials[k] = int(d["materials"][k])
 	seen = d.get("seen", [])
 	stall_opened_today = bool(d.get("stall_opened_today", false))
+	world_seed = int(d.get("world_seed", world_seed))     # G-3 fields: old saves load with defaults
+	flags = d.get("flags", {})
+	for k in d.get("almanac", {}):
+		almanac[k] = int(d["almanac"][k])
+	notes = d.get("notes", [])
+	said = d.get("said", [])
+	requests = d.get("requests", [])
+	studies_done = d.get("studies_done", [])
+	research = d.get("research", [])
+	ivette_trust = int(d.get("ivette_trust", 0))
+	requests_day = int(d.get("requests_day", 0))
 	changed.emit()
 	return true

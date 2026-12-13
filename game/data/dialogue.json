@@ -1,0 +1,622 @@
+{
+ "speakers": {
+  "brannoch": {
+   "name": "Brannoch",
+   "portrait": "res://assets/portraits/brannoch.png"
+  },
+  "ivette": {
+   "name": "Ivette",
+   "portrait": "res://assets/portraits/ivette.png"
+  },
+  "pim": {
+   "name": "Pim",
+   "portrait": "res://assets/portraits/pim.png"
+  },
+  "forager": {
+   "name": "You",
+   "portrait": "res://assets/portraits/forager.png"
+  }
+ },
+ "lines": [
+  {
+   "id": "g2_day2",
+   "trigger": "hub_greeting",
+   "speaker": "brannoch",
+   "text": [
+    "Back already? Good. Anything in that basket can go on the stall cart, or sell it raw to me if you're lazy.",
+    "Or go straight back out. Your lantern, your choice."
+   ],
+   "when": {
+    "day": [
+     2,
+     2
+    ],
+    "served_none": true
+   },
+   "priority": 50
+  },
+  {
+   "id": "taught",
+   "trigger": "recipe_taught",
+   "speaker": "brannoch",
+   "text": "New ingredient, new dish. Watch: {dish}. Don't make it like a festival."
+  },
+  {
+   "id": "buy_oil",
+   "trigger": "buy_oil",
+   "speaker": "brannoch",
+   "text": "Bigger tank. Don't waste it on the moths."
+  },
+  {
+   "id": "buy_basket",
+   "trigger": "buy_basket",
+   "speaker": "brannoch",
+   "text": "More room. Now fill it with something worth cooking."
+  },
+  {
+   "id": "buy_lures",
+   "trigger": "buy_lures",
+   "speaker": "brannoch",
+   "text": "Throw them AWAY from you. People forget that part."
+  },
+  {
+   "id": "buy_shutter",
+   "trigger": "buy_shutter",
+   "speaker": "brannoch",
+   "text": "Click, and you're gone. Best thing I ever bought."
+  },
+  {
+   "id": "buy_boots",
+   "trigger": "buy_boots",
+   "speaker": "brannoch",
+   "text": "Soft soles. The forest won't hear you coming. Probably."
+  },
+  {
+   "id": "buy_lens",
+   "trigger": "buy_lens",
+   "speaker": "brannoch",
+   "text": "Look through it at anything too pretty. Trust me."
+  },
+  {
+   "id": "buy_burners",
+   "trigger": "buy_burners",
+   "speaker": "brannoch",
+   "text": "Two pans at once. Don't burn both."
+  },
+  {
+   "id": "buy_awning",
+   "trigger": "buy_awning",
+   "speaker": "brannoch",
+   "text": "Bigger awning, bigger crowd. Bigger complaints."
+  },
+  {
+   "id": "mk_none",
+   "trigger": "market_none",
+   "speaker": "brannoch",
+   "text": "Nobody ate. The pans are clean, I'll give you that."
+  },
+  {
+   "id": "mk_bad",
+   "trigger": "market_bad",
+   "speaker": "brannoch",
+   "text": "That {worst}? I've eaten boots with more care in them. The {best}, though... fine. Fine."
+  },
+  {
+   "id": "mk_good",
+   "trigger": "market_good",
+   "speaker": "brannoch",
+   "text": "The {best} was... acceptable. Don't let it go to your head."
+  },
+  {
+   "id": "mk_mixed",
+   "trigger": "market_mixed",
+   "speaker": "brannoch",
+   "text": "Too much fuss on the {best}. Not enough on the {worst}. Again tomorrow."
+  },
+  {
+   "id": "mk_good2",
+   "trigger": "market_good",
+   "speaker": "brannoch",
+   "text": "Hm. Edible. Don't let it go to your head; it goes straight to the customers' stomachs."
+  },
+  {
+   "id": "mk_walk",
+   "trigger": "market_walkouts",
+   "speaker": "brannoch",
+   "text": "{n} walked out. The next one stayed out of pity. I know, because the next one was me.",
+   "when": {
+    "chance": 0.7
+   },
+   "priority": 1
+  },
+  {
+   "id": "mk_good3",
+   "trigger": "market_good",
+   "speaker": "brannoch",
+   "text": "The {best}. They'll be talking about it. Quietly. Because their mouths are full.",
+   "when": {
+    "flag": "act3"
+   }
+  },
+  {
+   "id": "a1_bell",
+   "trigger": "hub_greeting",
+   "speaker": "brannoch",
+   "text": [
+    "Keep that lantern polished. The bell on it too.",
+    "...What? It was on it when I got it. Well. When it came back."
+   ],
+   "when": {
+    "day": [
+     3,
+     8
+    ]
+   },
+   "once": true,
+   "priority": 20
+  },
+  {
+   "id": "a1_stall",
+   "trigger": "hub_greeting",
+   "speaker": "brannoch",
+   "text": "That stall's older than you. Older than your parents. Treat it like it remembers you.",
+   "when": {
+    "day": [
+     3,
+     9
+    ]
+   },
+   "once": true,
+   "priority": 10
+  },
+  {
+   "id": "a1_spirits",
+   "trigger": "hub_greeting",
+   "speaker": "brannoch",
+   "text": [
+    "Folk say spirits used to eat at the market. Sat on the stools and everything.",
+    "Terrible manners. Lovely voices. So I'm told."
+   ],
+   "when": {
+    "day": [
+     4,
+     10
+    ]
+   },
+   "once": true,
+   "priority": 10
+  },
+  {
+   "id": "a1_name",
+   "trigger": "hub_greeting",
+   "speaker": "brannoch",
+   "text": [
+    "You hold the lantern too high. Odile did that too.",
+    "...Never mind. Go on. Basket's not going to fill itself."
+   ],
+   "when": {
+    "day": [
+     5,
+     12
+    ]
+   },
+   "once": true,
+   "priority": 10
+  },
+  {
+   "id": "first_fen",
+   "trigger": "hub_greeting",
+   "speaker": "brannoch",
+   "text": "The Fen. Odile hated the Fen. Wet socks for a week.",
+   "when": {
+    "flag": "reached_fen",
+    "not_flag": "said_fen"
+   },
+   "once": true,
+   "priority": 30,
+   "set": "said_fen"
+  },
+  {
+   "id": "first_thorn",
+   "trigger": "hub_greeting",
+   "speaker": "brannoch",
+   "text": "Thornwood. Listen for the stamping. If you hear stamping, you've already been seen.",
+   "when": {
+    "flag": "reached_thorn"
+   },
+   "once": true,
+   "priority": 29
+  },
+  {
+   "id": "first_way",
+   "trigger": "hub_greeting",
+   "speaker": "brannoch",
+   "text": "The Waystone's still standing? Good. Somebody ought to.",
+   "when": {
+    "flag": "reached_waystone",
+    "not_flag": "camp_found"
+   },
+   "once": true,
+   "priority": 28
+  },
+  {
+   "id": "first_deep",
+   "trigger": "hub_greeting",
+   "speaker": "brannoch",
+   "text": [
+    "The Deep.",
+    "Bring the lantern back. Bring yourself back. In that order, if you have to choose. ...No. The other order."
+   ],
+   "when": {
+    "flag": "reached_deep"
+   },
+   "once": true,
+   "priority": 31
+  },
+  {
+   "id": "gen_0",
+   "trigger": "hub_greeting",
+   "speaker": "brannoch",
+   "text": "Basket's light. Forest's heavy. Go on.",
+   "when": {
+    "chance": 0.5
+   }
+  },
+  {
+   "id": "gen_1",
+   "trigger": "hub_greeting",
+   "speaker": "brannoch",
+   "text": "You're up. The stall's not going to be ashamed of itself.",
+   "when": {
+    "chance": 0.5
+   }
+  },
+  {
+   "id": "gen_2",
+   "trigger": "hub_greeting",
+   "speaker": "brannoch",
+   "text": "Pans don't wash themselves. Neither do you. Both, before the market.",
+   "when": {
+    "chance": 0.5
+   }
+  },
+  {
+   "id": "gen_3",
+   "trigger": "hub_greeting",
+   "speaker": "brannoch",
+   "text": "If you see the moths, they've seen you. That's moths.",
+   "when": {
+    "chance": 0.5
+   }
+  },
+  {
+   "id": "gen_4",
+   "trigger": "hub_greeting",
+   "speaker": "brannoch",
+   "text": "Sell it raw if you must. I'll pay you in disappointment and a few coins.",
+   "when": {
+    "chance": 0.5
+   }
+  },
+  {
+   "id": "gen_5",
+   "trigger": "hub_greeting",
+   "speaker": "brannoch",
+   "text": "Cooking's just foraging that sits still. Remember that.",
+   "when": {
+    "chance": 0.5
+   }
+  },
+  {
+   "id": "gen_6",
+   "trigger": "hub_greeting",
+   "speaker": "brannoch",
+   "text": "Weather's turning. Or it isn't. I'm a cook, not a frog.",
+   "when": {
+    "chance": 0.5
+   }
+  },
+  {
+   "id": "gen_odile_0",
+   "trigger": "hub_greeting",
+   "speaker": "brannoch",
+   "text": "They used to say you can't cook for the forest. Odile said nobody'd tried hard enough.",
+   "when": {
+    "flag": "act3",
+    "chance": 0.5
+   },
+   "weight": 1.5
+  },
+  {
+   "id": "gen_odile_1",
+   "trigger": "hub_greeting",
+   "speaker": "brannoch",
+   "text": "Odile burned the first hundred skewers. I kept count. They kept cooking.",
+   "when": {
+    "flag": "act3",
+    "chance": 0.5
+   },
+   "weight": 1.5
+  },
+  {
+   "id": "gen_odile_2",
+   "trigger": "hub_greeting",
+   "speaker": "brannoch",
+   "text": "Where'd you go last night? ...Hm. They liked it there too.",
+   "when": {
+    "flag": "act3",
+    "chance": 0.5
+   },
+   "weight": 1.5
+  },
+  {
+   "id": "moon_full",
+   "trigger": "hub_greeting",
+   "speaker": "brannoch",
+   "text": "Full moon. The forest gets bright and nosy. So do customers.",
+   "when": {
+    "moon": "full",
+    "chance": 0.6
+   },
+   "priority": 2
+  },
+  {
+   "id": "moon_new",
+   "trigger": "hub_greeting",
+   "speaker": "brannoch",
+   "text": "No moon tonight. Things that hunt in the dark will be hungry. Keep your light honest.",
+   "when": {
+    "moon": "new",
+    "chance": 0.6
+   },
+   "priority": 2
+  },
+  {
+   "id": "w_fog",
+   "trigger": "hub_greeting",
+   "speaker": "brannoch",
+   "text": "Fog. You won't see them. They won't see you. Fair's fair.",
+   "when": {
+    "weather": "fog",
+    "chance": 0.6
+   },
+   "priority": 2
+  },
+  {
+   "id": "w_drizzle",
+   "trigger": "hub_greeting",
+   "speaker": "brannoch",
+   "text": "Rain covers your footsteps. Doesn't cover your reflection. Mind the puddles.",
+   "when": {
+    "weather": "drizzle",
+    "chance": 0.6
+   },
+   "priority": 2
+  },
+  {
+   "id": "desk_hello",
+   "trigger": "ivette_desk",
+   "speaker": "ivette",
+   "text": [
+    "Ah, you. Good. Please don't move suddenly.",
+    "Requests are on the board. Pick any. All of them are important. Some are more important."
+   ],
+   "once": true,
+   "priority": 10
+  },
+  {
+   "id": "desk_0",
+   "trigger": "ivette_desk",
+   "speaker": "ivette",
+   "text": "Every page you bring me is a page the forest can't take back."
+  },
+  {
+   "id": "desk_1",
+   "trigger": "ivette_desk",
+   "speaker": "ivette",
+   "text": "I measured the dark patches again. With string. Very long string."
+  },
+  {
+   "id": "desk_2",
+   "trigger": "ivette_desk",
+   "speaker": "ivette",
+   "text": "Have you eaten? You should eat. Scientists forget. Foragers shouldn't."
+  },
+  {
+   "id": "desk_3",
+   "trigger": "ivette_desk",
+   "speaker": "ivette",
+   "text": "I've labelled the labels. It helps."
+  },
+  {
+   "id": "desk_trust",
+   "trigger": "ivette_desk",
+   "speaker": "ivette",
+   "text": "I went past the gate yesterday. Four whole steps. Then I came back. It was very brave.",
+   "when": {
+    "trust_min": 4
+   },
+   "once": true,
+   "priority": 5
+  },
+  {
+   "id": "req_done",
+   "trigger": "request_done",
+   "speaker": "ivette",
+   "text": "Oh! Oh, this is wonderful. {reward}."
+  },
+  {
+   "id": "req_done2",
+   "trigger": "request_done",
+   "speaker": "ivette",
+   "text": "Excellent, excellent. I'll footnote you. {reward}."
+  },
+  {
+   "id": "req_done3",
+   "trigger": "request_done",
+   "speaker": "ivette",
+   "text": "You came back! And with data! {reward}."
+  },
+  {
+   "id": "ivette_cust",
+   "trigger": "ivette_customer",
+   "speaker": "ivette",
+   "text": "Something {craving}, please. For science. And for me."
+  },
+  {
+   "id": "bell_rung",
+   "trigger": "bell",
+   "speaker": "forager",
+   "text": "The lantern's bell rang. Once. Nobody touched it."
+  },
+  {
+   "id": "note_found",
+   "trigger": "note_found",
+   "speaker": "forager",
+   "text": "Another one of Odile's notes. Into the Almanac with it."
+  }
+ ],
+ "scenes": {
+  "ivette_arrival": {
+   "set": [
+    "met_ivette"
+   ],
+   "lines": [
+    [
+     "ivette",
+     "Hello! Hello. You're the forager. Brannoch said you'd be— please don't come closer, I startle."
+    ],
+    [
+     "ivette",
+     "Ivette Quell. The academy sent me. Well. I sent me, and the academy didn't stop me."
+    ],
+    [
+     "ivette",
+     "The dark patches in the Overwood are growing. Three steps a season. Nobody knows why. I'd like to."
+    ],
+    [
+     "ivette",
+     "I can't go in there. I've tried. I got as far as the gate and had a lie down."
+    ],
+    [
+     "ivette",
+     "But you go in every night. So: I'll pay you to look at things. Carefully. From very far away."
+    ],
+    [
+     "brannoch",
+     "She's set up a desk in my yard. My yard. Fine. She pays in coin, not buttons."
+    ],
+    [
+     "ivette",
+     "Press V to sketch a creature while it hasn't seen you. J opens your Almanac. I'll be at the desk."
+    ]
+   ]
+  },
+  "camp": {
+   "set": [
+    "camp_found"
+   ],
+   "lines": [
+    [
+     "forager",
+     "A cold stove. A rolled-up bedroll. Someone camped here, a long time ago."
+    ],
+    [
+     "forager",
+     "A note under a stone: \"They can't light a fire. That was never the problem. The problem is nobody comes to eat with them. — O.\""
+    ]
+   ]
+  },
+  "camp_brannoch": {
+   "set": [
+    "act3"
+   ],
+   "lines": [
+    [
+     "brannoch",
+     "You went to the Waystone. ...You found it, didn't you. The stove."
+    ],
+    [
+     "brannoch",
+     "I made that stove. Odile carried it all the way out there on their back. Wouldn't let me help."
+    ],
+    [
+     "brannoch",
+     "Twenty years we ran that stall. Odile cooked, I complained. Best years of my life. Don't tell anyone."
+    ],
+    [
+     "brannoch",
+     "There's an old promise. The Supper Pact. Folk forage the forest; folk share the cooking back. Spirits can't make fire, you see."
+    ],
+    [
+     "brannoch",
+     "Nobody kept it anymore. The road moved. The spirits stopped coming. Odile said the forest was getting hungry."
+    ],
+    [
+     "brannoch",
+     "So they went to cook for it. Into the Deep, with that lantern. The lantern came home. Odile didn't."
+    ],
+    [
+     "brannoch",
+     "...Put the kettle on. That's enough for one morning."
+    ]
+   ]
+  }
+ },
+ "margins": {
+  "moths:drift": "Moths, drifting. Harmless until you're interesting.",
+  "moths:swarm": "Moths ate a third of my oil. In fairness, I'd have done the same.",
+  "moths:lure": "Threw a light. Every moth in the Hollow went to see. Rude, but useful.",
+  "brambleback:graze": "Brambleback, grazing. It chews like it's thinking. It isn't.",
+  "brambleback:stamp": "It stamps once before it charges. ONCE. Learn the stamp.",
+  "brambleback:retreat": "After a charge it walks off like nothing happened. Big sulk energy.",
+  "glasswader:wade": "Glasswader. It looks down, never up. Everything it knows is upside down.",
+  "glasswader:stalk": "Glasswader stared at my reflection for a full minute. I stared back. Neither of us blinked. I think I won.",
+  "glasswader:shriek": "The shriek. Every creature in the Fen hears it. So did my teeth.",
+  "gloamjaw:false_light": "Do not look for the Gloamjaw's lights. Do not look for the Gloamjaw's lights. I looked.",
+  "gloamjaw:creep": "It moves when the light does not. I moved my light. It stopped. We had an understanding.",
+  "place:hollow": "Glowcap Hollow. The mushrooms hum if you're quiet enough. I wasn't.",
+  "place:fen": "Mirror Fen. Wet socks. Odile was right.",
+  "place:thorn": "Thornwood. Everything here is pointy and offended.",
+  "place:deep": "Moonroot Deep. The roots drink light. Mine too.",
+  "place:waystone": "The Waystone. Warm, somehow. Like someone left the stove on years ago.",
+  "glowcap": "Glowcap: bitter raw. Brannoch says 'grill it till it stops showing off.'",
+  "fen_pearl_rice": "Fen-pearl rice. Grows where the moon reflects. Sweeter on a full moon.",
+  "thornberry": "Thornberries. Pick fast, or the bush picks you.",
+  "moonroot_sap": "Moonroot sap. Take it in the dark. It sulks in lantern light."
+ },
+ "notes": {
+  "hollow_1": {
+   "area": "hollow",
+   "text": "Day one with the new lantern. B. says it's too bright. B. says everything's too something."
+  },
+  "hollow_2": {
+   "area": "hollow",
+   "text": "The glowcaps hum on full moons. Nobody believes me. I've stopped telling B. I tell the glowcaps."
+  },
+  "fen_1": {
+   "area": "fen",
+   "text": "Wet socks. Again. The heron-things watch the water, never the bank. Walk the bank."
+  },
+  "fen_2": {
+   "area": "fen",
+   "text": "Left a bowl of rice porridge on a stone. In the morning it was empty and the stone was polished."
+  },
+  "thorn_1": {
+   "area": "thorn",
+   "text": "The Brambleback isn't angry. It's frightened, and very large. Those look the same from close up."
+  },
+  "thorn_2": {
+   "area": "thorn",
+   "text": "Found warm wire in the thorns. Something here remembers fire. Something here misses it."
+  },
+  "deep_1": {
+   "area": "deep",
+   "text": "The roots go all the way down. The dark is thickest where nothing has been fed in years."
+  },
+  "deep_2": {
+   "area": "deep",
+   "text": "If you're reading this with my lantern: hello. Keep the bell. Bells are for being found."
+  }
+ }
+}

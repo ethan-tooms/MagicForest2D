@@ -4,10 +4,12 @@ extends Node2D
 ## the forest's lights (shaders/run/greybox.gdshader). The forager, her animation, lantern and camera are the slice's.
 ## Every placeholder is drawn by one function per kind (_draw_kind), so the real art replaces it one kind at a time.
 
+signal sketched(creature: String, behaviour: String)
 signal exit_reached(slot: String)
 signal caught                        # the Gloamjaw's catch: the director ejects you to the next clearing
 signal message(text: String)
 signal station_used(id: String)       # G-2: the hub's stations
+signal story(kind: String, id: String)  # G-3: a note or the camp was found
 
 const T := preload("res://scripts/run/run_tuning.gd")
 const HARVEST := {"glowcap": "pluck", "fen_pearl_rice": "hold", "thornberry": "timed", "moonroot_sap": "steady_dark"}
@@ -56,10 +58,15 @@ func setup(layout: Dictionary) -> void:
 	lighting = FsLighting.new()
 	lighting.name = "Lighting"
 	add_child(lighting)
-	var look: Dictionary = LOOK[area]
+	var look: Dictionary = LOOK[area].duplicate()
+	var fog_a := 0.3
+	if String(L.get("kind", "")) != "hub":            # G-3 (D-063): tonight's moon and weather
+		var k := Conditions.ambient_k()
+		look["ambient"] = [look["ambient"][0] * k, look["ambient"][1] * k, look["ambient"][2] * k]
+		fog_a = Conditions.fog_alpha()
 	lighting.set_look(look)
 	var fog: Color = look["fog"]
-	RenderingServer.global_shader_parameter_set("fs_fog", Vector4(fog.r, fog.g, fog.b, 0.3))
+	RenderingServer.global_shader_parameter_set("fs_fog", Vector4(fog.r, fog.g, fog.b, fog_a))
 	RenderingServer.global_shader_parameter_set("fs_mist_layers", 0)
 	tuning = load("res://data/player_tuning.tres") if ResourceLoader.exists("res://data/player_tuning.tres") else PlayerTuning.new()
 	_build_ground()
@@ -378,12 +385,70 @@ func _build_landmark() -> void:
 			_add_light("landmark", p, Vector2(300, 150), AMBER, 0.55, 120)
 			spawns.append({"id": "waystone", "kind": "waystone", "pos": p + Vector2(0, 40), "node": null,
 				"ring": _poly(n, ellipse(Vector2(0, 40), 70, 30, 24), Color(AMBER, 0.0), false, 1.0), "light": "", "picked": false})
+			if not Progress.flag("camp_found"):
+				_add_camp(p + Vector2(260, 70))
 		"moonroot":
 			for s in [-1, 1]:
 				_poly(n, PackedVector2Array([Vector2(s * 170 - 40, 0), Vector2(s * 170 + 40, 0), Vector2(s * 40, -300), Vector2(s * 10, -300)]), Color("#4a5078"), true, 0.25)
 			_poly(n, ellipse(Vector2(0, -300), 70, 40, 14), Color("#4a5078"), true, 0.25)
 			_poly(n, ellipse(Vector2(0, -130), 70, 130, 18), Color("#8aa8ff"), true, 0.9)
 			_add_light("landmark", p, Vector2(480, 240), Color("#8aa8ff"), 1.0, 160)
+
+
+func _add_camp(p: Vector2) -> void:
+	"""G-3 Act 3: Odile's old camp beside the Waystone (placeholder shapes; prompt 35 is its design)."""
+	var n := Node2D.new()
+	n.position = p
+	n.name = "OdileCamp"
+	world.add_child(n)
+	var ring := _poly(n, ellipse(Vector2.ZERO, 90, 38, 24), Color(AMBER, 0.0), false, 1.0)
+	_poly(n, PackedVector2Array([Vector2(-30, 0), Vector2(30, 0), Vector2(24, -46), Vector2(-24, -46)]), Color("#3a3434"))   # cold stove
+	_poly(n, ellipse(Vector2(0, -48), 26, 8, 12), Color("#2a2426"))
+	_poly(n, PackedVector2Array([Vector2(-4, -50), Vector2(4, -50), Vector2(4, -96), Vector2(-4, -96)]), Color("#3a3434"))
+	_poly(n, ellipse(Vector2(70, -6), 46, 16, 16), Color("#6a4a5a"))                                                      # bedroll
+	_poly(n, ellipse(Vector2(100, -10), 16, 14, 12), Color("#7a5a6a"))
+	_add_light("camp", p + Vector2(30, -20), Vector2(260, 130), Color("#c8c0e0"), 0.35, 40)   # cold moonlight, not fire
+	spawns.append({"id": "camp", "kind": "camp", "pos": p, "node": n, "ring": ring, "light": "", "picked": false})
+
+
+func _note_choice() -> String:
+	"""G-3 (D-062): at most one unfound note is out each night, in one eligible nook. '' = none here tonight."""
+	if not Progress.flag("met_ivette") or not L["kind"] in ["forage", "start"]:
+		return ""
+	if RunState.note_at != "" and RunState.note_at != String(L["id"]):
+		return ""
+	var area := String(L["area"])
+	if area == "deep" and not (Progress.flag("act3") and Progress.flag("reached_deep")):
+		return ""
+	if RunState.note_at == String(L["id"]):
+		return RunState.note_id if not RunState.note_id in Progress.notes else ""
+	var ids: Array = []
+	for k in Dialogue.data()["notes"]:
+		if String(Dialogue.note(k).get("area", "")) == area and not k in Progress.notes:
+			ids.append(k)
+	if ids.is_empty():
+		return ""
+	var rng := RandomNumberGenerator.new()
+	rng.seed = RunGraph.clearing_seed(RunState.night_seed, L["id"]) + 31
+	if rng.randf() > 0.5:                  # not every eligible clearing: it's whichever one you happen to be in
+		return ""
+	RunState.note_at = String(L["id"])
+	RunState.note_id = String(ids[0])
+	return RunState.note_id
+
+
+func _add_note(id: String, p: Vector2) -> void:
+	var n := Node2D.new()
+	n.position = p
+	n.name = "OdileNote"
+	world.add_child(n)
+	var ring := _poly(n, ellipse(Vector2.ZERO, 46, 20, 24), Color(AMBER, 0.0), false, 1.0)
+	_poly(n, ellipse(Vector2(0, -6), 26, 14, 12), Color("#5a5660"))                                            # a flat stone
+	_poly(n, PackedVector2Array([Vector2(-12, -14), Vector2(14, -18), Vector2(12, -30), Vector2(-14, -26)]), Color("#e8dcc0"), true, 0.5)
+	var lname := "note_%d" % _n_light
+	_n_light += 1
+	_add_light(lname, p, Vector2(110, 55), Color("#ffe0b0"), 0.3, 20)
+	spawns.append({"id": "note", "kind": "note", "note": id, "pos": p, "node": n, "ring": ring, "light": lname, "picked": false})
 
 
 # ------------------------------------------------------------------ ingredients
@@ -421,6 +486,18 @@ func _build_spawns() -> void:
 			var p := Vector2(cos(a) * L["rx"] * k, sin(a) * L["ry"] * k)
 			if not ClearingLayout._near_path(L, p, 150.0) and ClearingLayout._clear_of(p, L["props"], 70.0):
 				add_spawn(mat, p, {"material": true})
+				break
+	var note := _note_choice()
+	var nk: Array = L.get("nooks", [])
+	if note != "" and not nk.is_empty():
+		_add_note(note, nk[(rng.randi() + 1) % nk.size()] * 0.97)
+	elif note != "":                           # no side trails tonight: off the paths, near the edge, like materials
+		for tries in 40:
+			var a := rng.randf() * TAU
+			var k := rng.randf_range(0.65, 0.85)
+			var p := Vector2(cos(a) * L["rx"] * k, sin(a) * L["ry"] * k)
+			if not ClearingLayout._near_path(L, p, 140.0) and ClearingLayout._clear_of(p, L["props"], 70.0):
+				_add_note(note, p)
 				break
 	for i in RunState.picked.get(L["id"], []):        # walking back through: what you took stays taken
 		if i < spawns.size():
@@ -510,6 +587,13 @@ func add_station(st: Dictionary) -> void:
 				_poly(n, PackedVector2Array([Vector2(x - 10, 0), Vector2(x + 10, 0), Vector2(x + 8, -170), Vector2(x - 8, -170)]), Color("#3a3428"))
 			_poly(n, PackedVector2Array([Vector2(-80, -170), Vector2(80, -170), Vector2(70, -190), Vector2(-70, -190)]), Color("#3a3428"))
 			_add_light("gate", pos + Vector2(0, -40), Vector2(240, 120), Color("#5fe0e8"), 0.5, 60)
+		"desk":                              # G-3: Ivette's field desk (placeholder; prompt 37 is its design)
+			_poly(n, PackedVector2Array([Vector2(-70, 0), Vector2(70, 0), Vector2(70, -55), Vector2(-70, -55)]), Color("#6a5a40"))
+			_poly(n, PackedVector2Array([Vector2(-85, -120), Vector2(85, -120), Vector2(70, -95), Vector2(-70, -95)]), Color("#8a8a5a"))
+			for k in 3:
+				_poly(n, ellipse(Vector2(-40 + k * 30, -66), 8, 11, 10), Color("#5fe0e8"), true, 0.9)
+			_poly(n, PackedVector2Array([Vector2(40, -55), Vector2(66, -55), Vector2(66, -90), Vector2(40, -90)]), Color("#e8dcc0"))
+			_add_light("desk", pos + Vector2(0, -60), Vector2(200, 100), Color("#ffb066"), 0.45, 50)
 	var lab := Label.new()
 	lab.text = String(st["title"])
 	lab.add_theme_font_size_override("font_size", 22)
@@ -545,7 +629,7 @@ func _build_creatures() -> void:
 	if area == "thorn":
 		var p: Vector2 = L["landmark"]["pos"] + Vector2(rng.randf_range(-700, 700), rng.randf_range(250, 550))
 		_spawn(BramblebackGB.new(), p)
-	var late: bool = L["kind"] == "forage" and RunState.clock > T.GLOAM_LATE and rng.randf() < 0.6
+	var late: bool = L["kind"] == "forage" and RunState.clock > T.GLOAM_LATE and rng.randf() < Conditions.gloam_late_chance()
 	if area == "deep" or late or RunState.lantern == "out":
 		var entry_a := deg_to_rad(float(ClearingLayout.SLOT_ANGLE[L["entry"]]))
 		var a := entry_a + PI + rng.randf_range(-0.7, 0.7)
@@ -553,8 +637,9 @@ func _build_creatures() -> void:
 		_spawn(g, Vector2(cos(a) * L["rx"] * 1.04, sin(a) * L["ry"] * 1.04))
 		g.place(g.position)
 		var ing := String(L["recipe"]["ingredient"])
-		for k in 2:
-			var b := a + (k - 0.5) * 0.5
+		var nl := Conditions.false_lights()       # G-3: more on a new moon
+		for k in nl:
+			var b := a + (k - (nl - 1) * 0.5) * 0.5
 			var fp := Vector2(cos(b) * L["rx"] * 0.8, sin(b) * L["ry"] * 0.8)
 			g.lures.append(add_spawn(ing, fp, {"false_light": true, "owner": g}))
 
@@ -697,6 +782,129 @@ func _build_exits() -> void:
 				exit_reached.emit(slot))
 
 
+# ------------------------------------------------------------------ G-3 observe (D-060): hold V to sketch
+const OBSERVE_T := 2.5
+const OBSERVE_R := 460.0
+# the most interesting behaviour seen during the 2.5 s window is what gets recorded
+const BEHAVIOUR_RANK := {"drift": 1, "graze": 1, "wade": 1, "retreat": 2, "stalk": 2, "false_light": 2, "swarm": 3, "lure": 3,
+	"creep": 3, "stamp": 4, "shriek": 4}
+var _obs := {}
+var _obs_ring: Line2D
+
+
+static func creature_key(c: CreatureGB) -> String:
+	if c is MothsGB: return "moths"
+	if c is BramblebackGB: return "brambleback"
+	if c is GlasswaderGB: return "glasswader"
+	if c is GloamjawGB: return "gloamjaw"
+	return ""
+
+
+static func behaviour_of(c: CreatureGB) -> String:
+	"""What a sketch of this creature right now would record ("" = nothing worth a page: mid-charge, striking...)."""
+	var st := String(c.state)
+	if c is MothsGB:
+		return {"idle": "drift", "swarm": "swarm", "lure": "lure"}.get(st, "")
+	if c is BramblebackGB:
+		return {"graze": "graze", "stamp": "stamp", "retreat": "retreat"}.get(st, "")
+	if c is GlasswaderGB:
+		return {"wade": "wade", "stalk": "stalk", "shriek": "shriek"}.get(st, "")
+	if c is GloamjawGB:
+		return {"lurk": "false_light", "idle": "false_light", "creep": "creep"}.get(st, "")
+	return ""
+
+
+func _obs_target() -> CreatureGB:
+	var best: CreatureGB = null
+	var bd := OBSERVE_R
+	for c in creatures:
+		if not is_instance_valid(c) or behaviour_of(c) == "":
+			continue
+		var d: Vector2 = c.global_position - player.global_position
+		var g := Vector2(d.x, d.y * 2.0).length() * 0.5
+		if g < bd:
+			bd = g
+			best = c
+	return best
+
+
+func _obs_stop(why := "") -> void:
+	_obs = {}
+	if _obs_ring:
+		_obs_ring.visible = false
+	if why != "":
+		message.emit(why)
+
+
+func _tick_observe(delta: float) -> void:
+	if String(L.get("kind", "")) == "hub" or player == null:
+		return
+	if not Input.is_action_pressed("observe"):
+		if not _obs.is_empty():
+			_obs_stop("Sketch abandoned")
+		return
+	if _obs.is_empty():
+		if not Input.is_action_just_pressed("observe"):
+			return
+		var c := _obs_target()
+		if c == null:
+			message.emit("Nothing close enough to sketch")
+			return
+		_obs = {"c": c, "t": 0.0, "best": behaviour_of(c)}
+	var tc: CreatureGB = _obs["c"]
+	if not is_instance_valid(tc):
+		_obs_stop()
+		return
+	if player.ground_speed() > 8.0 or not _harvest.is_empty():
+		_obs_stop("Hold still to sketch")
+		return
+	if tc.awareness >= 1.0 and not (tc is MothsGB):
+		_obs_stop("It noticed you. The sketch is ruined")
+		return
+	var d: Vector2 = tc.global_position - player.global_position
+	if Vector2(d.x, d.y * 2.0).length() * 0.5 > OBSERVE_R * 1.15:
+		_obs_stop("Too far away to sketch")
+		return
+	var b := behaviour_of(tc)
+	if b != "" and int(BEHAVIOUR_RANK.get(b, 0)) > int(BEHAVIOUR_RANK.get(String(_obs["best"]), 0)):
+		_obs["best"] = b
+	_obs["t"] = float(_obs["t"]) + delta
+	_draw_obs_ring(float(_obs["t"]) / OBSERVE_T)
+	if float(_obs["t"]) >= OBSERVE_T:
+		var key := creature_key(tc)
+		var beh := String(_obs["best"])
+		_obs_stop()
+		if beh == "":
+			message.emit("Nothing worth drawing. Wait for it to do something")
+			return
+		var before := Progress.sketches(key, beh)
+		var now := Progress.add_sketch(key, beh)
+		sketched.emit(key, beh)
+		var label := String(AlmanacPanel.CREATURES[key]["b"][beh])
+		if now >= Progress.SKETCHES_PER and before < Progress.SKETCHES_PER:
+			message.emit("Almanac: %s %s, page complete!" % [AlmanacPanel.CREATURES[key]["name"], label])
+		elif before >= Progress.SKETCHES_PER:
+			message.emit("%s %s: already a full page" % [AlmanacPanel.CREATURES[key]["name"], label])
+		else:
+			message.emit("Sketched: %s %s (%d/%d)" % [AlmanacPanel.CREATURES[key]["name"], label, now, Progress.SKETCHES_PER])
+
+
+func _draw_obs_ring(k: float) -> void:
+	if _obs_ring == null:
+		_obs_ring = Line2D.new()
+		_obs_ring.width = 5.0
+		_obs_ring.default_color = Color("#e8dcc0")
+		_obs_ring.z_index = 80
+		add_child(_obs_ring)
+	_obs_ring.visible = true
+	var pts := PackedVector2Array()
+	var n := int(40 * clampf(k, 0.0, 1.0)) + 1
+	for i in n:
+		var a := -PI / 2 + TAU * clampf(k, 0.0, 1.0) * i / maxf(1.0, n - 1)
+		pts.append(player.global_position + Vector2(cos(a) * 46.0, sin(a) * 23.0 - 150.0))
+	_obs_ring.points = pts
+
+
 # ------------------------------------------------------------------ senses (what the creatures ask)
 func player_in_water() -> bool:
 	for w: PackedVector2Array in water_polys:
@@ -735,7 +943,7 @@ func player_noise() -> float:
 		n *= 0.6
 	if player_in_water() and sp > 8.0:
 		n += T.NOISE_WATER * (0.6 if boots >= 1 else 1.0)
-	return n
+	return n * Conditions.noise_k()                  # G-3: drizzle covers footsteps
 
 
 func inside_walkable(p: Vector2, k := 1.0) -> bool:
@@ -831,12 +1039,15 @@ func _process(delta: float) -> void:
 		if s.get("false_light", false) and not s["picked"]:
 			(s["art"] as Node2D).modulate = Color(0.7, 0.6, 1.0, 0.25 + 0.75 * absf(sin(_clock * 23.0))) if RunState.lens_on else Color.WHITE
 	_tick_lures(delta)
+	_tick_observe(delta)
 	for s in spawns:                       # real plants sway; false lights hang dead still (a tell)
 		if s["picked"] or s.get("false_light", false) or s.get("art") == null:
 			continue
 		(s["art"] as Node2D).rotation = sin(_clock * 1.4 + float(s["phase"])) * 0.06
 	if not _harvest.is_empty():
 		_tick_harvest(delta)
+		return
+	if not player.input_enabled:           # reading a note or a scene: E advances the text, not the world
 		return
 	var best := -1
 	var bd := PICK_RANGE
@@ -865,6 +1076,15 @@ func _start_pick(i: int) -> void:
 		return
 	if s.get("kind", "") == "station":
 		station_used.emit(String(s["id"]))
+		return
+	if s.get("kind", "") in ["note", "camp"]:   # G-3 (D-062): Odile's notes; her camp at the Waystone
+		s["picked"] = true
+		if s["kind"] == "note":                # the note is taken; the camp stays where it is
+			(s["node"] as Node2D).visible = false
+		if String(s["light"]) != "":
+			lighting.set_power(String(s["light"]), 0.0)
+		_remember_pick(i)
+		story.emit(String(s["kind"]), String(s.get("note", "")))
 		return
 	if s.get("kind", "") == "waystone":
 		RunState.waystone_used = true
@@ -911,6 +1131,8 @@ func _remember_pick(i: int) -> void:
 
 func _take(i: int, q: float) -> void:
 	var s: Dictionary = spawns[i]
+	if String(s["id"]) == "fen_pearl_rice" and not s.get("dropped", false):
+		q += Conditions.rice_bonus()                # G-3: rice grows where moonlight reflects; full moon, better rice
 	_remember_pick(i)
 	s["picked"] = true
 	(s["node"] as Node2D).visible = false

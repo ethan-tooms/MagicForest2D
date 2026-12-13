@@ -123,8 +123,26 @@ def dish_price(state, rid):
     return E["recipes"][rid]["price"] * (1 + E["mastery"]["price_per_level"] * state["mastery"].get(rid, 0))
 
 
+PHASES = ["new", "waxing", "first_half", "gibbous_wax", "full", "gibbous_wane", "last_half", "waning"]
+G3 = {"on": False}
+
+
+def conditions(night, rng):
+    """G-3 (D-063/D-066): the same moon cycle and weather odds as Conditions.gd (weather rolled, not seeded)."""
+    moon = PHASES[night % 8]
+    w = "clear" if night <= 2 else rng.choices(["clear", "fog", "drizzle"], [55, 25, 20])[0]
+    k = {"drizzle": 0.8, "fog": 0.7}.get(w, 1.0) * {"full": 1.2, "new": 0.85}.get(moon, 1.0)
+    return moon, w, k
+
+
 def market(state, pantry, rng):
     customers = round(M["base_customers"] + M["per_reputation"] * state["rep"] + M["per_awning"] * state["gear"]["awning"])
+    craving_share = 0.0
+    if G3["on"]:
+        customers = max(1, round(customers * state["cond_k"]))
+        day = state["night"]
+        if day >= M["craving_from_day"]:
+            craving_share = min(M["craving_share_max"], M["craving_share_per_day"] * (day - M["craving_from_day"] + 1))
     burners = gear(state, "burners")
     # throughput: a burner serves about one customer per arrival with 1, more with more burners; queue patience limits
     capacity = customers if burners >= 2 or customers <= 6 else 6 + (customers - 6) // 2
@@ -144,7 +162,8 @@ def market(state, pantry, rng):
         for k, v in E["recipes"][r]["needs"].items():
             pantry[k] -= v
         q = ING_Q * COOK_Q
-        coins += dish_price(state, r) * q * (1 + M["tip_max"] * 0.5)
+        bonus = 1.0 + craving_share * 0.85 * M["craving_bonus"]     # most cravings get a fitting dish
+        coins += dish_price(state, r) * q * (1 + M["tip_max"] * 0.5) * bonus
         state["served"][r] = state["served"].get(r, 0) + 1
         served += 1
     state["rep"] = min(1.0, state["rep"] + (M["rep_good"] if served >= 3 else 0.0))
@@ -167,6 +186,8 @@ def try_buy(state, line):
     cost = g["tiers"][t]
     if state["coins"] < cost["price"]:
         return False
+    if G3["on"] and line == "lens" and t == 0 and state["night"] < state.get("lens_night", 10**9):
+        return False                                  # D-061: Ivette's false-light study first
     for m, n in cost.get("mat", {}).items():
         if state["mats"].get(m, 0) < n:
             return False
@@ -193,6 +214,9 @@ def run(raw_only=False, seed=1, nights=400):
     income = []
     carried = {}                                       # leftovers kept one day (D-055), then sold raw
     for night in range(1, nights + 1):
+        state["night"] = night
+        if G3["on"]:
+            state["moon"], state["weather"], state["cond_k"] = conditions(night, rng)
         side = "fen" if night % 2 else "thorn"
         items, mats, depth = plan_night(state, rng, side)
         names = ["arch", "grove", "area1", "area2", "waystone", "deep"]
@@ -216,6 +240,14 @@ def run(raw_only=False, seed=1, nights=400):
         if raw_only:
             earned += sell_raw(carried)
             carried = {}
+        if G3["on"] and depth >= 2:
+            state.setdefault("met", night + 1)        # Ivette arrives the morning after you reach the Fen or Thornwood
+        if G3["on"] and "met" in state and night >= state["met"]:
+            # her desk: roughly one errand every other night (2-4 items at their dish value x 1.3, picked from what you
+            # brought, so it replaces a sale), and the studies; the false-light study is the 10th, about 2.5 nights each
+            if night % 2 == 0:
+                earned += 3 * (E["ingredients"]["glowcap"]["raw"] / E["raw_share"]) * 1.3 * 0.65 * 0.35
+            state.setdefault("lens_night", state["met"] + 25)
         state["coins"] += earned
         income.append(earned)
         while True:                                   # save up for the best-value next tier (weighted price)
@@ -253,11 +285,12 @@ def run(raw_only=False, seed=1, nights=400):
 
 def main():
     raw = "--raw" in sys.argv
+    G3["on"] = "--g3" in sys.argv
     runs = [run(raw, seed=s) for s in range(1, 21)]
     keys = ["area1", "waystone", "deep", "kit", "mastery"]
     labels = {"area1": "First reach Mirror Fen or Thornwood", "waystone": "First reach the Waystone camp",
               "deep": "First reach Moonroot Deep", "kit": "Whole G-2 kit bought", "mastery": "Every recipe mastered"}
-    print("Mode:", "raw selling only" if raw else "stall most nights", "(20 seeds; median, min-max)")
+    print("Mode:", "raw selling only" if raw else "stall most nights", "+ G-3 (conditions, cravings, errands, lens gate)" if G3["on"] else "", "(20 seeds; median, min-max)")
     for k in keys:
         vals = sorted(r[0].get(k, 999) for r in runs)
         print(f"  {labels[k]:<40} night {vals[len(vals)//2]:>4}   ({vals[0]}-{vals[-1]})")

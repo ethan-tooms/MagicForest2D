@@ -17,6 +17,8 @@ const KEY_ACTIONS := {
 	"throw_lure": [KEY_F],              # G-1: throw a small light
 	"lens": [KEY_R],                    # G-2: hold to look through the Moon lens
 	"quick_menu": [KEY_TAB],            # G-2: the hub quick menu
+	"observe": [KEY_V],                 # G-3: hold to sketch a creature (D-060)
+	"almanac": [KEY_J],                 # G-3: the Forager's Almanac
 	"toggle_debug": [KEY_F3],
 	"compare_reference": [KEY_F4],
 	"camera_reset": [KEY_HOME],
@@ -64,7 +66,8 @@ func _add_gamepad() -> void:
 	var iy := InputEventJoypadButton.new()          # FS-6: Y dims / brightens the lantern
 	iy.button_index = JOY_BUTTON_Y
 	InputMap.action_add_event("toggle_lantern", iy)
-	for pair in [["shutter", JOY_BUTTON_LEFT_SHOULDER], ["sneak", JOY_BUTTON_LEFT_STICK], ["throw_lure", JOY_BUTTON_X]]:
+	for pair in [["shutter", JOY_BUTTON_LEFT_SHOULDER], ["sneak", JOY_BUTTON_LEFT_STICK], ["throw_lure", JOY_BUTTON_X],
+			["observe", JOY_BUTTON_RIGHT_SHOULDER], ["almanac", JOY_BUTTON_BACK]]:
 		var jb := InputEventJoypadButton.new()
 		jb.button_index = pair[1]
 		InputMap.action_add_event(pair[0], jb)

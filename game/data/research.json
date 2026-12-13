@@ -1,0 +1,151 @@
+{
+ "studies": [
+  {
+   "id": "s_moths_lure",
+   "kind": "sketch",
+   "target": "moths:lure",
+   "text": "Record Lampwick moths chasing a thrown light. Throw it away from you, please.",
+   "coins": 40,
+   "trust": 1,
+   "research": null,
+   "needs": "met_ivette"
+  },
+  {
+   "id": "s_glowcap",
+   "kind": "deliver",
+   "target": "glowcap:3:0.7",
+   "text": "Three glowcaps, good ones (70% or better). I want to know why they hum.",
+   "coins": 35,
+   "trust": 1,
+   "research": null,
+   "needs": "met_ivette"
+  },
+  {
+   "id": "s_bramble_stamp",
+   "kind": "sketch",
+   "target": "brambleback:stamp",
+   "text": "Record a Brambleback stamping. And survive. Mostly the second part.",
+   "coins": 70,
+   "trust": 1,
+   "research": null,
+   "needs": "reached_thorn"
+  },
+  {
+   "id": "s_wader_stalk",
+   "kind": "sketch",
+   "target": "glasswader:stalk",
+   "text": "Record a Glasswader stalking a reflection. Yours, ideally. From the bank.",
+   "coins": 70,
+   "trust": 1,
+   "research": null,
+   "needs": "reached_fen"
+  },
+  {
+   "id": "s_moths_swarm",
+   "kind": "sketch",
+   "target": "moths:swarm",
+   "text": "Record moths swarming a lantern. Not mine. I'm not going.",
+   "coins": 40,
+   "trust": 1,
+   "research": null,
+   "needs": "met_ivette"
+  },
+  {
+   "id": "s_rice_full",
+   "kind": "deliver",
+   "target": "fen_pearl_rice:2:0.85",
+   "text": "Two Fen-pearl rice at 85% or better. I suspect the moon. Prove me right.",
+   "coins": 60,
+   "trust": 1,
+   "research": null,
+   "needs": "reached_fen"
+  },
+  {
+   "id": "s_thornwire",
+   "kind": "material",
+   "target": "thorn_wire:1",
+   "text": "Bring me thorn-wire. I want to know why it's warm.",
+   "coins": 80,
+   "trust": 2,
+   "research": "warm_thorns",
+   "needs": "reached_thorn"
+  },
+  {
+   "id": "s_waystone",
+   "kind": "visit",
+   "target": "reached_waystone",
+   "text": "Reach the Waystone camp and tell me it's still there. I have a theory, and a hunch, and a map.",
+   "coins": 60,
+   "trust": 1,
+   "research": null,
+   "needs": "met_ivette"
+  },
+  {
+   "id": "s_bramble_graze",
+   "kind": "sketch",
+   "target": "brambleback:graze",
+   "text": "Record a Brambleback grazing. Peacefully. I need one peaceful page.",
+   "coins": 40,
+   "trust": 1,
+   "research": null,
+   "needs": "reached_thorn"
+  },
+  {
+   "id": "s_false_lights",
+   "kind": "sketch",
+   "target": "gloamjaw:false_light",
+   "text": "Record a Gloamjaw's false lights. From far away. Further than that.",
+   "coins": 90,
+   "trust": 2,
+   "research": "false_lights",
+   "needs": "met_ivette"
+  },
+  {
+   "id": "s_note",
+   "kind": "note",
+   "target": "1",
+   "text": "Find something of Odile's. Brannoch won't ask you. So I am.",
+   "coins": 60,
+   "trust": 2,
+   "research": null,
+   "needs": "act3"
+  },
+  {
+   "id": "s_wader_shriek",
+   "kind": "sketch",
+   "target": "glasswader:shriek",
+   "text": "Record a Glasswader's shriek. Ear plugs optional. Recommended.",
+   "coins": 60,
+   "trust": 1,
+   "research": null,
+   "needs": "reached_fen"
+  },
+  {
+   "id": "s_sap",
+   "kind": "deliver",
+   "target": "moonroot_sap:1:0.6",
+   "text": "One drop of moonroot sap. I'll keep it in the dark. I'll keep me in the dark too.",
+   "coins": 120,
+   "trust": 2,
+   "research": null,
+   "needs": "reached_deep"
+  },
+  {
+   "id": "s_gloam_creep",
+   "kind": "sketch",
+   "target": "gloamjaw:creep",
+   "text": "Record a Gloamjaw creeping in the dark. Bring the lantern back. Bring you back.",
+   "coins": 120,
+   "trust": 2,
+   "research": null,
+   "needs": "reached_deep"
+  }
+ ],
+ "research": {
+  "false_lights": "On false lights: Brannoch will now sell the Moon lens",
+  "warm_thorns": "Heat in the thorns: Ivette returns your wire with two more she traded for"
+ },
+ "errand_pay_k": 1.3,
+ "slots": 3,
+ "study_slots": 2
+}

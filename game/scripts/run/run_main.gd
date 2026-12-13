@@ -36,7 +36,7 @@ func _ready() -> void:
 	add_child(ui)
 	_ui = ui
 	_hud = _label(ui, 20, Vector2(24, 18), Color("#e8e4d8"))
-	_graph = _label(ui, 18, Vector2(24, 160), Color("#c8d0e8"))
+	_graph = _label(ui, 18, Vector2(24, 180), Color("#c8d0e8"))
 	_graph.visible = false
 	_card = _label(ui, 54, Vector2(0, 360), Color("#f0ecdf"))
 	_card.size = Vector2(1920, 80)
@@ -65,13 +65,13 @@ void fragment() {
 	_vignette.material = vm
 	ui.add_child(_vignette)
 	_oil_back = ColorRect.new()
-	_oil_back.position = Vector2(80, 112)
+	_oil_back.position = Vector2(80, 138)
 	_oil_back.size = Vector2(260, 14)
 	_oil_back.color = Color(0.05, 0.05, 0.08, 0.8)
 	ui.add_child(_oil_back)
 	_oil_bar = ColorRect.new()
-	_oil_bar.position = Vector2(82, 114)
-	_oil_lab = _label(ui, 20, Vector2(24, 104), Color("#e8e4d8"))
+	_oil_bar.position = Vector2(82, 140)
+	_oil_lab = _label(ui, 20, Vector2(24, 130), Color("#e8e4d8"))
 	_oil_lab.text = "Oil"
 	_oil_bar.size = Vector2(256, 10)
 	_oil_bar.color = Color("#ffb066")
@@ -113,11 +113,20 @@ void fragment() {
 		var g2s := preload("res://scripts/meta/g2_shots.gd").new()
 		g2s.main = self
 		add_child(g2s)
+	if "--g3-shots" in args:
+		var g3s := preload("res://scripts/meta/g3_shots.gd").new()
+		g3s.main = self
+		add_child(g3s)
 	if "--g2-probe" in args:
 		Progress.save_enabled = false
 		var g2 := preload("res://scripts/meta/g2_probe.gd").new()
 		g2.main = self
 		add_child(g2)
+	if "--g3-probe" in args:
+		Progress.save_enabled = false
+		var g3 := preload("res://scripts/meta/g3_probe.gd").new()
+		g3.main = self
+		add_child(g3)
 	if "--run-probe" in OS.get_cmdline_user_args():
 		var pr := preload("res://scripts/run/run_probe.gd").new()
 		pr.main = self
@@ -178,6 +187,7 @@ func _load(id: String, slot: String, fade_out := true) -> void:
 		return
 	mode = "night"
 	var first_in_area := RunState.enter(id)
+	_mark_reached(id)
 	clearing = GreyboxClearing.new()
 	clearing.name = id
 	add_child(clearing)
@@ -194,6 +204,7 @@ func _load(id: String, slot: String, fade_out := true) -> void:
 	clearing.exit_reached.connect(_on_exit)
 	clearing.caught.connect(_on_caught)
 	clearing.message.connect(toast)
+	clearing.story.connect(_on_story)
 	RunState.running = true
 	_update_hud()
 	var t2 := create_tween()
@@ -204,6 +215,33 @@ func _load(id: String, slot: String, fade_out := true) -> void:
 		_show_card(RunGraph.AREAS[n["area"]]["name"], String(n["title"]))
 	elif n["kind"] == "camp":
 		_show_card(String(n["title"]), "West: go home with your basket.   North: push deeper.")
+
+
+func _mark_reached(id: String) -> void:
+	"""G-3: milestone flags (story and Ivette's arrival) and the Almanac's place pages."""
+	var area := RunGraph.area_of(id)
+	var place := "waystone" if RunGraph.node(id)["kind"] == "camp" else area
+	if int(Progress.almanac.get("place:" + place, 0)) == 0:
+		Progress.almanac["place:" + place] = 1
+		if place != "hollow":
+			toast("New Almanac page: " + String(AlmanacPanel.PLACES[place]))
+	Progress.set_flag("reached_" + place)
+	if area in ["fen", "thorn"]:
+		Progress.set_flag("reached_edge")
+
+
+func _on_story(kind: String, id: String) -> void:
+	"""G-3: Odile's notes and her camp read as a short scene; the night holds still while you read."""
+	if kind == "camp":
+		say(Dialogue.scene("camp"))
+		Progress.almanac["place:waystone"] = 1
+	else:
+		if not id in Progress.notes:
+			Progress.notes.append(id)
+		var lines: Array = [{"speaker": "forager", "text": "\"%s\"  (O.)" % String(Dialogue.note(id).get("text", ""))}]
+		lines.append_array(Dialogue.pick("note_found"))
+		say(lines)
+	Progress.save_game()
 
 
 func _show_card(title: String, sub: String) -> void:
@@ -299,8 +337,8 @@ func _update_hud() -> void:
 	var lines := PackedStringArray()
 	if mode != "night":
 		if mode == "hub" or mode == "panel":
-			_hud.text = "Day %d  ·  Home  ·  %d coins  ·  reputation %d%%\nWalk to a station and press E, or Tab for the quick menu" % [
-				Progress.day, Progress.coins, int(Progress.reputation * 100.0)]
+			_hud.text = "Day %d  ·  Home  ·  %d coins  ·  reputation %d%%\nTonight: %s\nWalk to a station and press E, or Tab for the quick menu" % [
+				Progress.day, Progress.coins, int(Progress.reputation * 100.0), Conditions.label()]
 		else:
 			_hud.text = ""
 		return
@@ -318,7 +356,8 @@ func _update_hud() -> void:
 			mats.append("%s ×%d" % [Progress.E["materials"][m]["name"], RunState.found[m]])
 		lines[lines.size() - 1] += "   ·   Found: " + ", ".join(mats)
 	var mins := int(RunState.clock * 8.0 * 60.0)          # moonrise 22:00 to dawn 06:00
-	lines.append("Lantern: %s  (L bright/dim%s%s)   Lures: %d (F)   %02d:%02d   day %d · seed %d" % [RunState.lantern,
+	lines.append("Tonight: %s" % Conditions.label())
+	lines.append("Lantern: %s  (L bright/dim%s%s)   Lures: %d (F)   V sketch · J Almanac   %02d:%02d   day %d · seed %d" % [RunState.lantern,
 		" · Q shutter" if RunState.has_shutter() else "", " · R lens" if int(Progress.gear.get("lens", 0)) > 0 else "",
 		RunState.lures, (22 + mins / 60) % 24, mins % 60, Progress.day, RunState.night_seed])
 	_hud.text = "\n".join(lines)
@@ -406,6 +445,9 @@ func _unhandled_input(event: InputEvent) -> void:
 					get_tree().quit()
 	if mode == "hub" and event.is_action_pressed("quick_menu"):
 		open_panel("quick")
+	elif (mode == "hub" or mode == "night") and event.is_action_pressed("almanac") and not _busy and _say_box == null:
+		get_viewport().set_input_as_handled()
+		open_panel("almanac")
 	elif _say_box != null and (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
 		get_viewport().set_input_as_handled()
 		_next_say()
@@ -421,11 +463,21 @@ func finish_night() -> void:
 	RunState.items.clear()
 	RunState.found.clear()
 	await _go_hub(true)
-	if Progress.day == 2 and Progress.served.is_empty() and taught.is_empty():
-		say(["Back already? Good. Anything in that basket can go on the stall cart, or sell it raw to me if you're lazy.",
-			"Or go straight back out. Your lantern, your choice."])
+	morning(taught)
+
+
+func morning(taught: Array) -> void:
+	"""G-3: what's said when you come home. Story scenes first, then Brannoch's greeting, then new recipes."""
+	if Progress.flag("camp_found") and not Progress.flag("act3"):
+		say(Dialogue.scene("camp_brannoch"))
+	elif Progress.flag("reached_edge") and not Progress.flag("met_ivette"):
+		say(Dialogue.scene("ivette_arrival"))
+		Ivette.restock()
+		_rebuild_hub_stations()
+	elif taught.is_empty() or Progress.day != 2:
+		say(Dialogue.pick("hub_greeting"))
 	for r in taught:
-		say(["New ingredient, new dish. Watch: %s. Don't make it like a festival." % Progress.recipe(r)["name"]])
+		say(Dialogue.pick("recipe_taught", {"dish": Progress.recipe(r)["name"]}))
 
 
 func _go_hub(fade := true) -> void:
@@ -442,7 +494,7 @@ func _go_hub(fade := true) -> void:
 	hub.name = "Hub"
 	add_child(hub)
 	hub.setup(HubLayout.build())
-	for st in HubLayout.STATIONS:
+	for st in HubLayout.stations():
 		hub.add_station(st)
 	hub.spawn_at("s")
 	hub.station_used.connect(use_station)
@@ -450,7 +502,7 @@ func _go_hub(fade := true) -> void:
 	Progress.save_game()
 	_update_hud()
 	_fade_in()
-	_show_card("Day %d · Home" % Progress.day, "%d coins · Tab: quick menu" % Progress.coins)
+	_show_card("Day %d · Home" % Progress.day, "Tonight: %s   ·   %d coins   ·   Tab: quick menu" % [Conditions.label(), Progress.coins])
 	_busy = false
 
 
@@ -471,14 +523,24 @@ func use_station(id: String) -> void:
 			open_panel("board")
 		"gate":
 			set_out()
+		"desk":
+			Ivette.restock()
+			open_panel("desk")
+		"almanac":
+			open_panel("almanac")
 
 
 func open_panel(kind: String) -> void:
 	if panel != null and is_instance_valid(panel) and not panel.is_queued_for_deletion():
 		return
-	var titles := {"cart": "Brannoch's cart", "board": "Recipe board", "quick": "Day %d" % Progress.day}
-	panel = {"cart": CartPanel, "board": RecipePanel, "quick": QuickMenu}[kind].new()
+	var titles := {"cart": "Brannoch's cart", "board": "Recipe board", "quick": "Day %d" % Progress.day,
+		"desk": "Ivette's desk", "almanac": "The Forager's Almanac"}
+	panel = {"cart": CartPanel, "board": RecipePanel, "quick": QuickMenu, "desk": DeskPanel, "almanac": AlmanacPanel}[kind].new()
 	_ui.add_child(panel)
+	var back_to := mode if mode == "night" else "hub"
+	if back_to == "night":
+		get_tree().paused = true                 # the Almanac pauses the forest
+		panel.process_mode = Node.PROCESS_MODE_ALWAYS
 	if hub:
 		hub.player.input_enabled = false
 	mode = "panel"
@@ -486,7 +548,8 @@ func open_panel(kind: String) -> void:
 	panel.closed.connect(func():
 		if panel != this_panel and panel != null and is_instance_valid(panel) and not panel.is_queued_for_deletion():
 			return                         # another panel already took over (quick menu -> station)
-		mode = "hub"
+		get_tree().paused = false
+		mode = back_to
 		if hub:
 			hub.player.input_enabled = true
 		_update_hud())
@@ -514,12 +577,31 @@ func set_out() -> void:
 	Progress.set_out()
 	RunState.new_night()
 	RunState.trail.append(RunGraph.START)
-	_load(RunGraph.START, RunGraph.node(RunGraph.START)["entry"], true)
+	await _load(RunGraph.START, RunGraph.node(RunGraph.START)["entry"], true)
+	if Conditions.moon(Progress.day) == "full" and not Progress.flag("bell_rung"):
+		Progress.set_flag("bell_rung")         # G-3 story beat 1b: the bell rings on the first full moon
+		var b := Dialogue.pick("bell")
+		toast(String(b[0]["text"]) if not b.is_empty() else "")
+
+
+func _rebuild_hub_stations() -> void:
+	"""A station appeared (Ivette's desk): add any station the yard doesn't have yet."""
+	if hub == null:
+		return
+	var have := []
+	for sp in hub.spawns:
+		if sp.get("kind", "") == "station":
+			have.append(String(sp["id"]))
+	for st in HubLayout.stations():
+		if not String(st["id"]) in have:
+			hub.add_station(st)
 
 
 func say(lines: Array) -> void:
-	"""Brannoch talks (portrait + line); E or Enter for the next line."""
-	_say_queue.append_array(lines)
+	"""Someone talks (portrait + line); E or Enter for the next line. A line is {speaker, text} or a plain string
+	(Brannoch)."""
+	for ln in lines:
+		_say_queue.append(ln if ln is Dictionary else {"speaker": "brannoch", "text": String(ln)})
 	if _say_box == null:
 		_next_say()
 
@@ -530,21 +612,31 @@ func _next_say() -> void:
 		_say_box = null
 	if hub and mode == "hub":
 		hub.player.input_enabled = _say_queue.is_empty()
+	if clearing and mode == "night":
+		clearing.player.input_enabled = _say_queue.is_empty()
+		RunState.running = _say_queue.is_empty()      # the clock and oil wait while you read
 	if _say_queue.is_empty():
 		return
 	if hub:
 		hub.player.input_enabled = false
+	if clearing and mode == "night":
+		clearing.player.input_enabled = false
+		RunState.running = false
 	_say_box = UIKit.panel(Vector2(360, 760), Vector2(1200, 0))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 18)
 	_say_box.add_child(h)
+	var ln: Dictionary = _say_queue.pop_front()
+	var sp := Dialogue.speaker(String(ln["speaker"]))
 	var tex := TextureRect.new()
-	tex.texture = load("res://assets/portraits/brannoch.png")
+	if String(sp.get("portrait", "")) != "":
+		tex.texture = load(String(sp["portrait"]))
 	tex.custom_minimum_size = Vector2(170, 140)
 	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	h.add_child(tex)
-	var l := UIKit.label("Brannoch: \"%s\"\n\n(E to continue)" % String(_say_queue.pop_front()), 23)
+	var txt := String(ln["text"]) if ln["speaker"] == "forager" else "%s: \"%s\"" % [sp["name"], ln["text"]]
+	var l := UIKit.label(txt + "\n\n(E to continue)", 23)
 	l.custom_minimum_size = Vector2(940, 0)
 	h.add_child(l)
 	_ui.add_child(_say_box)

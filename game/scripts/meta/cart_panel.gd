@@ -24,7 +24,10 @@ func build() -> void:
 		txt = "%s   %s → %s      %d coins" % [g["name"], now, nxt, int(cost["price"])]
 		if cost.has("mat"):
 			txt += " + " + UIKit.mats_text(cost["mat"])
-		box.add_child(UIKit.button(txt, _buy.bind(String(line)), Progress.can_afford(cost)))
+		var why := Progress.lock_reason(line)
+		if why != "":
+			txt = "%s   %s      %s" % [g["name"], now, why]
+		box.add_child(UIKit.button(txt, _buy.bind(String(line)), Progress.can_afford(cost) and why == ""))
 	box.add_child(UIKit.label("Sell raw ingredients (Brannoch pays about a third of what a dish would):", 19, UIKit.DIM))
 	var counts := Progress.pantry_counts()
 	if counts.is_empty():
@@ -39,7 +42,10 @@ func build() -> void:
 
 
 func _buy(line: String) -> void:
-	_msg = "Brannoch: \"%s\"" % _line_for(line) if Progress.buy(line) else ""
+	_msg = ""
+	if Progress.buy(line):
+		var said := Dialogue.pick("buy_" + line)
+		_msg = "Brannoch: \"%s\"" % String(said[0]["text"]) if not said.is_empty() else ""
 	refresh()
 
 
@@ -66,16 +72,3 @@ func _mats_owned() -> String:
 		if int(Progress.materials[m]) > 0:
 			parts.append("%s ×%d" % [Progress.E["materials"][m]["name"], int(Progress.materials[m])])
 	return ", ".join(parts) if not parts.is_empty() else "none"
-
-
-func _line_for(line: String) -> String:
-	match line:
-		"oil": return "Bigger tank. Don't waste it on the moths."
-		"basket": return "More room. Now fill it with something worth cooking."
-		"lures": return "Throw them AWAY from you. People forget that part."
-		"shutter": return "Click, and you're gone. Best thing I ever bought."
-		"boots": return "Soft soles. The forest won't hear you coming. Probably."
-		"lens": return "Look through it at anything too pretty. Trust me."
-		"burners": return "Two pans at once. Don't burn both."
-		"awning": return "Bigger awning, bigger crowd. Bigger complaints."
-	return "Mind how you go."

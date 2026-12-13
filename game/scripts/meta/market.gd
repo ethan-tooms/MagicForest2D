@@ -38,6 +38,10 @@ var _hint: Label
 var _top: Label
 var _toast: Label
 var _t := 0.0
+var shelf_pick := 0                  # G-3 quiet start: which menu dish E starts for the shelf
+var ivette_done := false
+var cravings_served := 0
+var cravings_seen := 0
 
 
 func _ready() -> void:
@@ -122,14 +126,16 @@ func _rebuild_menu() -> void:
 	v.add_theme_constant_override("separation", 8)
 	p.add_child(v)
 	v.add_child(UIKit.label("Tonight's menu (up to %d)" % int(M["max_menu"]), 30, UIKit.EDGE))
+	v.add_child(UIKit.label("Tonight: %s.   Brannoch: \"%s\"" % [Conditions.label(), Conditions.brannoch_hint()], 19, UIKit.DIM))
 	var first: Button = null
 	for r in Progress.E["recipe_order"]:
 		if not r in Progress.recipes_known:
 			continue
 		var n := Progress.servings(r)
 		var on: bool = r in menu
-		var b := UIKit.button("%s %s   %s   %d coins   can make %d" % ["[x]" if on else "[ ]", Progress.recipe(r)["name"],
-			Progress.recipe(r)["tech"], int(round(Progress.dish_price(r))), n], _toggle.bind(String(r)), n > 0)
+		var b := UIKit.button("%s %s   %s   %d coins   can make %d   (%s)" % ["[x]" if on else "[ ]", Progress.recipe(r)["name"],
+			Progress.recipe(r)["tech"], int(round(Progress.dish_price(r))), n, ", ".join(Progress.recipe_tags(r))],
+			_toggle.bind(String(r)), n > 0)
 		v.add_child(b)
 		if first == null and n > 0:
 			first = b
@@ -159,8 +165,10 @@ func _open() -> void:
 	Progress.stall_opened_today = true
 	var awn := int(Progress.gear.get("awning", 0))
 	to_come = int(round(float(M["base_customers"]) + float(M["per_reputation"]) * Progress.reputation + float(M["per_awning"]) * awn))
-	_next = 1.0
-	_hint.text = "A/D pick a customer · E cook their order · 1/2/3 or Space play a burner · Esc close early"
+	to_come = maxi(1, int(round(to_come * Conditions.customers_k())))      # D-066: tonight's moon and weather
+	_next = float(M.get("quiet_start_s", 8.0))                              # D-067: a quiet start to get a dish going
+	_hint.text = "A/D pick a customer · E cook their order (W/S: which dish, for a craving) · 1/2/3 or Space play a burner · Esc close early"
+	_say_toast("Quiet for a moment: E starts a dish for the shelf (W/S to choose)")
 
 
 func auto_menu() -> void:
@@ -176,60 +184,190 @@ func _makeable() -> Array:
 	return menu.filter(func(r): return Progress.servings(r) > 0)
 
 
+func _craving_share() -> float:
+	if Progress.day < int(M.get("craving_from_day", 4)):
+		return 0.0
+	return minf(float(M["craving_share_max"]), float(M["craving_share_per_day"]) * (Progress.day - int(M["craving_from_day"]) + 1))
+
+
+func fits(craving: Dictionary, r: String) -> bool:
+	"""D-065: a dish fits only if it has every wanted taste and none of the unwanted ones."""
+	var t := Progress.recipe_tags(r)
+	for w in craving.get("want", []):
+		if not w in t:
+			return false
+	for n in craving.get("not", []):
+		if n in t:
+			return false
+	return true
+
+
+func _make_craving(opts: Array) -> Dictionary:
+	"""A craving at least one makeable menu dish satisfies (weighted by tonight's conditions)."""
+	var cands: Array = []                  # [craving, weight]
+	var seen := {}
+	for r in opts:
+		var t := Progress.recipe_tags(r)
+		for g in t:
+			if not seen.has(g):
+				seen[g] = true
+				cands.append([{"want": [g], "text": "something %s" % g}, Conditions.craving_weight(g)])
+		if not "bitter" in t and not seen.has("!bitter"):
+			seen["!bitter"] = true
+			cands.append([{"not": ["bitter"], "text": "nothing bitter"}, 1.0])
+		if "sweet" in t and "tart" in t and not seen.has("sweet+tart"):
+			seen["sweet+tart"] = true
+			cands.append([{"want": ["sweet", "tart"], "text": "something sweet and tart"}, 0.8])
+	var total := 0.0
+	for c in cands:
+		total += float(c[1])
+	var x := randf() * total
+	for c in cands:
+		x -= float(c[1])
+		if x <= 0.0:
+			return c[0]
+	return cands[0][0] if not cands.is_empty() else {}
+
+
+func _best_choice(c: Dictionary) -> String:
+	var opts := _makeable()
+	var best := ""
+	for r in opts:
+		if fits(c["craving"], r) and (best == "" or Progress.dish_price(r) > Progress.dish_price(best)):
+			best = r
+	return best if best != "" else (opts[0] if not opts.is_empty() else "")
+
+
 func _spawn_customer() -> void:
 	var opts := _makeable()
 	if opts.is_empty():
 		to_come = 0
 		return
-	var r: String = opts[randi() % opts.size()]
-	var items: Array = []
-	for ing in Progress.recipe(r)["needs"]:
-		items.append_array(Progress.take_from_pantry(ing, int(Progress.recipe(r)["needs"][ing])))
 	var type := "villager"
 	var awn := int(Progress.gear.get("awning", 0))
-	if not pim_done and Progress.day >= int(M["pim_from_day"]) and randf() < float(M["pim_chance"]) * 3.0:
+	var pim_k := 1.5 if Conditions.moon(Progress.day) == "full" else 1.0
+	if not ivette_done and Progress.flag("met_ivette") and Progress.day % int(M.get("ivette_every_days", 7)) == 0:
+		type = "ivette"                     # G-3: Ivette stops by once a week, always with a craving
+		ivette_done = true
+	elif not pim_done and Progress.day >= int(M["pim_from_day"]) and randf() < float(M["pim_chance"]) * 3.0 * pim_k:
 		type = "pim"
 		pim_done = true
-	elif randf() < float(M["owl_share"][awn]):
+	elif randf() < float(M["owl_share"][awn]) * Conditions.owl_k():
 		type = "owl"
-	var pat := float(M["patience_s"]) * (float(M["owl_patience"]) if type == "owl" else 1.0)
-	pat *= 1.0 + float(Progress.E["mastery"]["patience_per_level"]) * int(Progress.mastery.get(r, 0))
-	var c := {"type": type, "recipe": r, "items": items, "patience": pat, "max": pat, "cooking": false}
+	var craving := {}
+	if type == "ivette" or (type != "pim" and randf() < _craving_share()):
+		craving = _make_craving(opts)
+	var r := ""
+	var items: Array = []
+	if craving.is_empty():
+		r = opts[randi() % opts.size()]
+		for ing in Progress.recipe(r)["needs"]:
+			items.append_array(Progress.take_from_pantry(ing, int(Progress.recipe(r)["needs"][ing])))
+	var pat := float(M["patience_s"]) * (float(M["owl_patience"]) if type == "owl" else 1.0) * Conditions.patience_k()
+	if r != "":
+		pat *= 1.0 + float(Progress.E["mastery"]["patience_per_level"]) * int(Progress.mastery.get(r, 0))
+	var c := {"type": type, "recipe": r, "items": items, "patience": pat, "max": pat, "cooking": false, "craving": craving}
+	if not craving.is_empty():
+		c["choice"] = _best_choice(c)
+		cravings_seen += 1
 	var n := Node2D.new()
 	add_child(n)
-	var col := {"villager": Color("#8a7a6a"), "owl": Color("#5a6a9a"), "pim": Color("#3a2a5a")}[type] as Color
+	var col := {"villager": Color("#8a7a6a"), "owl": Color("#5a6a9a"), "pim": Color("#3a2a5a"), "ivette": Color("#5a6a3a")}[type] as Color
 	var body := Polygon2D.new()
 	body.polygon = GreyboxClearing.ellipse(Vector2(0, -60), 55, 80, 16)
 	body.color = col
 	n.add_child(body)
-	if type == "pim":
+	if type in ["pim", "ivette"]:
 		var tex := TextureRect.new()
-		tex.texture = load(PIM_PORTRAIT)
+		tex.texture = load(PIM_PORTRAIT if type == "pim" else "res://assets/portraits/ivette.png")
 		tex.size = Vector2(140, 124)
 		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tex.position = Vector2(-70, -150)
 		n.add_child(tex)
-	var lab := UIKit.label({"villager": "Villager", "owl": "Night owl", "pim": "Pim!"}[type], 18, UIKit.DIM, false)
+	var lab := UIKit.label({"villager": "Villager", "owl": "Night owl", "pim": "Pim!", "ivette": "Ivette"}[type], 18, UIKit.DIM, false)
 	lab.position = Vector2(-50, 30)
 	n.add_child(lab)
-	var bubble := UIKit.label(Progress.recipe(r)["name"], 18, UIKit.TEXT, false)
-	bubble.position = Vector2(-110, -230)
-	bubble.size = Vector2(220, 60)
+	var bubble := UIKit.label("", 18, UIKit.TEXT, false)
+	bubble.position = Vector2(-130, -262)
+	bubble.size = Vector2(260, 60)
 	bubble.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	n.add_child(bubble)
+	c["bubble"] = bubble
+	if r != "":
+		var icon := TextureRect.new()
+		icon.texture = load("res://assets/icons/dishes/%s.png" % r)
+		icon.size = Vector2(64, 64)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.position = Vector2(-32, -236)
+		n.add_child(icon)
+	_update_bubble(c)
 	var bar := _rect(n, Rect2(-60, -160, 120, 10), UIKit.GOOD)
 	var sel := _rect(n, Rect2(-70, 55, 140, 6), UIKit.EDGE)
 	c["node"] = n
 	c["bar"] = bar
 	c["sel"] = sel
 	customers.append(c)
-	# a spare dish of the same order is served at once
+	if type == "ivette":
+		var said := Dialogue.pick("ivette_customer", {"craving": String(craving["text"]).trim_prefix("something ")})
+		_say_toast("Ivette: \"%s\"" % (String(said[0]["text"]) if not said.is_empty() else "Hello!"))
+	# a spare dish that suits them is served at once
 	for d in spare:
-		if d["recipe"] == r:
+		if (r != "" and d["recipe"] == r) or (r == "" and fits(craving, String(d["recipe"]))):
 			spare.erase(d)
+			c["recipe"] = String(d["recipe"])
 			_serve(c, float(d["q"]))
 			break
 
+
+func _update_bubble(c: Dictionary) -> void:
+	var b: Label = c["bubble"]
+	if c["craving"].is_empty():
+		b.text = String(Progress.recipe(c["recipe"])["name"])
+		b.position.y = -262
+	else:
+		var ch := String(c.get("choice", ""))
+		var ok := ch != "" and fits(c["craving"], ch)
+		b.text = "\"%s\"\n%s %s" % [String(c["craving"]["text"]).capitalize(), "→" if ok else "✗",
+			Progress.recipe(ch)["name"] if ch != "" else "nothing fits"]
+		b.add_theme_color_override("font_color", UIKit.TEXT if ok else UIKit.BAD)
+		b.position.y = -230
+
+
+func cycle_choice(dir: int) -> void:
+	"""W/S: which menu dish to cook for the selected craving (or for the shelf when nobody's waiting)."""
+	var opts := _makeable()
+	if opts.is_empty():
+		return
+	if customers.is_empty():
+		shelf_pick = (shelf_pick + dir + opts.size()) % opts.size()
+		_say_toast("For the shelf: " + String(Progress.recipe(opts[shelf_pick])["name"]))
+		return
+	if selected >= customers.size():
+		return
+	var c: Dictionary = customers[selected]
+	if c["craving"].is_empty() or c["cooking"]:
+		return
+	var i := opts.find(String(c.get("choice", "")))
+	c["choice"] = opts[(i + dir + opts.size()) % opts.size()]
+	_update_bubble(c)
+
+
+func start_shelf() -> void:
+	"""Cook a menu dish with nobody waiting for it: it goes on the spare shelf for the next order that wants it."""
+	var opts := _makeable()
+	if opts.is_empty():
+		return
+	var r: String = opts[clampi(shelf_pick, 0, opts.size() - 1)]
+	for b in burners:
+		if b["recipe"] == "":
+			var items: Array = []
+			for ing in Progress.recipe(r)["needs"]:
+				items.append_array(Progress.take_from_pantry(ing, int(Progress.recipe(r)["needs"][ing])))
+			_light_burner(b, r, null, items)
+			return
+	_say_toast("Every burner is busy")
 
 func _layout_queue() -> void:
 	for i in customers.size():
@@ -283,22 +421,39 @@ func _walk_out(c: Dictionary) -> void:
 func _start_cooking(c: Dictionary) -> void:
 	if c["cooking"]:
 		return
+	if not c["craving"].is_empty():
+		var ch := String(c.get("choice", ""))
+		if ch == "" or Progress.servings(ch) <= 0:
+			_say_toast("You can't make that any more")
+			return
+		c["recipe"] = ch
+		c["items"] = []
+		for ing in Progress.recipe(ch)["needs"]:
+			c["items"].append_array(Progress.take_from_pantry(ing, int(Progress.recipe(ch)["needs"][ing])))
 	for b in burners:
 		if b["recipe"] == "":
-			b["recipe"] = c["recipe"]
-			b["cust"] = c
-			b["t"] = 0.0
-			b["tech"] = Progress.recipe(c["recipe"])["tech"]
-			b["flipped"] = false
-			b["flip_ok"] = 1.0
-			var q := 0.0
-			for it in c["items"]:
-				q += float(it["q"])
-			b["ing_q"] = q / maxf(1.0, c["items"].size())
+			_light_burner(b, String(c["recipe"]), c, c["items"])
 			c["cooking"] = true
-			_draw_zones(b)
 			return
+	if not c["craving"].is_empty():          # no burner: put the ingredients back, keep the choice
+		Progress.give_back(c["items"])
+		c["items"] = []
+		c["recipe"] = ""
 	_say_toast("Every burner is busy")
+
+
+func _light_burner(b: Dictionary, r: String, c, items: Array) -> void:
+	b["recipe"] = r
+	b["cust"] = c
+	b["t"] = 0.0
+	b["tech"] = Progress.recipe(r)["tech"]
+	b["flipped"] = false
+	b["flip_ok"] = 1.0
+	var q := 0.0
+	for it in items:
+		q += float(it["q"])
+	b["ing_q"] = q / maxf(1.0, items.size())
+	_draw_zones(b)
 
 
 func _total(b: Dictionary) -> float:
@@ -391,14 +546,25 @@ func _finish(b: Dictionary, cook_q: float) -> void:
 
 func _serve(c: Dictionary, q: float) -> void:
 	var r := String(c["recipe"])
+	if not c["craving"].is_empty() and not fits(c["craving"], r):
+		spare.append({"recipe": r, "q": q})       # D-065: a half-fit is refused; the dish goes on the shelf
+		c["recipe"] = ""
+		c["items"] = []
+		c["cooking"] = false
+		_say_toast("\"That's not %s!\"  (on the shelf it goes)" % String(c["craving"]["text"]))
+		return
 	var price := Progress.dish_price(r) * q
+	if not c["craving"].is_empty():
+		price *= 1.0 + float(M.get("craving_bonus", 0.25))
+		cravings_served += 1
 	var tip := 0.0
 	var frac := clampf(float(c["patience"]) / float(c["max"]), 0.0, 1.0)
 	match String(c["type"]):
 		"owl": tip = Progress.dish_price(r) * float(M["owl_tip"]) * frac * q
 		"pim": price = Progress.dish_price(r) * randf_range(0.5, 2.5)
 		_: tip = Progress.dish_price(r) * float(M["tip_max"]) * frac * q
-	takings += int(round(price))
+	if "warm" in Progress.recipe_tags(r):
+		tip *= Conditions.warm_tip_k()            # D-066: drizzle	takings += int(round(price))
 	tips += int(round(tip))
 	Progress.coins += int(round(price)) + int(round(tip))
 	Progress.served[r] = int(Progress.served.get(r, 0)) + 1
@@ -480,23 +646,26 @@ func _close() -> void:
 
 
 func _verdict() -> String:
-	if served_now.is_empty():
-		return "Nobody ate. The pans are clean, I'll give you that."
-	var best: Dictionary = served_now[0]
-	var worst: Dictionary = served_now[0]
-	for d in served_now:
-		if float(d["q"]) > float(best["q"]):
-			best = d
-		if float(d["q"]) < float(worst["q"]):
-			worst = d
-	var bn := String(Progress.recipe(best["recipe"])["name"]).to_lower()
-	var wn := String(Progress.recipe(worst["recipe"])["name"]).to_lower()
-	if float(worst["q"]) < 0.4:
-		return "That %s? I've eaten boots with more care in them. The %s, though... fine. Fine." % [wn, bn]
-	if float(best["q"]) > 0.85:
-		return "The %s was... acceptable. Don't let it go to your head." % bn
-	return "Too much fuss on the %s. Not enough on the %s. Again tomorrow." % [bn, wn]
-
+	"""Brannoch's verdict (lines in dialogue.json)."""
+	var trig := "market_none"
+	var ctx := {}
+	if not served_now.is_empty():
+		var best: Dictionary = served_now[0]
+		var worst: Dictionary = served_now[0]
+		for d in served_now:
+			if float(d["q"]) > float(best["q"]):
+				best = d
+			if float(d["q"]) < float(worst["q"]):
+				worst = d
+		ctx = {"best": String(Progress.recipe(best["recipe"])["name"]).to_lower(),
+			"worst": String(Progress.recipe(worst["recipe"])["name"]).to_lower(), "n": walkouts}
+		trig = "market_bad" if float(worst["q"]) < 0.4 else ("market_good" if float(best["q"]) > 0.85 else "market_mixed")
+		if walkouts >= 2:
+			var w := Dialogue.pick("market_walkouts", ctx)
+			if not w.is_empty():
+				return String(w[0]["text"])
+	var got := Dialogue.pick(trig, ctx)
+	return String(got[0]["text"]) if not got.is_empty() else "..."
 
 func _unhandled_input(event: InputEvent) -> void:
 	if phase == "menu" and event.is_action_pressed("ui_cancel"):
@@ -514,6 +683,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("interact"):
 		if selected < customers.size():
 			_start_cooking(customers[selected])
+		elif customers.is_empty():
+			start_shelf()
+	elif event.is_action_pressed("move_up") or event.is_action_pressed("ui_up"):
+		cycle_choice(-1)
+	elif event.is_action_pressed("move_down") or event.is_action_pressed("ui_down"):
+		cycle_choice(1)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var k := (event as InputEventKey).physical_keycode
 		if k in [KEY_1, KEY_2, KEY_3]:

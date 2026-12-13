@@ -183,6 +183,7 @@ The menu screen shows the day's conditions and a one-line hint from Brannoch ("W
 ## 9. Not in G-3 (G-4 and later)
 
 **G-4, the market bucket: the owner's direction (2026-12-13).**
+- **A walkable stall, Dave the Diver style (the foundation of G-4; owner, after the G-3 build):** the stall becomes a small clearing. Customers walk in and take seats. You control the forager: take an order at a seat, walk to the stove, burner or shelf, cook there, then carry the dish out and serve it. The G-3 market *rules* (tastes, craving orders, conditions, the quiet start, Ivette's visits) carry over; only the menu-and-queue screen is replaced. Walking distance is the pressure, so this is also what makes **staff** meaningful.
 - **Spirit customers with quirks, and Kinship:**
   - Pim tries to steal from the spare-dish shelf.
   - The Warden Who Visits eats slowly and takes up two seats.

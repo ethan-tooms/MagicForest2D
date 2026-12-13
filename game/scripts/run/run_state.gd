@@ -30,6 +30,8 @@ var ended := ""                      # "" / "home" / "dawn"
 var picked := {}                     # G-2: clearing id -> [spawn indices taken] (you can walk back through a clearing)
 var found := {}                      # G-2: materials found tonight (id -> count)
 var lens_on := false                 # G-2: holding the Moon lens (uses oil fast)
+var note_at := ""                    # G-3: the clearing holding tonight's Odile note ("" = not placed yet)
+var note_id := ""
 
 
 func new_night(seed_value: int = -1) -> void:
@@ -48,6 +50,8 @@ func new_night(seed_value: int = -1) -> void:
 	picked.clear()
 	found.clear()
 	lens_on = false
+	note_at = ""
+	note_id = ""
 	waystone_used = false
 	ended = ""
 	_rebuild()
@@ -78,6 +82,7 @@ func _process(delta: float) -> void:
 		rate *= float(Progress.E.get("deep_drain", 1.0))      # G-2: the Deep drinks light
 	if moth_swarm and lantern != "shut" and lantern != "out":
 		rate *= T.OIL_MOTHS
+	rate *= Conditions.oil_k()                           # G-3: drizzle
 	if rate > 0.0:
 		use_oil(rate * delta)
 	clock = minf(1.0, clock + delta / T.NIGHT_LENGTH)
@@ -166,4 +171,4 @@ func add_material(id: String) -> void:
 
 
 func light_radius() -> float:
-	return float(T.LIGHT_R[lantern])
+	return float(T.LIGHT_R[lantern]) * Conditions.light_k()     # G-3: fog shortens how far your light carries

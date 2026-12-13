@@ -52,10 +52,10 @@ func _ready() -> void:
 	# 2. moths come to a bright lantern and double the drain
 	var c := await _goto("hollow_glowcap")
 	var moths := c.creatures.filter(func(x): return x is MothsGB)
-	if not moths.is_empty():
-		await _walk(c, moths[0].home, 16.0)
-		await _wait(2.0)
-	_ok("moths", not moths.is_empty() and moths.any(func(m): return m.state == "swarm"), "n=%d" % moths.size())
+	if not moths.is_empty():                 # moth homes are random: stand nearby (navigation isn't what's tested)
+		c.player.global_position = moths[0].global_position + Vector2(140, 40)
+		await _wait(2.5)
+	_ok("moths", not moths.is_empty() and moths.any(func(m): return m.state == "swarm"), "n=%d states=%s" % [moths.size(), moths.map(func(m): return m.state)])
 	# 3. pluck harvest adds an item with quality
 	var n0 := RunState.total()
 	for i in c.spawns.size():

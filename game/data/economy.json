@@ -4,22 +4,36 @@
   "glowcap": {
    "name": "Glowcap",
    "area": "hollow",
-   "raw": 3.0
+   "raw": 3.0,
+   "tags": [
+    "glowing",
+    "bitter"
+   ]
   },
   "fen_pearl_rice": {
    "name": "Fen-pearl rice",
    "area": "fen",
-   "raw": 4.5
+   "raw": 4.5,
+   "tags": [
+    "sweet"
+   ]
   },
   "thornberry": {
    "name": "Thornberry",
    "area": "thorn",
-   "raw": 5.5
+   "raw": 5.5,
+   "tags": [
+    "tart"
+   ]
   },
   "moonroot_sap": {
    "name": "Moonroot sap",
    "area": "deep",
-   "raw": 12.0
+   "raw": 12.0,
+   "tags": [
+    "glowing",
+    "rich"
+   ]
   }
  },
  "materials": {
@@ -367,7 +381,13 @@
   "queue": 4,
   "rep_start": 0.3,
   "rep_good": 0.06,
-  "rep_walkout": 0.05
+  "rep_walkout": 0.05,
+  "craving_from_day": 4,
+  "craving_share_per_day": 0.1,
+  "craving_share_max": 0.4,
+  "craving_bonus": 0.25,
+  "quiet_start_s": 8.0,
+  "ivette_every_days": 7
  },
  "spoil_per_day": 0.25,
  "raw_share": 0.35,
