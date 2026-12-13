@@ -1,6 +1,11 @@
 # G-4 plan: the walkable stall, spirit regulars, the simmer pot, staff, and Vessa
 
-**Status:** PROPOSED 2026-12-13, waiting for the owner's approval. Builds on G-3 (built; checkpoint waiting for a playtest). Placeholder art, as before, laid out like the owner's *market threshold* painting.
+**Status:** PROPOSED rev 2, 2026-12-13. The owner approved rev 1 "so far" and asked for three changes, all in this revision:
+1. Every evening has a **closing time** (§3b).
+2. **Menu slots can be upgraded**, and you can **swap a dish mid-shift**, with cravings drawn from everything you know rather than just tonight's menu, so you have to adapt (§3c).
+3. **Use the owner's new art** now, with any animation done to the researched standard (§2b, §5b, and `docs/art/ANIMATION_RESEARCH.md`).
+
+The three §11 recommendations from rev 1 are taken as accepted: one fixed screen, Vessa in G-4, and staff after Act 2. Builds on G-3 (built; checkpoint waiting for a playtest).
 
 ## 1. Goal
 
@@ -35,6 +40,20 @@ Only the menu-and-queue *screen* is replaced.
 
 **Distances are the tuning knob.** From the stove to the farthest seat is about 2.5 s at a walk and 1.5 s running. That's far enough that the route matters, and short enough that it never feels like a commute. The probe checks it (§9).
 
+## 2b. The art in G-4 (rev 2)
+
+The owner wants to see the new designs in the game. Every piece of art that exists goes in, and placeholders remain only where no art exists yet. Static art is cut with `tools/art/cut_kit.py`, as for the Glowcap kit.
+
+| Where | Owner art used | Still placeholder |
+|---|---|---|
+| **The stall** | *Forager stall* (your stall, with its grill, pot, jars and stools); the dish, ingredient and **taste icons** in bubbles and on the ticket rail; the *market threshold* painting as the layout guide and the source of lanterns and props | Tables (no separate table art yet), Vessa's stall, folk customers |
+| **Customers** | **Pim** (5 poses), the **Tallowtoads** (5 poses), the **Warden** (4 poses), Ivette and Brannoch portraits | Folk villagers (prompt 43) |
+| **The yard** | *Yard stations*: the cottage, your stall cart, the notice board, the forest gate. Ivette's desk from *research table* | The desk's chair and lamp, if the sheet lacks them |
+| **The forest** | **Kits on by default:** Glowcap Hollow (already cut) plus the **Mirror Fen, Thornwood and Moonroot Deep kits** cut the same way. The four *ground textures* as clearing floors; *path decals*; *forest materials* for the material pickups; *Odile's camp* and *Odile's notes* (replacing the G-3 placeholder shapes) | Creature rigs (the art bucket) |
+| **UI** | *Moon icons* for the conditions line; taste icons; the Almanac as in G-3 | |
+
+The forest change is broad. If any kit looks wrong in play, `--no-kit` switches back to greybox per run, so nothing is lost.
+
 ## 3. Service: the order flow
 
 **Before opening:** walk to the **menu board** and pick up to 3 dishes (plus the pot dish, §5). This is the same choice as G-2, now at a station instead of a screen. Brannoch's weather hint is shown there. Press E at the **stall front** to open.
@@ -60,6 +79,30 @@ Only the menu-and-queue *screen* is replaced.
   - 1/2/3 still play a specific burner when you stand at the stove.
   - Esc closes the stall early.
 - Readability comes first. Every seated customer has one bubble: "?", the dish icon, the craving's taste icons (from the owner's *taste icons* sheet), or "eating". Burners show their window in-world. The rail shows the tickets in order.
+
+## 3b. The evening has a closing time (rev 2)
+
+Rev 1 left this implicit: the evening ended when every customer had been served. Now it's explicit.
+- **Service runs from opening to the closing bell:** about **4 minutes** of real time, shown as a lantern clock from 18:00 to 22:00 on the stall.
+- **Customers are spread across the evening.** How many come still depends on reputation, tables and tonight's conditions (as now), so the count stays limited and is spread out rather than all at once.
+- **Last orders** comes 30 s before the bell: no new arrivals, a chime, and Brannoch's line. At the bell, you finish whoever is seated. Anyone still queuing goes home, without a reputation loss.
+- Closing early (Esc at the stall front) still works.
+- The **cook-off** (§7) has its own 90 s clock instead.
+- The length is one number in `economy.json`, to be tuned after the playtest.
+
+## 3c. The menu: slots, swaps, and cravings that make you adapt (rev 2)
+
+The owner's worry: with three fixed dishes, you'd just cook whatever you have the most ingredients for and never adjust to cravings. Three changes fix it.
+1. **Cravings come from everything you know, not just tonight's menu.** A craving is drawn from the tastes of all your *known* recipes, weighted by tonight's conditions and by the regulars present.
+   - Sometimes nothing on the menu fits. The bubble then shows the craving with a red ✗, and the customer waits on their patience.
+   - In G-3 every craving was guaranteed to fit the menu. That's what made the menu choice weak.
+2. **Swap a dish mid-shift.** Walk to the **menu board** and press E to swap one dish for another you know and have ingredients for.
+   - The cost is the walk and the time, not coins. New and waiting customers can then order it.
+   - A dish with an open ticket or one cooking can't be removed until it's done.
+   - The rail shows the new menu at once.
+3. **More slots.** A new gear line, the **Menu board**, takes you from 3 dishes to 4, then 5 (about 220 / 560 coins). The pot dish (§5) always has its own slot.
+
+**Why it works:** choosing the menu is now a bet on tonight's conditions and regulars ("drizzle and Toads tonight: warm and nothing smoky"), and a swap is how you correct a bad bet mid-service. The sim reports how often a craving has no fit, with and without swaps, so the playtest can judge it.
 
 ## 4. Spirit regulars and Kinship
 
@@ -105,6 +148,33 @@ The lore (D-059): spirits stopped coming to the market, nobody remembers why, an
 
 - **Earthy** is a new taste. It's only in Warden moss.
 - The owner's dish icons already include *warden_tea* and *mushroom_mash*. The broth uses the mash icon until a broth icon exists.
+
+## 5b. Animation (rev 2): researched first
+
+The owner asked that any animating be researched first. The research and the rules it gives us are in **`docs/art/ANIMATION_RESEARCH.md`**. The short version:
+- Pose to pose, then breakdowns.
+- Nothing starts or stops together (overlap, follow-through, drag).
+- Damped springs for secondary motion and squash, with volume kept.
+- Timing is weight.
+- Arcs, with deliberate breaks.
+- Little anticipation for the player, generous anticipation for NPCs (a customer about to leave must read).
+- Idles that breathe.
+- Silhouettes that read at game size.
+- In Godot: cutout hierarchies, RemoteTransform2D for draw order, Skeleton2D deform for floppy parts, cel swaps for what a rig can't do. IK is editor-only.
+
+**Per character:**
+
+| Character | How |
+|---|---|
+| **The forager** | Keeps its painted frames. A carried dish (or tray) rides on a **follow spring**: it drags as you start, settles as you stop |
+| **Pim** | Pose swaps from the 5 drawn poses for the acting beats (sit, order, eat, coin, leave); a quick **hop-walk** on arcs; **ears on a Skeleton2D deform** that drag; a blink |
+| **The Tallowtoads** | Hops with an anticipation squash, stretch in the air, a hard landing and a settle; the **candle flames lag** on a spring; tongue and eat poses |
+| **The Warden** | Slow and heavy: a long-arc glide, a low-frequency bob, **moss and antlers drag** with high damping, a slow head-dip when eating |
+
+**The gate: Pim first.**
+- Pim is animated first: walk in, sit, order, eat, pay, leave.
+- I capture it as a short GIF (from Godot frame captures, with PIL; no new tools) and show the owner, checked against the research checklist.
+- **The toads and the Warden wait for the owner's OK on Pim.** If the bar isn't met, it's fixed before it spreads.
 
 ## 6. Staff
 
@@ -155,10 +225,17 @@ The **sim** gets a throughput model: walking and cooking time per dish, seats, s
 
 ## 9. Build parts
 
+0. **Art first (rev 2):**
+   - Cut the stall, yard stations, Fen/Thornwood/Deep kits, ground textures, path decals, materials, camp, notes, moon and taste icons.
+   - Turn the kits on by default (`--no-kit` turns them off).
+   - Replace the yard and forest placeholders that have art.
 1. **The stall scene:** the layout from §2, greybox shapes in the threshold painting's arrangement, the forager walking with collisions, the fixed camera, stations with the amber in-range ring (as in the yard).
 2. **Customers as walkers:** arrive, seat or queue, bubble, patience, eat, leave, walk-outs.
+   - **The evening clock and last orders (§3b).**
+   - **Pim's animation sample (§5b), shown to the owner as a GIF before the other regulars are animated.**
 3. **The order flow:** take orders (cravings chosen at the seat), the ticket rail, cooking at stations with the windows in the world, hands and Tray, the pass, serving, refusals, the quiet start.
-4. **G-3 rules ported** onto the new flow: tastes, cravings, conditions, Ivette's visit, Brannoch's verdict, reputation, mastery. The old market screen is retired.
+4. **The menu (§3c):** the board station, mid-shift swaps, the Menu board gear, cravings drawn from all known recipes.
+   **G-3 rules ported** onto the new flow: tastes, cravings, conditions, Ivette's visit, Brannoch's verdict, reputation, mastery. The old market screen is retired.
 5. **The simmer pot:** the station, the stir rhythm, the three pot recipes, warden moss, the earthy taste.
 6. **Spirit regulars:** Pim, the Tallowtoads and the Warden, with arrival rules, quirks, refusals and tips. Remove the mirror-plate Glasswader from the lore doc.
 7. **Kinship:** meters, unlocks, the Almanac's **Regulars** tab, the spirit share of customers, their lines and scenes.
@@ -206,11 +283,16 @@ The **sim** gets a throughput model: walking and cooking time per dish, seats, s
 | **D-075** | **Kinship:** 0–5 hearts per regular, unlocks as in §4; total Kinship raises the spirit share of customers up to about 35% |
 | **D-076** | **Staff:** a Help Wanted board after Act 2 and 6 seats or the pot; folk cook or serve, spirits serve only (they can't make fire); Speed/Skill/Charm, wages, up to 2 |
 | **D-077** | **Vessa:** her stall takes 0–25% of walk-ins by relative reputation; a weekly 3-judge cook-off; trust leads to a respect scene. Dawnsilk later |
+| **D-078** | **A closing time:** each evening runs about 4 min (a lantern clock from 18:00 to 22:00), customers spread across it, last orders at 30 s, no new arrivals after, the seated are finished. The cook-off has its own 90 s |
+| **D-079** | **Menu that adapts:** cravings drawn from all *known* recipes (not just the menu), mid-shift swaps at the menu board, and a Menu board gear line (3 → 4 → 5 slots) |
+| **D-080** | **The owner's art goes in now:** the stall, yard stations, all four forest kits on by default, ground textures, decals, materials, camp, notes, icons, and the spirit customers. Placeholders remain only where no art exists |
+| **D-081** | **Animation by the researched rules** (`ANIMATION_RESEARCH.md`): pose swaps plus springs, overlap and Skeleton2D deform for the regulars; the forager keeps its frames, with a sprung carry. **Pim is shown to the owner as a GIF before the others are animated** |
 
-**Questions you can answer with the approval (my recommendation first):**
-1. **Camera:** *recommended:* one fixed screen, so you always see the whole stall. Or a bigger stall that scrolls with you (more walking, less readability)?
-2. **Vessa in G-4:** *recommended:* yes, her stall and the cook-offs now, with dawnsilk and dawn foraging later. Or move all of Vessa to the next bucket and keep G-4 to the stall, spirits, the pot and staff?
-3. **Staff timing:** *recommended:* after Act 2 and once you own 6 seats or the pot. Or available from the start of G-4's market, as a choice you can make early?
+**Rev 1's questions:** taken as answered with the recommendations (one fixed screen; Vessa in G-4 with dawnsilk later; staff after Act 2 with 6 seats or the pot).
+
+**Rev 2's questions (my recommendation first):**
+1. **Evening length:** *recommended:* about 4 minutes of service, tuned after the playtest. Or shorter (3 min, snappier) or longer (5 min, more room to build up)?
+2. **Forest art:** *recommended:* all four kits on by default now, so you see the whole game in your art. Or only the market and the yard in G-4, with the forest kits left behind `--kit` until the art bucket?
 
 ## 12. A critic's view of the risks
 
