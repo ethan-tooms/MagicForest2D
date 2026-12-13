@@ -43,9 +43,13 @@ func build() -> void:
 
 func _buy(line: String) -> void:
 	_msg = ""
+	var known := Progress.recipes_known.duplicate()
 	if Progress.buy(line):
 		var said := Dialogue.pick("buy_" + line)
 		_msg = "Brannoch: \"%s\"" % String(said[0]["text"]) if not said.is_empty() else ""
+		var taught: Array = Progress.recipes_known.filter(func(r): return not r in known)
+		if not taught.is_empty():
+			_msg += ("\n" if _msg != "" else "") + "New pot recipes: " + ", ".join(taught.map(func(r): return String(Progress.recipe(r)["name"])))
 	refresh()
 
 
@@ -62,7 +66,10 @@ func _val(line: String, t: int) -> String:
 		"basket": return "%d items" % int(v)
 		"lures": return "%d lure%s" % [int(v), "" if int(v) == 1 else "s"]
 		"burners": return "%d burner%s" % [int(v), "" if int(v) == 1 else "s"]
-		"shutter": return "owned" if int(v) > 0 else "none"
+		"shutter", "pot": return "owned" if int(v) > 0 else "none"
+		"awning": return "%d seats" % int(v)
+		"tray": return "carry %d" % int(v)
+		"menu_board": return "%d on the menu" % int(v)
 	return ["none", "tier 1", "tier 2"][int(v)] if int(v) <= 2 else str(v)
 
 
