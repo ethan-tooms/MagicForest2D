@@ -10,7 +10,8 @@ uniform bool standing = false;
 uniform float emission = 0.0;      // self-light (glowing plants, lures, water sheen)
 uniform float glow_pick = 0.0;     // kit sprites: only the cyan/blue-glow pixels self-light (glowcaps, the trees' veins)
 uniform float sway = 0.0;          // G-4 (ANIMATION_RESEARCH): spring-driven drag of a sprite's top (ears, moss, flames)
-uniform float sway_top = 0.45;     // ...from the top of the sprite down to this fraction of its height, easing out
+uniform float sway_top = 0.45;
+uniform float wind = 0.0;          // G-4 rev 4: ambient wind in plants (each one out of step with its neighbours)     // ...from the top of the sprite down to this fraction of its height, easing out
 
 varying vec4 v_mod;
 
@@ -24,9 +25,12 @@ void vertex() {
 }
 
 void fragment() {
-	if (sway != 0.0) {
+	if (sway != 0.0 || wind != 0.0) {
 		float k = 1.0 - smoothstep(0.0, sway_top, UV.y);
-		vec2 uv = vec2(UV.x - sway * k * k, UV.y);
+		float t = fs_env.x;
+		float gust = 0.6 + 0.4 * sin(t * 0.31 + v_foot.x * 0.0021);
+		float w = wind * gust * (sin(t * 1.35 + v_foot.x * 0.013 + v_foot.y * 0.009) + 0.35 * sin(t * 2.9 + v_foot.y * 0.02));
+		vec2 uv = vec2(UV.x - (sway + w) * k * k, UV.y);
 		COLOR = (uv.x < 0.0 || uv.x > 1.0) ? vec4(0.0) : texture(TEXTURE, uv) * v_mod;
 	}
 	vec2 gp = v_world;

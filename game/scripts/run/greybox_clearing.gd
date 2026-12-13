@@ -100,6 +100,102 @@ func setup(layout: Dictionary) -> void:
 	add_child(camera)
 	camera.make_current()
 	camera.snap()
+	if KIT_ON:
+		_add_ambient()
+
+
+# ------------------------------------------------------------------ G-4 rev 4: liveliness (ambient particles)
+static var _dot: Texture2D
+
+
+static func soft_dot() -> Texture2D:
+	if _dot == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1))
+		g.set_color(1, Color(1, 1, 1, 0))
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5)
+		t.fill_to = Vector2(1.0, 0.5)
+		t.width = 32
+		t.height = 32
+		_dot = t
+	return _dot
+
+
+static func emitter(parent: Node, pos: Vector2, cfg: Dictionary) -> CPUParticles2D:
+	"""A soft particle emitter. cfg: amount, life, rect (Vector2 half-size) or radius, vel (Vector2 dir), speed [a, b],
+	gravity, size [a, b], color, fade, additive, spread, z."""
+	var p := CPUParticles2D.new()
+	p.position = pos
+	p.texture = soft_dot()
+	p.amount = int(cfg.get("amount", 20))
+	p.lifetime = float(cfg.get("life", 3.0))
+	p.preprocess = p.lifetime
+	if cfg.has("rect"):
+		p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		p.emission_rect_extents = cfg["rect"]
+	elif cfg.has("radius"):
+		p.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+		p.emission_sphere_radius = float(cfg["radius"])
+	p.direction = cfg.get("vel", Vector2(0, -1))
+	p.spread = float(cfg.get("spread", 25.0))
+	var sp: Array = cfg.get("speed", [10.0, 30.0])
+	p.initial_velocity_min = float(sp[0])
+	p.initial_velocity_max = float(sp[1])
+	p.gravity = cfg.get("gravity", Vector2.ZERO)
+	var sz: Array = cfg.get("size", [0.2, 0.5])
+	p.scale_amount_min = float(sz[0])
+	p.scale_amount_max = float(sz[1])
+	var col: Color = cfg.get("color", Color.WHITE)
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(col, 0.0))
+	ramp.add_point(0.2, col)
+	ramp.add_point(0.75, Color(col, col.a * 0.8))
+	ramp.set_color(ramp.get_point_count() - 1, Color(col, 0.0))
+	p.color_ramp = ramp
+	if cfg.get("additive", false):
+		var m := CanvasItemMaterial.new()
+		m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		p.material = m
+	if cfg.has("grow"):
+		var c := Curve.new()
+		c.add_point(Vector2(0, 0.5))
+		c.add_point(Vector2(1, float(cfg["grow"])))
+		p.scale_amount_curve = c
+	p.angular_velocity_min = -float(cfg.get("spin", 0.0))
+	p.angular_velocity_max = float(cfg.get("spin", 0.0))
+	p.z_index = int(cfg.get("z", 30))
+	parent.add_child(p)
+	return p
+
+
+func _add_ambient() -> void:
+	"""Slow, small motion everywhere, never louder than the things you can act on (critic rule)."""
+	var area := String(L.get("area", ""))
+	var r := Vector2(float(L.get("rx", 600)) * 0.9, float(L.get("ry", 400)) * 0.9)
+	match area:
+		"hollow":
+			if String(L.get("kind", "")) == "hub":
+				return
+			emitter(self, Vector2(0, -60), {"amount": 26, "life": 6.0, "rect": r, "vel": Vector2(0.3, -1), "spread": 60.0,
+				"speed": [4.0, 14.0], "size": [0.18, 0.32], "color": Color(0.55, 1.0, 0.95, 0.85), "additive": true})   # fireflies
+			emitter(self, Vector2(0, -60), {"amount": 30, "life": 9.0, "rect": r, "vel": Vector2(0.4, -1), "spread": 40.0,
+				"speed": [3.0, 9.0], "size": [0.08, 0.16], "color": Color(0.75, 0.7, 1.0, 0.5), "additive": true})     # spores
+		"fen":
+			emitter(self, Vector2(0, -40), {"amount": 40, "life": 3.0, "rect": r, "vel": Vector2(1, 0), "spread": 180.0,
+				"speed": [10.0, 26.0], "size": [0.06, 0.1], "color": Color(0.85, 0.95, 1.0, 0.6), "additive": true})   # midges
+		"thorn":
+			emitter(self, Vector2(0, -420), {"amount": 22, "life": 7.0, "rect": Vector2(r.x, 40), "vel": Vector2(0.3, 1), "spread": 20.0,
+				"speed": [30.0, 60.0], "size": [0.35, 0.6], "color": Color(0.55, 0.2, 0.32, 0.9), "spin": 90.0,
+				"gravity": Vector2(6, 8)})                                                                              # falling leaves
+		"deep":
+			emitter(self, Vector2(0, -60), {"amount": 34, "life": 10.0, "rect": r, "vel": Vector2(0, -1), "spread": 30.0,
+				"speed": [3.0, 8.0], "size": [0.1, 0.2], "color": Color(0.8, 0.85, 1.0, 0.6), "additive": true})       # silver motes
+		"market":
+			emitter(self, Vector2(0, -200), {"amount": 16, "life": 8.0, "rect": Vector2(r.x, 200), "vel": Vector2(0.2, -1), "spread": 50.0,
+				"speed": [3.0, 8.0], "size": [0.12, 0.22], "color": Color(1.0, 0.8, 0.55, 0.45), "additive": true})    # lantern dust
 
 
 func spawn_at(slot: String) -> void:
@@ -274,7 +370,7 @@ const KIT := {
 var _kit_tex := {}
 
 
-func _kit_sprite(parent: Node2D, tex_name: String, width: float, dk := 1.0, flip := false) -> Sprite2D:
+func _kit_sprite(parent: Node2D, tex_name: String, width: float, dk := 1.0, flip := false, wind := 0.0) -> Sprite2D:
 	if not _kit_tex.has(tex_name):
 		if tex_name.begins_with("res://"):
 			_kit_tex[tex_name] = load(tex_name)
@@ -290,10 +386,12 @@ func _kit_sprite(parent: Node2D, tex_name: String, width: float, dk := 1.0, flip
 	sp.offset = Vector2(0, -t.get_height() * 0.47)          # node origin = the foot (the base of the leaves)
 	sp.flip_h = flip
 	sp.modulate = Color(dk, dk, dk)
-	var key := "kit"
+	var key := "kit_%.3f" % wind
 	if not _mats.has(key):
 		var m := _mat(true).duplicate() as ShaderMaterial
 		m.set_shader_parameter("glow_pick", 1.6)
+		m.set_shader_parameter("wind", wind)
+		m.set_shader_parameter("sway_top", 0.7)
 		_mats[key] = m
 	sp.material = _mats[key]
 	parent.add_child(sp)
@@ -314,7 +412,9 @@ func _kit_draw(n: Node2D, kind: String, r: float, wall: bool) -> bool:
 	var tex: String = pool[rng.randi() % pool.size()]
 	if kind in ["tree", "rock", "stilt_tree", "thicket", "thorn_tree", "root", "column"]:
 		_poly(n, ellipse(Vector2(0, 0), r * 1.1, r * 0.4, 16), Color(0, 0, 0, 0.35), false)
-	_kit_sprite(n, tex, r * float(KIT[_kit_area()][kind][1]) * rng.randf_range(0.9, 1.15), 0.6 if wall else 1.0, rng.randf() < 0.5)
+	var wind := {"fern": 0.022, "reeds": 0.03, "foliage": 0.02, "silver_fern": 0.02, "shrub": 0.016, "tree": 0.006,
+		"stilt_tree": 0.008, "thorn_tree": 0.007, "thicket": 0.008}.get(kind, 0.0) as float      # G-4 rev 4: wind
+	_kit_sprite(n, tex, r * float(KIT[_kit_area()][kind][1]) * rng.randf_range(0.9, 1.15), 0.6 if wall else 1.0, rng.randf() < 0.5, wind)
 	return true
 
 
@@ -404,6 +504,9 @@ func _build_landmark() -> void:
 		"cottage" when KIT_ON:
 			_poly(n, ellipse(Vector2(0, 0), 190, 60, 18), Color(0, 0, 0, 0.35), false)
 			_kit_sprite(n, "yard/cottage", 380.0)
+			emitter(n, Vector2(-40, -470), {"amount": 14, "life": 4.5, "radius": 6.0, "vel": Vector2(0.25, -1), "spread": 12.0,
+				"speed": [18.0, 30.0], "size": [0.6, 0.9], "grow": 3.0, "color": Color(0.55, 0.5, 0.65, 0.35),
+				"gravity": Vector2(5, -4)})    # G-4 rev 4: chimney smoke
 			_add_light("landmark", p + Vector2(80, 10), Vector2(380, 190), Color("#ffb066"), 0.7, 90)
 		"cottage":
 			_poly(n, PackedVector2Array([Vector2(-150, 0), Vector2(150, 0), Vector2(150, -150), Vector2(-150, -150)]), Color("#5a4a3c"))

@@ -73,7 +73,12 @@ var pot := {}                        # G-4 §5: {recipe, prog, q, since, bowls, 
 var calm_t := 0.0                    # the Warden's moss tea: everyone waits calmer for a while
 var spirits_tonight: Array = []      # regulars who've come tonight (each comes once)
 var kin_log: Array = []              # [who, delta] tonight, for the close panel and the probes
-var _choosing = null                 # the craving customer whose dish you're picking (W/S, E confirms, Esc backs off)
+var _choosing = null
+var _smoke: CPUParticles2D
+var _steam: CPUParticles2D
+var _pot_steam: CPUParticles2D
+var _lanterns: Array = []
+var _flyby_t := 12.0                 # the craving customer whose dish you're picking (W/S, E confirms, Esc backs off)
 
 
 func _ready() -> void:
@@ -179,7 +184,7 @@ func _build_scene() -> void:
 			Vector2(x + 130, -360 - h), Vector2(x + 10, -330 - h)]), Color("#1e1828"), false)
 	for i in 13:
 		var p := Vector2(-900.0 + i * 150.0, -395.0 + 22.0 * sin(i * 1.1))
-		stall._poly(back, GreyboxClearing.ellipse(p, 13, 17, 10), Color("#ffb066") if i % 4 else Color("#5fe0e8"), false, 1.4)
+		_lanterns.append(stall._poly(back, GreyboxClearing.ellipse(p, 13, 17, 10), Color("#ffb066") if i % 4 else Color("#5fe0e8"), false, 1.4))
 	# your stall: the owner's forager-stall painting (D-080)
 	var sn := Node2D.new()
 	sn.position = STALL_ART
@@ -231,6 +236,18 @@ func _build_scene() -> void:
 			stall._poly(stool, PackedVector2Array([Vector2(-14, 0), Vector2(14, 0), Vector2(12, -30), Vector2(-12, -30)]), Color("#4a3428"))
 			stall._poly(stool, GreyboxClearing.ellipse(Vector2(0, -32), 22, 9, 12), Color("#6a4a34"))
 			stall.add_station({"id": "seat_%d" % (seats.size() - 1), "title": "", "pos": sp + Vector2(0, 46)})
+	# G-4 rev 4: smoke over a grilling burner, steam over a steaming one and the pot (on only while they cook)
+	_smoke = GreyboxClearing.emitter(stall.world, STOVE + Vector2(-65, -275), {"amount": 18, "life": 2.6, "radius": 14.0,
+		"vel": Vector2(0.15, -1), "spread": 14.0, "speed": [30.0, 50.0], "size": [0.5, 0.8], "grow": 3.2,
+		"color": Color(0.5, 0.45, 0.55, 0.4), "gravity": Vector2(6, -6), "z": 50})
+	_steam = GreyboxClearing.emitter(stall.world, STOVE + Vector2(-40, -270), {"amount": 16, "life": 2.0, "radius": 12.0,
+		"vel": Vector2(0, -1), "spread": 18.0, "speed": [26.0, 44.0], "size": [0.4, 0.7], "grow": 2.6,
+		"color": Color(0.9, 0.92, 1.0, 0.35), "z": 50})
+	_pot_steam = GreyboxClearing.emitter(stall.world, STALL_ART + Vector2(-30, -210), {"amount": 14, "life": 2.2, "radius": 14.0,
+		"vel": Vector2(0, -1), "spread": 16.0, "speed": [20.0, 36.0], "size": [0.4, 0.7], "grow": 2.8,
+		"color": Color(0.9, 0.92, 1.0, 0.3), "z": 50})
+	for e in [_smoke, _steam, _pot_steam]:
+		e.emitting = false
 	# the carried dishes ride above the forager's head on a spring
 	_carry = Node2D.new()
 	_carry.z_index = 40
@@ -1195,6 +1212,7 @@ func _process(delta: float) -> void:
 	_top.text = "Day %d · The market · coins %d (+%d tonight) · walk-outs %d · carrying %d/%d" % [
 		Progress.day, Progress.coins, takings + tips, walkouts, hands.size(), carry_max()]
 	_tick_carry(delta)
+	_tick_life(delta)
 	if phase != "service":
 		return
 	svc_t += delta
@@ -1293,6 +1311,38 @@ func _tick_customer(c: Dictionary, delta: float) -> void:
 		var bar: Polygon2D = c["bar"]
 		bar.scale.x = k
 		bar.color = UIKit.GOOD if k > 0.5 else (UIKit.EDGE if k > 0.25 else UIKit.BAD)
+
+
+# ------------------------------------------------------------------ G-4 rev 4: liveliness at the stall
+func _tick_life(delta: float) -> void:
+	if _smoke == null:
+		return
+	_smoke.emitting = burners.any(func(b): return b["recipe"] != "" and b.get("tech", "") == "grill")
+	_steam.emitting = burners.any(func(b): return b["recipe"] != "" and b.get("tech", "") == "steam")
+	_pot_steam.emitting = not pot.is_empty()
+	for i in _lanterns.size():                  # lanterns breathe, each on its own beat
+		(_lanterns[i] as Polygon2D).modulate.a = 0.82 + 0.18 * sin(_t * (1.7 + 0.23 * i) + i * 2.1)
+	_flyby_t -= delta
+	if _flyby_t <= 0.0:
+		_flyby_t = randf_range(18.0, 40.0)
+		_flyby()
+
+
+func _flyby() -> void:
+	"""Now and then a pale moth crosses the backdrop above the other stalls."""
+	var m := Node2D.new()
+	m.z_index = -5
+	stall.add_child(m)
+	var body := GreyboxClearing.emitter(m, Vector2.ZERO, {"amount": 6, "life": 0.5, "radius": 2.0, "speed": [0.0, 4.0],
+		"size": [0.18, 0.28], "color": Color(0.85, 0.9, 1.0, 0.9), "additive": true, "z": -5})
+	body.local_coords = false
+	var y0 := randf_range(-470.0, -360.0)
+	var left := randf() < 0.5
+	m.position = Vector2(-1100.0 if left else 900.0, y0)
+	var tw := create_tween()
+	tw.tween_method(func(k: float):
+		m.position = Vector2(lerpf(-1100.0, 900.0, k if left else 1.0 - k), y0 + 26.0 * sin(k * 19.0)), 0.0, 1.0, randf_range(7.0, 11.0))
+	tw.tween_callback(m.queue_free)
 
 
 # ------------------------------------------------------------------ what you carry, the pass, the ticket rail
