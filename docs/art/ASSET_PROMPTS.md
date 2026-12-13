@@ -253,6 +253,127 @@ Match the attached style reference exactly. Game UI concept: an open page spread
 
 ---
 
+## SECOND PASS (2026-12-13)
+
+The first pass is complete: every prompt from 0 to 31 has a keeper. These new prompts are what the next buckets need, plus the critic fixes. Same rules: attach the anchor, one new chat per prompt, and the style block is unchanged.
+
+**What each group is for:**
+- **G3 (needed now):** icons and props for the bucket being built (the Almanac, Ivette, conditions, the story).
+- **ART (the art bucket):** pieces needed to rebuild clearings and characters as real game assets: ground, turnarounds and rig parts.
+- **G4 (the market bucket):** customers, spirit regulars, and Vessa's redesign.
+
+---
+
+### G3: needed now
+
+### 32. Moon phases and weather icons (G3)
+
+```
+Match the attached style reference exactly. Game UI icon sheet, each one isolated with space around it on a plain flat dark-indigo background, all the same size, in a row of matching round brass-rimmed badges: the 8 moon phases (new moon as a dark disc with a faint rim, waxing crescent, first half, waxing gibbous, full moon glowing silver, waning gibbous, last half, waning crescent), then 3 weather badges: a clear starry sky, rolling fog, and drizzle with small rain streaks. Simple, readable at small size, painterly. STYLE: art style similar to Cult of the Lamb and Hades: hand-painted 2D game art with bold, instantly readable silhouettes, thick confident dark-plum outlines that vary in weight, rich flat colour shapes with soft painterly shading and visible brush texture, chunky appealing storybook proportions, cute-but-creepy dark fantasy. Night palette: deep indigo and blue-violet shadows, cool silver moonlight, glowing cyan and teal bioluminescence; warm amber is used ONLY for the lantern and things that can be picked up or used. Shadows are rich colours, never grey or black. Original designs only, not characters from those games. No text, no labels, no watermark, no signature.
+```
+
+### 33. Taste icons for cravings (G3)
+
+```
+Match the attached style reference exactly. Game UI icon sheet, each one isolated with space around it on a plain flat dark-indigo background, all the same size, each a small round badge for a food taste: glowing (a soft cyan glowing droplet with sparkles), bitter (a wrinkled dark-green leaf), smoky (curling grey-violet smoke over a tiny ember), warm (a steaming little bowl), sweet (a pale golden honey drop), tart (a split red berry), rich (a glossy dark-blue sap bead). Readable at tiny size, friendly, matching each other. STYLE: art style similar to Cult of the Lamb and Hades: hand-painted 2D game art with bold, instantly readable silhouettes, thick confident dark-plum outlines that vary in weight, rich flat colour shapes with soft painterly shading and visible brush texture, chunky appealing storybook proportions, cute-but-creepy dark fantasy. Night palette: deep indigo and blue-violet shadows, cool silver moonlight, glowing cyan and teal bioluminescence; warm amber is used ONLY for the lantern and things that can be picked up or used. Shadows are rich colours, never grey or black. Original designs only, not characters from those games. No text, no labels, no watermark, no signature.
+```
+
+### 34. Forest materials (G3)
+
+```
+Match the attached style reference exactly. Game item icon sheet, each one isolated with space around it on a plain flat dark-indigo background, each item at the same size: a lump of pale yellow tallow wax wrapped in a leaf, a shard of mirror-glass that reflects a tiny moon, a coil of warm reddish thorn-wire with tiny thorns, a chunk of moonroot heartwood with a faint blue glowing grain. Collectible, satisfying, slightly magical. STYLE: art style similar to Cult of the Lamb and Hades: hand-painted 2D game art with bold, instantly readable silhouettes, thick confident dark-plum outlines that vary in weight, rich flat colour shapes with soft painterly shading and visible brush texture, chunky appealing storybook proportions, cute-but-creepy dark fantasy. Night palette: deep indigo and blue-violet shadows, cool silver moonlight, glowing cyan and teal bioluminescence; warm amber is used ONLY for the lantern and things that can be picked up or used. Shadows are rich colours, never grey or black. Original designs only, not characters from those games. No text, no labels, no watermark, no signature.
+```
+
+### 35. Odile's camp at the Waystone (G3, story)
+
+```
+Match the attached style reference exactly. Game asset sheet of separate objects, each one isolated with space around it on a plain flat dark-indigo background, all from the same high three-quarter top-down view (about 30 degrees down), moonlit from the upper right: a small cold camp stove made of stacked stones with old ash and a dented kettle on it, a rolled-up patched bedroll tied with string, a wooden crate used as a table with a chipped cup on it, a little cloth-wrapped recipe card pinned under a stone, a worn walking stick leaning on a rock. Abandoned a long time ago but cared for once: gentle, a bit sad, not creepy. STYLE: art style similar to Cult of the Lamb and Hades: hand-painted 2D game art with bold, instantly readable silhouettes, thick confident dark-plum outlines that vary in weight, rich flat colour shapes with soft painterly shading and visible brush texture, chunky appealing storybook proportions, cute-but-creepy dark fantasy. Night palette: deep indigo and blue-violet shadows, cool silver moonlight, glowing cyan and teal bioluminescence; warm amber is used ONLY for the lantern and things that can be picked up or used. Shadows are rich colours, never grey or black. Original designs only, not characters from those games. No text, no labels, no watermark, no signature.
+```
+
+### 36. Odile's notes, as found in the forest (G3, story)
+
+```
+Match the attached style reference exactly. Game asset sheet, each one isolated with space around it on a plain flat dark-indigo background: 6 different small folded or torn paper notes as they would be found lying in the forest (one tucked under a stone, one tied to a twig with string, one in a little glass jar, one pinned with a thorn, one half-buried in moss, one wrapped around a tiny brass bell), each with a faint warm amber glint so it reads as something to pick up. Below them, 3 flat close-up views of opened notes on aged paper with scribbled lines suggesting handwriting but no readable letters. STYLE: art style similar to Cult of the Lamb and Hades: hand-painted 2D game art with bold, instantly readable silhouettes, thick confident dark-plum outlines that vary in weight, rich flat colour shapes with soft painterly shading and visible brush texture, chunky appealing storybook proportions, cute-but-creepy dark fantasy. Night palette: deep indigo and blue-violet shadows, cool silver moonlight, glowing cyan and teal bioluminescence; warm amber is used ONLY for the lantern and things that can be picked up or used. Shadows are rich colours, never grey or black. Original designs only, not characters from those games. No text, no labels, no watermark, no signature.
+```
+
+### 37. Ivette's research desk in the home yard (G3)
+
+```
+Match the attached style reference exactly. Game asset, a single object on a plain flat dark-indigo background, from a high three-quarter top-down view (about 30 degrees down): a cluttered outdoor field-research desk belonging to a nervous naturalist: a small folding table under a patched canvas sun-shade, stacks of papers held down by stones, specimen jars with glowing mushrooms, a butterfly net leaning on it, a brass magnifier on a stand, a pinned board of sketches and string, a lit candle in a jar, and a little noticeboard where request slips are pinned. Messy but loved, charming. STYLE: art style similar to Cult of the Lamb and Hades: hand-painted 2D game art with bold, instantly readable silhouettes, thick confident dark-plum outlines that vary in weight, rich flat colour shapes with soft painterly shading and visible brush texture, chunky appealing storybook proportions, cute-but-creepy dark fantasy. Night palette: deep indigo and blue-violet shadows, cool silver moonlight, glowing cyan and teal bioluminescence; warm amber is used ONLY for the lantern and things that can be picked up or used. Shadows are rich colours, never grey or black. Original designs only, not characters from those games. No text, no labels, no watermark, no signature.
+```
+
+### 38. The home yard stations (G3)
+
+```
+Match the attached style reference exactly. Game asset sheet of separate objects, each one isolated with space around it on a plain flat dark-indigo background, all from the same high three-quarter top-down view (about 30 degrees down): a small crooked forager's cottage with a warm lit window and a mossy roof, an old merchant's hand-cart piled with lanterns, baskets and tools (an old cook's shop on wheels), a wooden recipe board with pinned cards, and a forest gate made of two leaning carved posts with a hanging lantern and a path leading into dark trees. STYLE: art style similar to Cult of the Lamb and Hades: hand-painted 2D game art with bold, instantly readable silhouettes, thick confident dark-plum outlines that vary in weight, rich flat colour shapes with soft painterly shading and visible brush texture, chunky appealing storybook proportions, cute-but-creepy dark fantasy. Night palette: deep indigo and blue-violet shadows, cool silver moonlight, glowing cyan and teal bioluminescence; warm amber is used ONLY for the lantern and things that can be picked up or used. Shadows are rich colours, never grey or black. Original designs only, not characters from those games. No text, no labels, no watermark, no signature.
+```
+
+### ART: for the art bucket (rebuilding as real game assets)
+
+### 39. Ground textures, one per area (ART)
+
+```
+Match the attached style reference exactly. Four square seamless tileable ground textures seen from straight above, each in its own tile, no objects: Glowcap Hollow (violet moss with tiny cyan specks and dark soil), Mirror Fen (damp blue-green moss with puddle sheen), Thornwood (fallen red-purple leaves over dark earth), Moonroot Deep (dark blue-violet stone and root litter with faint silver flecks). Flat even lighting, low contrast so objects stand out on top, edges that repeat seamlessly. STYLE: art style similar to Cult of the Lamb and Hades: hand-painted 2D game art with bold, instantly readable silhouettes, thick confident dark-plum outlines that vary in weight, rich flat colour shapes with soft painterly shading and visible brush texture, chunky appealing storybook proportions, cute-but-creepy dark fantasy. Night palette: deep indigo and blue-violet shadows, cool silver moonlight, glowing cyan and teal bioluminescence; warm amber is used ONLY for the lantern and things that can be picked up or used. Shadows are rich colours, never grey or black. Original designs only, not characters from those games. No text, no labels, no watermark, no signature.
+```
+
+### 40. Paths and ground decals (ART)
+
+```
+Match the attached style reference exactly. Game asset sheet, each one isolated with space around it on a plain flat dark-indigo background, seen from a high three-quarter top-down view: 4 pieces of a worn dirt footpath (straight, curve, fork, dead end) with soft edges that blend into moss, 3 moss patches, 3 scatters of pebbles, 2 small puddles reflecting moonlight, a patch of fallen leaves. Soft edges so they can be laid over a ground texture. STYLE: art style similar to Cult of the Lamb and Hades: hand-painted 2D game art with bold, instantly readable silhouettes, thick confident dark-plum outlines that vary in weight, rich flat colour shapes with soft painterly shading and visible brush texture, chunky appealing storybook proportions, cute-but-creepy dark fantasy. Night palette: deep indigo and blue-violet shadows, cool silver moonlight, glowing cyan and teal bioluminescence; warm amber is used ONLY for the lantern and things that can be picked up or used. Shadows are rich colours, never grey or black. Original designs only, not characters from those games. No text, no labels, no watermark, no signature.
+```
+
+### 41. The forager, cut-out rig parts (ART). Attach the forager keeper too
+
+```
+Match the attached style reference exactly. Game character rigging sheet for the attached forager, design kept IDENTICAL. Show her separated into clean cut-out puppet parts laid out on a plain flat dark-indigo background with space between them, for 2D bone animation: head (front), head (side), head (back), hood tip with the bell as a separate piece, torso with cloak, cloak tail, upper and lower arms, mittened hands open and closed, legs in striped leggings, boots, the basket, the staff, the lantern. Then the same character assembled in four views: front, back, side, and a high three-quarter top-down view. Joints drawn with overlap so parts can rotate. STYLE: art style similar to Cult of the Lamb and Hades: hand-painted 2D game art with bold, instantly readable silhouettes, thick confident dark-plum outlines that vary in weight, rich flat colour shapes with soft painterly shading and visible brush texture, chunky appealing storybook proportions, cute-but-creepy dark fantasy. Night palette: deep indigo and blue-violet shadows, cool silver moonlight, glowing cyan and teal bioluminescence; warm amber is used ONLY for the lantern and things that can be picked up or used. Shadows are rich colours, never grey or black. Original designs only, not characters from those games. No text, no labels, no watermark, no signature.
+```
+
+### 42. Creature behaviour sheets for the Almanac (ART + G3)
+
+```
+Match the attached style reference exactly. Game creature sheet, each one isolated with space around it on a plain flat dark-indigo background, side and three-quarter views from a high three-quarter top-down angle: the attached creature (attach one: the Brambleback, the Glasswader, the Lampwick moths or the Gloamjaw) shown in each of its behaviours. Brambleback: calmly grazing, stamping a front foot with head lowered, charging, retreating. Glasswader: wading slowly, stalking a reflection with neck coiled, shrieking with wings up. Lampwick moths: drifting, swarming a lantern, chasing a thrown light. Gloamjaw: lurking with its false lights raised, creeping, recoiling from light. Same design across every pose. STYLE: art style similar to Cult of the Lamb and Hades: hand-painted 2D game art with bold, instantly readable silhouettes, thick confident dark-plum outlines that vary in weight, rich flat colour shapes with soft painterly shading and visible brush texture, chunky appealing storybook proportions, cute-but-creepy dark fantasy. Night palette: deep indigo and blue-violet shadows, cool silver moonlight, glowing cyan and teal bioluminescence; warm amber is used ONLY for the lantern and things that can be picked up or used. Shadows are rich colours, never grey or black. Original designs only, not characters from those games. No text, no labels, no watermark, no signature.
+```
+
+### G4: for the market bucket
+
+### 43. Villager customers (G4)
+
+```
+Match the attached style reference exactly. Character sheet, each one isolated with space around it on a plain flat dark-indigo background: 5 different ordinary village customers of a night market, each front and three-quarter view, chunky storybook proportions, all clearly folk from the same small forest-edge village: a tired lamplighter with a long pole, a round baker in a flour-dusted shawl, a lanky farmer boy holding a lantern, an old woman with a walking stick and a big knitted scarf, a night-watch guard with a too-big helmet. Each with one funny trait. Hungry, friendly faces. STYLE: art style similar to Cult of the Lamb and Hades: hand-painted 2D game art with bold, instantly readable silhouettes, thick confident dark-plum outlines that vary in weight, rich flat colour shapes with soft painterly shading and visible brush texture, chunky appealing storybook proportions, cute-but-creepy dark fantasy. Night palette: deep indigo and blue-violet shadows, cool silver moonlight, glowing cyan and teal bioluminescence; warm amber is used ONLY for the lantern and things that can be picked up or used. Shadows are rich colours, never grey or black. Original designs only, not characters from those games. No text, no labels, no watermark, no signature.
+```
+
+### 44. Spirit customers (G4)
+
+```
+Match the attached style reference exactly. Character sheet, each one isolated with space around it on a plain flat dark-indigo background: 4 small forest spirits who visit a night-market food stall, each front and three-quarter view, cute-but-creepy: a pair of tiny whisperling spirits sharing one stool, a wax-sweating tallowtoad wearing a napkin bib, a shy mossy stump-spirit that hides behind its bowl, and a pale moth-winged spirit with a single glowing eye. They are polite and strange, never scary. STYLE: art style similar to Cult of the Lamb and Hades: hand-painted 2D game art with bold, instantly readable silhouettes, thick confident dark-plum outlines that vary in weight, rich flat colour shapes with soft painterly shading and visible brush texture, chunky appealing storybook proportions, cute-but-creepy dark fantasy. Night palette: deep indigo and blue-violet shadows, cool silver moonlight, glowing cyan and teal bioluminescence; warm amber is used ONLY for the lantern and things that can be picked up or used. Shadows are rich colours, never grey or black. Original designs only, not characters from those games. No text, no labels, no watermark, no signature.
+```
+
+### 45. The Warden Who Visits (G4)
+
+```
+Match the attached style reference exactly. Character sheet on a plain flat dark-indigo background: the attached Hushwarden, a huge blind antlered guardian spirit, now sitting at a night-market stall: hunched gently over a too-small wooden stool, wearing a ridiculously tiny hat balanced between its antlers, holding a little bowl very carefully in enormous hands, moss growing on its back. Front view, three-quarter view, and a pose slowly lifting a spoon. Enormous, silent, gentle. STYLE: art style similar to Cult of the Lamb and Hades: hand-painted 2D game art with bold, instantly readable silhouettes, thick confident dark-plum outlines that vary in weight, rich flat colour shapes with soft painterly shading and visible brush texture, chunky appealing storybook proportions, cute-but-creepy dark fantasy. Night palette: deep indigo and blue-violet shadows, cool silver moonlight, glowing cyan and teal bioluminescence; warm amber is used ONLY for the lantern and things that can be picked up or used. Shadows are rich colours, never grey or black. Original designs only, not characters from those games. No text, no labels, no watermark, no signature.
+```
+
+### 46. Vessa, redesigned around dawnsilk (G4, critic fix)
+
+```
+Match the attached style reference exactly. Character sheet of Vessa, a rival night-market noodle cook, smug and competitive, with a NEW design built around dawnsilk, the pale gold threads the magical forest leaves behind on the road at dawn: she wears a short spinner's work jacket in dawn colours (pale gold, peach, soft rose) with thread-wound wrists, a drop spindle tucked through her hair as a hairpin, a satchel of glowing pale-gold thread, and an apron with a pocket of noodle hooks. Her steaming noodle bowl glows faintly gold. Avoid any specific real-world cultural costume; she belongs to this world. Front, side, three-quarter views and three expressions: smug, insulted, grudging respect. Plain dark-indigo background. STYLE: art style similar to Cult of the Lamb and Hades: hand-painted 2D game art with bold, instantly readable silhouettes, thick confident dark-plum outlines that vary in weight, rich flat colour shapes with soft painterly shading and visible brush texture, chunky appealing storybook proportions, cute-but-creepy dark fantasy. Night palette: deep indigo and blue-violet shadows, cool silver moonlight, glowing cyan and teal bioluminescence; warm amber is used ONLY for the lantern and things that can be picked up or used. Shadows are rich colours, never grey or black. Original designs only, not characters from those games. No text, no labels, no watermark, no signature.
+```
+
+### 47. Pim, creepier (G4, critic fix). Attach the Pim keeper
+
+```
+Match the attached style reference exactly. Character sheet: redesign the attached whisperling spirit Pim to be more cute-but-creepy: keep its size and charm, but give it too-long fingers, a wide grin with tiny pointed teeth, eyes that glow from inside a dark face, a coat sewn from mismatched stolen buttons, and one long antenna with a stolen button dangling from it. Front, three-quarter, and two poses: offering a button with a bow, and sneaking a hand toward a plate. Plain dark-indigo background. STYLE: art style similar to Cult of the Lamb and Hades: hand-painted 2D game art with bold, instantly readable silhouettes, thick confident dark-plum outlines that vary in weight, rich flat colour shapes with soft painterly shading and visible brush texture, chunky appealing storybook proportions, cute-but-creepy dark fantasy. Night palette: deep indigo and blue-violet shadows, cool silver moonlight, glowing cyan and teal bioluminescence; warm amber is used ONLY for the lantern and things that can be picked up or used. Shadows are rich colours, never grey or black. Original designs only, not characters from those games. No text, no labels, no watermark, no signature.
+```
+
+### 48. Market service view from behind the counter (G4)
+
+```
+Match the attached style reference exactly. Game background concept, wide, from just behind a small night-market food stall looking out over the counter at the customers' side: the wooden counter in the foreground with two grill burners and a steamer basket, a hanging warm lantern, a short row of stools across the counter, and beyond them the lantern-lit market lane under a vast hollow tree with other stalls in the distance. Leave empty space above the stools where customers will stand. Cosy, warm, inviting. STYLE: art style similar to Cult of the Lamb and Hades: hand-painted 2D game art with bold, instantly readable silhouettes, thick confident dark-plum outlines that vary in weight, rich flat colour shapes with soft painterly shading and visible brush texture, chunky appealing storybook proportions, cute-but-creepy dark fantasy. Night palette: deep indigo and blue-violet shadows, cool silver moonlight, glowing cyan and teal bioluminescence; warm amber is used ONLY for the lantern and things that can be picked up or used. Shadows are rich colours, never grey or black. Original designs only, not characters from those games. No text, no labels, no watermark, no signature.
+```
+
+---
+
 ## Before keeping any image (critic pass)
 - **Silhouette:** filled solid black, is it still recognisable?
 - **Value:** squint. Is there one focal light, with darker edges?

@@ -1,6 +1,6 @@
 # G-3 plan: the Almanac, Ivette, the story begins, nights that differ, and a deeper market
 
-**Status:** PROPOSED 2026-12-13, rev 2 (owner added a market slice, option A), waiting for approval. Builds on G-2 (built) and the approved lore (D-059, `LORE_AND_DIALOGUE.md`). Placeholder art, as before.
+**Status:** APPROVED 2026-12-13 (rev 2, with both recommendations: the lens needs Ivette's study; at most one Odile note placed per night), building. Builds on G-2 (built) and the approved lore (D-059, `LORE_AND_DIALOGUE.md`). Placeholder art, as before.
 
 ## 1. Goal
 
