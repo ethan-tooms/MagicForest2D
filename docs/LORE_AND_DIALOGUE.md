@@ -1,6 +1,6 @@
 # Night Market Forager: lore and dialogue plan
 
-**Status:** PROPOSED (2026-12-12), for the owner's review. Nothing here is built yet. Names are working names.
+**Status:** APPROVED by the owner 2026-12-13 (D-059), including the six decisions in §7 as proposed. Nothing here is built yet. Names are working names.
 
 Builds on `WORLD_CONCEPTS.md` (the Overwood, the Sporekin, the Threshold Market, the Supper Pact) and keeps its tone dial: cozy, whimsical, mysterious, sometimes unsettling, never grim.
 
@@ -148,7 +148,7 @@ This is a *suggested* ending. Other options (Odile is alive and lost; Odile is a
 
 **Voice rules:** short lines (one breath), no exposition dumps, humour first and the sad thing underneath, and nobody says "Supper Pact" out loud until Act 3.
 
-## 7. Decisions for the owner
+## 7. Decisions (approved 2026-12-13 as proposed)
 
 1. Is **food and sharing as the core**, with light and moon as motifs, the right centre?
 2. **Odile:** the mentor's lost partner and the reason you have the stall. Keep, rename, or change?

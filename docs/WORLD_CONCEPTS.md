@@ -1,6 +1,6 @@
 # Night Market Forager — World, Ecology & Tone Concepts
 
-**Story, cast roles and dialogue:** see `LORE_AND_DIALOGUE.md` (proposed 2026-12-12).
+**Story, cast roles and dialogue:** see `LORE_AND_DIALOGUE.md` (approved 2026-12-13, D-059).
 
 **Status:** CONCEPTS — Proposed, awaiting design approval (D-013, D-015 to D-018). Names are working names.
 
