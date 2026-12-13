@@ -64,7 +64,7 @@ Done before any G-4 animation, at the owner's request ("research animating skill
 | Forager | Painted frame sheets, 5 views mirrored to 8 (D-037), plus the owner's rig parts sheet | Keep the frames. Carried dishes ride above the hands on a **follow spring** (drag on starts and stops, settle on stops). The parts sheet is for the art bucket's rig upgrade, sampled before it's used |
 | Pim | 5 drawn poses (stand, walk, carry, coin, **sitting on a stool**) | **Cel pose swaps** for the acting beats, plus a quick **hop-walk** on arcs (light spring). **Ears on a 2-bone Skeleton2D deform** for drag, a blink, and squash on landings |
 | Tallowtoads | 5 poses (sit, front, side, tongue, being held) | **Hops**: anticipation squash, stretch in the air, a hard landing with squash and settle. The candle flames on a spring (they lag on hops). Pose swaps for eating |
-| The Warden | 4 poses (stand, eating, low, turn) | **Slow and heavy**: a long-arc glide walk with a small, low-frequency body bob. **Moss and antlers drag**, high damping. Eating is a slow head-dip cycle |
+| The Warden | 4 poses (stand, eating, low, turn) | **Slow and heavy**: a long-arc glide walk with a small, low-frequency body bob. **Ear-fronds and moss drag**, high damping (redesign without antlers, prompt 55). Eating is a slow head-dip cycle |
 | Folk | None yet (prompt 43) | Greybox until art exists. No effort on animating placeholders |
 
 **The quality gate (sample first).** Pim is animated first: walk in, sit, order, eat, pay, leave.

@@ -169,7 +169,7 @@ The owner asked that any animating be researched first. The research and the rul
 | **The forager** | Keeps its painted frames. A carried dish (or tray) rides on a **follow spring**: it drags as you start, settles as you stop |
 | **Pim** | Pose swaps from the 5 drawn poses for the acting beats (sit, order, eat, coin, leave); a quick **hop-walk** on arcs; **ears on a Skeleton2D deform** that drag; a blink |
 | **The Tallowtoads** | Hops with an anticipation squash, stretch in the air, a hard landing and a settle; the **candle flames lag** on a spring; tongue and eat poses |
-| **The Warden** | Slow and heavy: a long-arc glide, a low-frequency bob, **moss and antlers drag** with high damping, a slow head-dip when eating |
+| **The Warden** | Slow and heavy: a long-arc glide, a low-frequency bob, **ear-fronds and moss drag** with high damping (the Warden is being redesigned without antlers: prompt 55), a slow head-dip when eating |
 
 **Rev 3 (2026-12-13, owner, during the build): real skeletal rigs for every character.**
 - The first Pim sample squashed and warped the whole pose painting. The owner: "pim is just an animated image, pim is going to need an actual skeleton rig and so will any other character we use".
