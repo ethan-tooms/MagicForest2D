@@ -16,3 +16,6 @@ Thumbs.db
 /tools/art/paintkit/_cache/
 __pycache__/
 *.pyc
+
+# tools/art/record_rig.sh writes this for one capture run and deletes it
+game/override.cfg

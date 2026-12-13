@@ -1,0 +1,326 @@
+{
+ "hood_front": {
+  "size": [
+   202,
+   193
+  ],
+  "origin": [
+   721,
+   132
+  ],
+  "scale": 1.0,
+  "flip": false
+ },
+ "bell": {
+  "size": [
+   41,
+   35
+  ],
+  "origin": [
+   710,
+   184
+  ],
+  "scale": 1.0,
+  "flip": false
+ },
+ "face_front": {
+  "size": [
+   119,
+   116
+  ],
+  "origin": [
+   780,
+   206
+  ],
+  "scale": 1.0,
+  "flip": false
+ },
+ "eyes_closed": {
+  "size": [
+   119,
+   116
+  ],
+  "origin": [
+   780,
+   206
+  ],
+  "scale": 1.0,
+  "flip": false
+ },
+ "eyes_happy": {
+  "size": [
+   119,
+   116
+  ],
+  "origin": [
+   780,
+   206
+  ],
+  "scale": 1.0,
+  "flip": false
+ },
+ "eyes_half": {
+  "size": [
+   119,
+   116
+  ],
+  "origin": [
+   780,
+   206
+  ],
+  "scale": 1.0,
+  "flip": false
+ },
+ "torso_front": {
+  "size": [
+   122,
+   156
+  ],
+  "origin": [
+   59,
+   262
+  ],
+  "scale": 0.83,
+  "flip": false
+ },
+ "scarf": {
+  "size": [
+   101,
+   84
+  ],
+  "origin": [
+   73,
+   262
+  ],
+  "scale": 0.83,
+  "flip": false
+ },
+ "cloak": {
+  "size": [
+   127,
+   148
+  ],
+  "origin": [
+   222,
+   273
+  ],
+  "scale": 0.83,
+  "flip": false
+ },
+ "arm_l": {
+  "size": [
+   45,
+   83
+  ],
+  "origin": [
+   385,
+   273
+  ],
+  "scale": 0.83,
+  "flip": false
+ },
+ "arm_r": {
+  "size": [
+   46,
+   78
+  ],
+  "origin": [
+   472,
+   273
+  ],
+  "scale": 0.83,
+  "flip": false
+ },
+ "mitten_open_l": {
+  "size": [
+   43,
+   49
+  ],
+  "origin": [
+   385,
+   372
+  ],
+  "scale": 0.83,
+  "flip": false
+ },
+ "mitten_open_r": {
+  "size": [
+   42,
+   49
+  ],
+  "origin": [
+   491,
+   367
+  ],
+  "scale": 0.83,
+  "flip": false
+ },
+ "mitten_fist_l": {
+  "size": [
+   51,
+   52
+  ],
+  "origin": [
+   244,
+   467
+  ],
+  "scale": 0.83,
+  "flip": false
+ },
+ "mitten_fist_r": {
+  "size": [
+   46,
+   51
+  ],
+  "origin": [
+   310,
+   470
+  ],
+  "scale": 0.83,
+  "flip": false
+ },
+ "leg_l": {
+  "size": [
+   54,
+   120
+  ],
+  "origin": [
+   50,
+   479
+  ],
+  "scale": 0.83,
+  "flip": false
+ },
+ "leg_r": {
+  "size": [
+   56,
+   121
+  ],
+  "origin": [
+   156,
+   478
+  ],
+  "scale": 0.83,
+  "flip": false
+ },
+ "leg3q_l": {
+  "size": [
+   69,
+   160
+  ],
+  "origin": [
+   27,
+   643
+  ],
+  "scale": 0.83,
+  "flip": false
+ },
+ "leg3q_r": {
+  "size": [
+   71,
+   155
+  ],
+  "origin": [
+   164,
+   642
+  ],
+  "scale": 0.83,
+  "flip": false
+ },
+ "basket": {
+  "size": [
+   118,
+   134
+  ],
+  "origin": [
+   424,
+   445
+  ],
+  "scale": 0.83,
+  "flip": false
+ },
+ "staff": {
+  "size": [
+   93,
+   293
+  ],
+  "origin": [
+   578,
+   269
+  ],
+  "scale": 0.83,
+  "flip": false
+ },
+ "lantern": {
+  "size": [
+   71,
+   152
+  ],
+  "origin": [
+   644,
+   387
+  ],
+  "scale": 0.83,
+  "flip": false
+ },
+ "head_front": {
+  "size": [
+   135,
+   120
+  ],
+  "origin": [
+   32,
+   83
+  ],
+  "scale": 0.83,
+  "flip": false
+ },
+ "head_side": {
+  "size": [
+   108,
+   118
+  ],
+  "origin": [
+   226,
+   88
+  ],
+  "scale": 0.83,
+  "flip": false
+ },
+ "head_back": {
+  "size": [
+   110,
+   111
+  ],
+  "origin": [
+   370,
+   91
+  ],
+  "scale": 0.83,
+  "flip": false
+ },
+ "hood_back": {
+  "size": [
+   154,
+   180
+  ],
+  "origin": [
+   940,
+   134
+  ],
+  "scale": 1.0,
+  "flip": false
+ },
+ "bell_back": {
+  "size": [
+   41,
+   34
+  ],
+  "origin": [
+   1070,
+   181
+  ],
+  "scale": 1.0,
+  "flip": false
+ }
+}

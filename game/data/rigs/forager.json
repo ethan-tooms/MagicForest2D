@@ -1,0 +1,84 @@
+{
+ "_doc": "Rig for the forager (format: docs/art/RIG_PIPELINE.md). Bones are placed in REF space: pixels of the front reference view on the part sheet (docs/art/generated/forager rig.png), so a joint is read straight off the painting. ref_origin is the point between the feet; the rig's local origin. Parts give sheet_pivot: the sheet pixel (on the part as painted) that sits on the bone's joint. l/r = screen side in the front view.",
+ "name": "forager",
+ "parts_dir": "res://assets/rigs/forager",
+ "ref_origin": [846, 555],
+ "clips": ["humanoid"],
+ "auto_blink": {"group": "eyes", "open": "open", "steps": [["half", 0.034], ["closed", 0.067], ["half", 0.05]], "every": [2.2, 5.0]},
+
+ "bones": [
+  {"name": "root",       "ref": [846, 555]},
+  {"name": "hips",       "parent": "root",  "ref": [846, 440]},
+  {"name": "leg_l",      "parent": "root",  "ref": [814, 441]},
+  {"name": "leg_r",      "parent": "root",  "ref": [876, 441]},
+  {"name": "cloak_hem",  "parent": "hips",  "ref": [846, 432]},
+  {"name": "chest",      "parent": "hips",  "ref": [846, 368]},
+  {"name": "head",       "parent": "chest", "ref": [846, 316]},
+  {"name": "hood_base",  "parent": "head",  "ref": [818, 178]},
+  {"name": "hood_tip",   "parent": "hood_base", "ref": [770, 160]},
+  {"name": "bell",       "parent": "hood_tip",  "ref": [731, 186]},
+  {"name": "hood_b_base","parent": "head",  "ref": [852, 160]},
+  {"name": "hood_b_tip", "parent": "hood_b_base", "ref": [822, 152]},
+  {"name": "bell_back",  "parent": "hood_b_tip",  "ref": [801, 182]},
+  {"name": "basket",     "parent": "chest", "ref": [792, 318]},
+  {"name": "arm_l",      "parent": "chest", "ref": [812, 331]},
+  {"name": "elbow_l",    "parent": "arm_l", "ref": [805, 364]},
+  {"name": "hand_l",     "parent": "elbow_l", "ref": [799, 397]},
+  {"name": "arm_r",      "parent": "chest", "ref": [880, 331]},
+  {"name": "elbow_r",    "parent": "arm_r", "ref": [886, 363]},
+  {"name": "hand_r",     "parent": "elbow_r", "ref": [892, 394]},
+  {"name": "lantern",    "parent": "hand_r", "ref": [892, 416]},
+  {"name": "prop",       "parent": "chest", "ref": [846, 340]}
+ ],
+
+ "parts": [
+  {"name": "basket",   "tex": "basket",      "bone": "basket", "sheet_pivot": [548, 498], "scale": 0.62, "rot": -6, "z": 0},
+  {"name": "cloak",    "tex": "cloak",       "bone": "chest",  "sheet_pivot": [288, 332], "scale": 1.08, "z": 1,
+   "skin": {"mode": "chain", "bones": ["chest", "cloak_hem"], "blend": 70, "step": 12}},
+  {"name": "leg_l",    "tex": "leg_l",       "bone": "leg_l",  "sheet_pivot": [92, 486], "z": 2},
+  {"name": "leg_r",    "tex": "leg_r",       "bone": "leg_r",  "sheet_pivot": [178, 485], "z": 2},
+  {"name": "torso",    "tex": "torso_front", "bone": "chest",  "sheet_pivot": [134.5, 334], "z": 3, "view": "front",
+   "skin": {"mode": "chain", "bones": ["chest", "hips"], "blend": 60, "step": 10}},
+  {"name": "face",     "tex": "face_front",  "bone": "head",   "sheet_pivot": [846, 316], "z": 4, "view": "front"},
+  {"name": "eyes_closed", "tex": "eyes_closed", "bone": "head", "sheet_pivot": [846, 316], "z": 5, "view": "front", "group": "eyes", "state": "closed"},
+  {"name": "eyes_half",   "tex": "eyes_half",   "bone": "head", "sheet_pivot": [846, 316], "z": 5, "view": "front", "group": "eyes", "state": "half"},
+  {"name": "eyes_happy",  "tex": "eyes_happy",  "bone": "head", "sheet_pivot": [846, 316], "z": 5, "view": "front", "group": "eyes", "state": "happy"},
+  {"name": "arm_l",    "tex": "arm_l",       "bone": "arm_l",  "sheet_pivot": [413, 283], "z": 6,
+   "skin": {"mode": "chain", "bones": ["arm_l", "elbow_l"], "blend": 16, "step": 6}},
+  {"name": "arm_r",    "tex": "arm_r",       "bone": "arm_r",  "sheet_pivot": [489, 283], "z": 6,
+   "skin": {"mode": "chain", "bones": ["arm_r", "elbow_r"], "blend": 16, "step": 6}},
+  {"name": "lantern",  "tex": "lantern",     "bone": "lantern", "sheet_pivot": [687, 392], "scale": 0.5, "z": 7, "group": "lantern", "state": "on"},
+  {"name": "fist_l",   "tex": "mitten_fist_l", "bone": "hand_l", "sheet_pivot": [269, 479], "z": 8, "group": "hand_l", "state": "fist"},
+  {"name": "open_l",   "tex": "mitten_open_l", "bone": "hand_l", "sheet_pivot": [410, 383], "z": 8, "group": "hand_l", "state": "open"},
+  {"name": "fist_r",   "tex": "mitten_fist_r", "bone": "hand_r", "sheet_pivot": [337, 481], "z": 8, "group": "hand_r", "state": "fist"},
+  {"name": "open_r",   "tex": "mitten_open_r", "bone": "hand_r", "sheet_pivot": [513, 378], "z": 8, "group": "hand_r", "state": "open"},
+  {"name": "scarf",    "tex": "scarf",       "bone": "chest",  "sheet_pivot": [134.5, 334], "z": 9, "view": "front"},
+  {"name": "hood",     "tex": "hood_front",  "bone": "head",   "sheet_pivot": [846, 316], "z": 10, "view": "front",
+   "skin": {"mode": "radial", "base": "head", "bones": [["hood_base", 44], ["hood_tip", 40]], "step": 9}},
+  {"name": "bell",     "tex": "bell",        "bone": "bell",   "sheet_pivot": [730, 188], "z": 11, "view": "front"},
+  {"name": "hood_back","tex": "hood_back",   "bone": "head",   "sheet_pivot": [1043, 318], "z": 10, "view": "back", "flip": true,
+   "skin": {"mode": "radial", "base": "head", "bones": [["hood_b_base", 40], ["hood_b_tip", 34]], "step": 9}},
+  {"name": "bell_back","tex": "bell_back",   "bone": "bell_back", "sheet_pivot": [1090, 184], "z": 11, "view": "back", "flip": true}
+ ],
+
+ "groups": {"eyes": "open", "hand_l": "fist", "hand_r": "fist", "lantern": "on"},
+
+ "views": {
+  "front": {},
+  "back": {"mirror": true, "bone_offset": {"basket": [58, 34]}, "part_scale": {"basket": 0.74}, "z": {"basket": 12, "cloak": 5, "arm_l": 2, "arm_r": 2, "fist_l": 3, "open_l": 3, "fist_r": 3, "open_r": 3, "lantern": 3},
+           "_note": "seen from behind the body is mirrored, so her lantern hand stays her own left; the basket rides on the cloak"}
+ },
+
+ "springs": [
+  {"bone": "hood_base", "mode": "jiggle",   "freq": 2.4, "damp": 0.32, "limit": 22, "gain": 1.0},
+  {"bone": "hood_tip",  "mode": "jiggle",   "freq": 2.9, "damp": 0.3,  "limit": 24, "gain": 1.0},
+  {"bone": "bell",      "mode": "pendulum", "freq": 3.4, "damp": 0.3,  "limit": 34},
+  {"bone": "hood_b_base", "mode": "jiggle", "freq": 2.4, "damp": 0.32, "limit": 22},
+  {"bone": "hood_b_tip",  "mode": "jiggle", "freq": 2.9, "damp": 0.28, "limit": 30},
+  {"bone": "bell_back", "mode": "pendulum", "freq": 3.4, "damp": 0.3,  "limit": 34},
+  {"bone": "basket",    "mode": "jiggle",   "freq": 3.2, "damp": 0.42, "limit": 12, "len": 60},
+  {"bone": "lantern",   "mode": "pendulum", "freq": 1.7, "damp": 0.16, "limit": 40, "len": 60},
+  {"bone": "cloak_hem", "mode": "lag",      "freq": 3.0, "damp": 0.42, "limit": 9},
+  {"bone": "prop",      "mode": "lag",      "freq": 5.5, "damp": 0.45, "limit": 6}
+ ]
+}
