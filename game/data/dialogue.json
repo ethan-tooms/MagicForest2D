@@ -474,6 +474,129 @@
    "trigger": "note_found",
    "speaker": "forager",
    "text": "Another one of Odile's notes. Into the Almanac with it."
+  },
+  {
+   "id": "reg_pim_in",
+   "trigger": "regular_arrives_pim",
+   "speaker": "pim",
+   "text": "Pim slips onto a stool, ears first. \"Something that glows... not the bitter kind. Pim remembers bitter.\""
+  },
+  {
+   "id": "reg_toad_in",
+   "trigger": "regular_arrives_toad",
+   "speaker": "narrator",
+   "text": "Two Tallowtoads waddle in, dripping wax, and settle side by side. They will want the same thing. They always want the same thing."
+  },
+  {
+   "id": "reg_warden_in",
+   "trigger": "regular_arrives_warden",
+   "speaker": "narrator",
+   "text": "The Warden ducks under the lanterns and lowers itself onto two stools. The whole market goes quiet and polite."
+  },
+  {
+   "id": "kin_pim_1",
+   "trigger": "kin_pim_1",
+   "speaker": "pim",
+   "text": "\"You keep the plates warm for Pim. Pim noticed.\"",
+   "once": true
+  },
+  {
+   "id": "kin_pim_2",
+   "trigger": "kin_pim_2",
+   "speaker": "pim",
+   "text": "\"Pim told the others. Pim says the food here is only a little bit cursed.\"",
+   "once": true
+  },
+  {
+   "id": "kin_pim_3",
+   "trigger": "kin_pim_3",
+   "speaker": "pim",
+   "text": "\"Pim could carry plates! Pim would only eat some of them.\"",
+   "once": true
+  },
+  {
+   "id": "kin_pim_4",
+   "trigger": "kin_pim_4",
+   "speaker": "pim",
+   "text": "\"Before the quiet, spirits ate here every night. Then someone forgot the song.\"",
+   "once": true
+  },
+  {
+   "id": "kin_pim_5",
+   "trigger": "kin_pim_5",
+   "speaker": "pim",
+   "text": "Pim hums a few bars of an old tune, then presses a button into your hand. \"That's a piece of the Pact song. Don't lose it.\"",
+   "once": true
+  },
+  {
+   "id": "kin_toad_1",
+   "trigger": "kin_toad_1",
+   "speaker": "narrator",
+   "text": "The Toads blink at you in unison. It feels like approval.",
+   "once": true
+  },
+  {
+   "id": "kin_toad_2",
+   "trigger": "kin_toad_2",
+   "speaker": "narrator",
+   "text": "The Toads have started saving you the good stool.",
+   "once": true
+  },
+  {
+   "id": "kin_toad_3",
+   "trigger": "kin_toad_3",
+   "speaker": "narrator",
+   "text": "One Toad nudges an apron toward you with its nose. It wants to help. The other wants to supervise.",
+   "once": true
+  },
+  {
+   "id": "kin_toad_4",
+   "trigger": "kin_toad_4",
+   "speaker": "narrator",
+   "text": "The Toads gurgle a long story about the night the candles went out across the whole market.",
+   "once": true
+  },
+  {
+   "id": "kin_toad_5",
+   "trigger": "kin_toad_5",
+   "speaker": "narrator",
+   "text": "The Toads leave a lump of tallow wrapped around a scrap of paper: a smoky-free recipe, written in wax.",
+   "once": true
+  },
+  {
+   "id": "kin_warden_1",
+   "trigger": "kin_warden_1",
+   "speaker": "narrator",
+   "text": "The Warden turns its great head toward the stove and holds still, listening to you cook.",
+   "once": true
+  },
+  {
+   "id": "kin_warden_2",
+   "trigger": "kin_warden_2",
+   "speaker": "narrator",
+   "text": "The Warden comes a little earlier now, and waits outside until the first lantern is lit.",
+   "once": true
+  },
+  {
+   "id": "kin_warden_3",
+   "trigger": "kin_warden_3",
+   "speaker": "narrator",
+   "text": "The Warden sets one enormous hand flat on the counter, gently. An offer of help.",
+   "once": true
+  },
+  {
+   "id": "kin_warden_4",
+   "trigger": "kin_warden_4",
+   "speaker": "narrator",
+   "text": "In the moss on the Warden's back, you find a pressed flower from a grove nobody has seen in years.",
+   "once": true
+  },
+  {
+   "id": "kin_warden_5",
+   "trigger": "kin_warden_5",
+   "speaker": "narrator",
+   "text": "The Warden leaves a bundle of its own moss, folded like a tea parcel. It smells of rain and very old trees.",
+   "once": true
   }
  ],
  "scenes": {

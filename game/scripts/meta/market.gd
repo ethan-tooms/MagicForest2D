@@ -69,6 +69,10 @@ var _carry: Node2D
 var _carry_spring := Spring2.new(5.0, 0.55)     # ANIMATION_RESEARCH: the carried dish drags and settles
 var _t := 0.0
 var _bot_cd := 0.0
+var pot := {}                        # G-4 §5: {recipe, prog, q, since, bowls, burnt}; empty = idle
+var calm_t := 0.0                    # the Warden's moss tea: everyone waits calmer for a while
+var spirits_tonight: Array = []      # regulars who've come tonight (each comes once)
+var kin_log: Array = []              # [who, delta] tonight, for the close panel and the probes
 var _choosing = null                 # the craving customer whose dish you're picking (W/S, E confirms, Esc backs off)
 
 
@@ -142,6 +146,18 @@ func n_seats() -> int:
 	return int(Progress.gear_value("awning"))      # G-4: the awning line is Tables now: 4 / 6 / 8 seats (D-072)
 
 
+func has_pot() -> bool:
+	return int(Progress.gear.get("pot", 0)) > 0
+
+
+func is_pot(r: String) -> bool:
+	return String(Progress.recipe(r)["tech"]) == "pot"
+
+
+func dish_tex(r: String) -> Texture2D:
+	return load("res://assets/icons/dishes/%s.png" % String(Progress.recipe(r).get("icon", r)))
+
+
 func max_menu() -> int:
 	return int(Progress.gear_value("menu_board")) if Progress.E["gear"].has("menu_board") else int(M["max_menu"])
 
@@ -175,6 +191,8 @@ func _build_scene() -> void:
 	for st in [{"id": "stove", "title": "Stove", "pos": STOVE}, {"id": "pass", "title": "Pass", "pos": PASS},
 			{"id": "board", "title": "Menu board", "pos": BOARD}]:
 		stall.add_station(st)
+	if has_pot():
+		stall.add_station({"id": "pot", "title": "Simmer pot", "pos": POT})
 	_add_board_art()
 	_add_pass_art()
 	# tables and seats
@@ -293,7 +311,13 @@ func _toggle(r: String, swap := false) -> void:
 		if swap and _locked(r):
 			return
 		menu.erase(r)
-	elif menu.size() < max_menu():
+	elif is_pot(r):                              # the pot dish has its own slot (one at a time)
+		if not has_pot() or menu.any(func(x): return is_pot(x)):
+			return
+		menu.append(r)
+		if swap:
+			swaps += 1
+	elif menu.filter(func(x): return not is_pot(x)).size() < max_menu():
 		menu.append(r)
 		if swap:
 			swaps += 1
@@ -350,13 +374,28 @@ func auto_menu() -> void:
 	"""Probe/capture: the best-paying dishes the pantry can make."""
 	var known: Array = Progress.recipes_known.filter(func(r): return Progress.servings(r) > 0)
 	known.sort_custom(func(a, b): return Progress.dish_price(a) > Progress.dish_price(b))
-	menu = known.slice(0, max_menu())
+	var plain: Array = known.filter(func(r): return not is_pot(r))
+	menu = plain.slice(0, max_menu())
+	var pots: Array = known.filter(func(r): return is_pot(r) and has_pot())
+	if not pots.is_empty():
+		menu.append(pots[0])
 	_open()
 
 
 # ------------------------------------------------------------------ 2. customers
 func _makeable() -> Array:
-	return menu.filter(func(r): return Progress.servings(r) > 0)
+	return menu.filter(func(r): return _can_serve(r))
+
+
+func _can_serve(r: String) -> bool:
+	if is_pot(r):
+		return has_pot() and ((not pot.is_empty() and String(pot["recipe"]) == r and int(pot["bowls"]) > _pot_claimed(r))
+			or (pot.is_empty() and Progress.servings(r) > 0))
+	return Progress.servings(r) > 0
+
+
+func _pot_claimed(r: String) -> int:
+	return tickets.filter(func(c): return String(c["recipe"]) == r).size()
 
 
 func _craving_share() -> float:
@@ -429,14 +468,17 @@ func _spawn_customer() -> void:
 		return
 	var type := "villager"
 	var awn := int(Progress.gear.get("awning", 0))
-	var pim_k := 1.5 if Conditions.moon(Progress.day) == "full" else 1.0
+	var full_k := 1.5 if Conditions.moon(Progress.day) == "full" else 1.0
 	if not ivette_done and Progress.flag("met_ivette") and Progress.day % int(M.get("ivette_every_days", 7)) == 0:
 		type = "ivette"
 		ivette_done = true
-	elif not pim_done and Progress.day >= int(M["pim_from_day"]) and randf() < float(M["pim_chance"]) * 3.0 * pim_k:
-		type = "pim"
-		pim_done = true
-	elif randf() < float(M["owl_share"][awn]) * Conditions.owl_k():
+	elif randf() < spirit_share() * full_k * (2.0 if spirits_tonight.is_empty() else 1.0):
+		var who := _pick_spirit()
+		if who != "":
+			pim_done = pim_done or who == "pim"
+			_spawn_spirit(who)
+			return
+	if type == "villager" and randf() < float(M["owl_share"][awn]) * Conditions.owl_k():
 		type = "owl"
 	var craving := {}
 	if (type == "ivette" or (type != "pim" and randf() < _craving_share())) and not known.is_empty():
@@ -472,8 +514,11 @@ func _make_customer_node(c: Dictionary) -> void:
 	n.add_child(body)
 	match String(c["type"]):
 		"pim":
-			var sp := stall._kit_sprite(body, SPIRITS + "pim/stand.png", 120.0)
-			c["sprite"] = sp
+			c["sprite"] = stall._kit_sprite(body, SPIRITS + "pim/stand.png", 120.0)
+		"toad":
+			c["sprite"] = stall._kit_sprite(body, SPIRITS + "toad/front.png", 118.0)
+		"warden":
+			c["sprite"] = stall._kit_sprite(body, SPIRITS + "warden/walk.png", 300.0)     # placeholder: redesign pending (prompt 55)
 		"ivette":
 			var tex := TextureRect.new()
 			tex.texture = load("res://assets/portraits/ivette.png")
@@ -548,13 +593,13 @@ func _update_bubble(c: Dictionary) -> void:
 					Progress.recipe(ch)["name"] if ch != "" and c.get("choosing", false) else ("nothing on the menu" if not ok else "")]
 				if not ok:
 					lab.add_theme_color_override("font_color", UIKit.BAD)
-				icon.texture = load("res://assets/icons/dishes/%s.png" % ch) if ch != "" and c.get("choosing", false) else null
+				icon.texture = dish_tex(ch) if ch != "" and c.get("choosing", false) else null
 		"wait":
 			lab.text = String(Progress.recipe(c["recipe"])["name"])
-			icon.texture = load("res://assets/icons/dishes/%s.png" % c["recipe"])
+			icon.texture = dish_tex(String(c["recipe"]))
 		"eat":
 			lab.text = "Mm..."
-			icon.texture = load("res://assets/icons/dishes/%s.png" % c["recipe"])
+			icon.texture = dish_tex(String(c["recipe"]))
 
 
 func cycle_choice(dir: int) -> void:
@@ -601,6 +646,7 @@ func act(id: String) -> void:
 	match id:
 		"stove": _act_stove()
 		"pass": _act_pass()
+		"pot": _act_pot()
 		"board":
 			if last_orders:
 				_say_toast("Too late to change the menu tonight")
@@ -624,12 +670,15 @@ func _act_seat(c: Dictionary) -> void:
 			if not c["craving"].is_empty() and (r == "" or not fits(c["craving"], r)):
 				_say_toast("Nothing on the menu fits: swap a dish at the board")
 				return
-			if r == "" or Progress.servings(r) <= 0:
+			if r == "" or not _can_serve(r):
 				_say_toast("You're out of %s: swap it at the board" % (Progress.recipe(r)["name"] if r != "" else "that"))
 				return
 			c["recipe"] = r
-			for ing in Progress.recipe(r)["needs"]:
-				c["items"].append_array(Progress.take_from_pantry(ing, int(Progress.recipe(r)["needs"][ing])))
+			if is_pot(r):
+				c["cooked"] = true                # a bowl from the pot (its ingredients went in when you started it)
+			else:
+				for ing in Progress.recipe(r)["needs"]:
+					c["items"].append_array(Progress.take_from_pantry(ing, int(Progress.recipe(r)["needs"][ing])))
 			c["state"] = "wait"
 			c["patience"] = c["max"]              # they relax once they've ordered
 			tickets.append(c)
@@ -670,7 +719,7 @@ func _act_stove() -> void:
 		_say_toast("Every burner is busy")
 		return
 	for c in tickets:                           # the oldest ticket nobody's cooking yet
-		if not c["cooked"] and not _covered(c):
+		if not c["cooked"] and not _covered(c) and not is_pot(String(c["recipe"])):
 			c["cooked"] = true
 			_light_burner(burners[free], String(c["recipe"]), c, c["items"])
 			c["items"] = []
@@ -688,6 +737,8 @@ func _covered(c: Dictionary) -> bool:
 	for d in pass_dishes + hands:
 		if String(d["recipe"]) == r:
 			have += 1
+	if not pot.is_empty() and String(pot["recipe"]) == r:
+		have += int(pot["bowls"])
 	var before := 0
 	for t in tickets:
 		if t == c:
@@ -702,6 +753,10 @@ func start_shelf() -> void:
 	var opts := _makeable()
 	if opts.is_empty():
 		_say_toast("Nothing to cook")
+		return
+	opts = opts.filter(func(x): return not is_pot(x))
+	if opts.is_empty():
+		_say_toast("The pot dish is cooked at the pot")
 		return
 	var r: String = opts[clampi(shelf_pick, 0, opts.size() - 1)]
 	for b in burners:
@@ -732,6 +787,214 @@ func _act_pass() -> void:
 		_draw_pass()
 		return
 	_say_toast("Nothing on the pass")
+
+
+# ------------------------------------------------------------------ G-4 §5: the simmer pot
+func _act_pot() -> void:
+	if pot.is_empty():
+		var rs: Array = menu.filter(func(r): return is_pot(r))
+		if rs.is_empty():
+			_say_toast("Put a pot dish on the menu at the board first")
+			return
+		var r := String(rs[0])
+		if Progress.servings(r) <= 0:
+			_say_toast("Not enough for a pot of %s" % Progress.recipe(r)["name"])
+			return
+		var q := 0.0
+		var n := 0
+		for ing in Progress.recipe(r)["needs"]:
+			for it in Progress.take_from_pantry(ing, int(Progress.recipe(r)["needs"][ing])):
+				q += float(it["q"])
+				n += 1
+		var bowls := int(Progress.recipe(r).get("bowls", 3)) + (1 if int(Progress.mastery.get(r, 0)) >= 3 else 0)
+		pot = {"recipe": r, "prog": 0.0, "q": q / maxf(1.0, n) * 0.85, "since": 0.0, "bowls": bowls, "ready": false, "t": 0.0}
+		_say_toast("A pot of %s on: stir it on the pulse (E)" % Progress.recipe(r)["name"])
+		return
+	if not pot["ready"]:
+		var ph := fmod(float(pot["t"]), float(M["pot_pulse_s"])) / float(M["pot_pulse_s"])
+		var on_beat := ph < 0.18 or ph > 0.88
+		pot["q"] = clampf(float(pot["q"]) + (0.05 if on_beat else -0.03), 0.05, 1.0)
+		pot["since"] = 0.0
+		_say_toast("A good stir" if on_beat else "Off the beat")
+		return
+	if int(pot["bowls"]) <= 0:
+		pot = {}
+		_act_pot()
+		return
+	if hands.size() >= carry_max():
+		_say_toast("Your hands are full")
+		return
+	hands.append({"recipe": String(pot["recipe"]), "q": float(pot["q"]), "t": 0.0})
+	pot["bowls"] = int(pot["bowls"]) - 1
+	_draw_carry()
+	if int(pot["bowls"]) <= 0:
+		_say_toast("The pot's empty")
+		pot = {}
+
+
+func _tick_pot(delta: float) -> void:
+	if pot.is_empty():
+		return
+	pot["t"] = float(pot["t"]) + delta
+	if pot["ready"]:
+		return
+	pot["prog"] = float(pot["prog"]) + delta / float(M["pot_s"])
+	pot["since"] = float(pot["since"]) + delta
+	if float(pot["since"]) > float(M["pot_catch_s"]):
+		pot["q"] = maxf(0.05, float(pot["q"]) - delta * 0.08)      # catching on the bottom
+	if float(pot["since"]) > float(M["pot_burn_s"]):
+		_say_toast("The pot burnt!")
+		pot = {}
+		return
+	if float(pot["prog"]) >= 1.0:
+		pot["ready"] = true
+		_say_toast("The pot's ready: E at the pot ladles a bowl")
+
+
+# ------------------------------------------------------------------ G-4 §4: spirit regulars and Kinship
+const REGULARS := ["pim", "toad", "warden"]
+const REG_NAMES := {"pim": "Pim", "toad": "the Tallowtoads", "warden": "the Warden"}
+
+
+func _eligible_spirits() -> Array:
+	var out: Array = []
+	if not "pim" in spirits_tonight and Progress.day >= int(M["pim_from_day"]):
+		out.append("pim")
+	if not "toad" in spirits_tonight and Progress.flag("met_ivette"):
+		out.append("toad")
+	if not "warden" in spirits_tonight and Progress.flag("act3"):
+		out.append("warden")
+	return out
+
+
+func spirit_share() -> float:
+	"""D-075: the Pact returning. Total Kinship raises the spirit share of customers from a trickle to ~35%."""
+	var k := clampf(Progress.total_hearts() / 9.0, 0.0, 1.0)
+	return lerpf(float(M["spirit_share_base"]), float(M["spirit_share_max"]), k)
+
+
+func regular_ok(who: String, r: String) -> bool:
+	"""What each regular won't eat."""
+	match who:
+		"pim": return not "bitter" in Progress.recipe_tags(r)
+		"toad": return not "smoky" in Progress.recipe_tags(r)
+		"warden":
+			for ing in Progress.recipe(r)["needs"]:
+				if String(Progress.E["ingredients"][ing].get("area", "")) == "thorn":
+					return false
+			return true
+	return true
+
+
+func _free_table() -> int:
+	for t in range(0, seats.size() - 1, 2):
+		if seat_taken[t] == null and seat_taken[t + 1] == null:
+			return t
+	return -1
+
+
+func _pick_spirit() -> String:
+	var el := _eligible_spirits()
+	var pool: Array = []
+	for who in el:
+		if not _makeable().any(func(r): return regular_ok(who, r)):
+			continue
+		if who in ["toad", "warden"] and _free_table() < 0:
+			continue
+		var w := 2.0 if Progress.hearts(who) >= 2.0 else 1.0       # 2 hearts: they visit more often
+		pool.append([who, w])
+	if pool.is_empty():
+		return ""
+	var tot := 0.0
+	for p in pool:
+		tot += float(p[1])
+	var x := randf() * tot
+	for p in pool:
+		x -= float(p[1])
+		if x <= 0.0:
+			return String(p[0])
+	return String(pool[0][0])
+
+
+func _spawn_spirit(who: String) -> void:
+	spirits_tonight.append(who)
+	var opts: Array = _makeable().filter(func(r): return regular_ok(who, r))
+	var r := String(opts[randi() % opts.size()])
+	var pat := float(M["stall_patience_s"]) * Conditions.patience_k() * (1.4 if who == "warden" else 1.0)
+	var n := 2 if who == "toad" else 1
+	var made: Array = []
+	var t := _free_table()
+	for k in n:
+		var c := {"type": who, "state": "walk_in", "seat": -1, "recipe": r, "craving": {}, "items": [], "cooked": false,
+			"patience": pat, "max": pat, "t": float(k) * 0.4, "eat": 0.0, "walk": 0.0}
+		_make_customer_node(c)
+		(c["node"] as Node2D).position += Vector2(60.0 * k, 20.0 * k)
+		customers.append(c)
+		if who == "pim":
+			var s := _free_seat()
+			if s >= 0:
+				_sit(c, s)
+			else:
+				c["state"] = "queue"
+		elif who == "warden":
+			_sit(c, t)
+			seat_taken[t + 1] = c                   # the Warden takes the whole table
+			c["seat2"] = t + 1
+		else:
+			_sit(c, t + k)
+		made.append(c)
+	if who == "toad":
+		made[0]["mate"] = made[1]
+		made[1]["mate"] = made[0]
+	var said := Dialogue.pick("regular_arrives_" + who)
+	_say_toast(String(said[0]["text"]) if not said.is_empty() else "%s arrive%s" % [String(REG_NAMES[who]).capitalize(), "" if who == "toad" else "s"])
+
+
+func _kin(who: String, d: float) -> void:
+	if not who in REGULARS:
+		return
+	kin_log.append([who, d])
+	var h := Progress.add_kinship(who, d)
+	if h > 0:
+		var line := Dialogue.pick("kin_%s_%d" % [who, h])
+		var unlock := {1: "their Almanac page", 2: "they'll visit more often", 3: "they could help at the stall",
+			4: "they have a story to tell", 5: "a gift"}[h] as String
+		_say_toast("%s: %d heart%s (%s)%s" % [String(REG_NAMES[who]).capitalize(), h, "" if h == 1 else "s", unlock,
+			("  \"%s\"" % String(line[0]["text"])) if not line.is_empty() else ""])
+		Progress.set_flag("kin_%s_%d" % [who, h])
+
+
+func _regular_tips(c: Dictionary) -> String:
+	"""Spirits tip in kind: the Toads in tallow, the Warden in moss."""
+	match String(c["type"]):
+		"toad":
+			Progress.materials["tallow"] = int(Progress.materials.get("tallow", 0)) + 1
+			return " +1 tallow"
+		"warden":
+			var n := 1 + (1 if float(c["q"]) > 0.7 else 0)
+			for i in n:
+				Progress.pantry.append({"id": "warden_moss", "area": "market", "q": 0.9, "age": 0})
+			if not "warden_moss" in Progress.seen:
+				Progress.seen.append("warden_moss")
+				Progress.teach_possible()
+			return " +%d warden moss" % n
+	return ""
+
+
+func _pim_steals() -> void:
+	"""Pim pockets a glowing dish left on the pass too long while Pim's here (unpaid)."""
+	if not customers.any(func(c): return c["type"] == "pim" and c["state"] in ["order", "wait", "eat"]):
+		return
+	for d in pass_dishes:
+		if float(d["t"]) > float(M["pim_steal_s"]) and "glowing" in Progress.recipe_tags(String(d["recipe"])):
+			pass_dishes.erase(d)
+			_draw_pass()
+			_say_toast("Pim pockets the %s from the pass!" % String(Progress.recipe(d["recipe"])["name"]).to_lower())
+			return
+
+
+func _warden_seated() -> bool:
+	return customers.any(func(c): return c["type"] == "warden" and c["state"] in ["order", "wait", "eat"])
 
 
 # ------------------------------------------------------------------ cooking
@@ -829,7 +1092,9 @@ func _serve(c: Dictionary, q: float) -> void:
 	c["cooked"] = true
 	c["q"] = q
 	c["state"] = "eat"
-	c["eat"] = float(M["eat_s"])
+	c["eat"] = float(M["eat_s"]) * (float(M["warden_eat_k"]) if c["type"] == "warden" else 1.0)
+	if c.has("mate"):
+		c["served_at"] = svc_t
 	_update_bubble(c)
 
 
@@ -845,7 +1110,20 @@ func _pay(c: Dictionary) -> void:
 	match String(c["type"]):
 		"owl": tip = Progress.dish_price(r) * float(M["owl_tip"]) * frac * q
 		"pim": price = Progress.dish_price(r) * randf_range(0.5, 2.5)
+		"toad", "warden":
+			price *= 0.85                              # spirits pay a little less...
+			tip = Progress.dish_price(r) * float(M["tip_max"]) * 2.0 * frac * q    # ...and tip a lot more
 		_: tip = Progress.dish_price(r) * float(M["tip_max"]) * frac * q
+	var together := false
+	if c.has("mate") and (c["mate"] as Dictionary).has("served_at") and c.has("served_at") \
+			and absf(float(c["served_at"]) - float(c["mate"]["served_at"])) <= float(M["toad_together_s"]):
+		tip *= 1.0 + float(M["toad_together_bonus"])
+		together = true
+	if Progress.recipe(r).get("calming", false):
+		calm_t = float(M["calm_s"])
+	var extra := _regular_tips(c)
+	if c["type"] in REGULARS:
+		_kin(String(c["type"]), float(M["kin_gain"]) * q * (0.5 + 0.5 * frac) * (1.2 if together else 1.0))
 	if "warm" in Progress.recipe_tags(r):
 		tip *= Conditions.warm_tip_k()            # D-066: drizzle
 	takings += int(round(price))                 # (G-3 bug: this line had slipped into the comment above)
@@ -854,7 +1132,7 @@ func _pay(c: Dictionary) -> void:
 	Progress.served[r] = int(Progress.served.get(r, 0)) + 1
 	served_now.append({"recipe": r, "q": q})
 	var words := "Perfect!" if q > 0.85 else ("Tasty" if q > 0.6 else ("Edible..." if q > 0.35 else "Ugh"))
-	_coin_pop(c, "+%d%s" % [int(round(price + tip)), "  " + words if c["type"] != "pim" else "  (buttons)"])
+	_coin_pop(c, "+%d%s%s" % [int(round(price + tip)), "  " + words if c["type"] != "pim" else "  (buttons)", extra])
 	_leave(c, false)
 
 
@@ -872,6 +1150,8 @@ func _coin_pop(c: Dictionary, text: String) -> void:
 func _leave(c: Dictionary, angry: bool) -> void:
 	if int(c["seat"]) >= 0:
 		seat_taken[int(c["seat"])] = null
+	if c.has("seat2"):
+		seat_taken[int(c["seat2"])] = null
 	tickets.erase(c)
 	c["state"] = "leave"
 	c["from"] = (c["node"] as Node2D).position
@@ -892,6 +1172,8 @@ func _walk_out(c: Dictionary, counts := true) -> void:
 	if counts:
 		walkouts += 1
 		_say_toast("A customer gave up waiting")
+		if c["type"] in REGULARS:
+			_kin(String(c["type"]), -float(M["kin_loss"]))
 	_leave(c, counts)
 
 
@@ -939,6 +1221,9 @@ func _process(delta: float) -> void:
 		_tick_burner(b, delta)
 	for d in pass_dishes:
 		d["t"] = float(d["t"]) + delta
+	_tick_pot(delta)
+	_pim_steals()
+	calm_t = maxf(0.0, calm_t - delta)
 	_draw_rail()
 	if autoplay:
 		_autoplay(delta)
@@ -960,25 +1245,29 @@ func _tick_customer(c: Dictionary, delta: float) -> void:
 		"walk_in", "leave", "queue":
 			var to: Vector2
 			if c["state"] == "walk_in":
-				to = seats[int(c["seat"])]
+				to = seats[int(c["seat"])] if not c.has("seat2") else (seats[int(c["seat"])] + seats[int(c["seat2"])]) * 0.5 + Vector2(0, 10)
 			elif c["state"] == "leave":
 				to = DOOR + Vector2(200, 60)
 			else:
 				var qi := customers.filter(func(x): return x["state"] == "queue").find(c)
 				to = QUEUE[clampi(qi, 0, QUEUE.size() - 1)]
-			var spd := 150.0 if c["type"] != "pim" else 210.0
+			var spd := {"pim": 210.0, "warden": 70.0, "toad": 120.0}.get(String(c["type"]), 150.0) as float
 			var dv := to - n.position
 			if dv.length() > 4.0:
 				n.position += dv.normalized() * minf(dv.length(), spd * delta)
-				body.position.y = -absf(sin(c["t"] * 9.0)) * (10.0 if c["type"] == "pim" else 4.0)   # a step bob (Pim hops)
+				body.position.y = -absf(sin(c["t"] * 9.0)) * 4.0          # a step bob (placeholder until the rigs)
 				body.scale.x = -1.0 if dv.x < 0 else 1.0
 			else:
 				body.position.y = 0.0
 				if c["state"] == "walk_in":
 					c["state"] = "order"
 					c["patience"] = c["max"]
-					if c["type"] == "pim" and c.has("sprite"):
-						(c["sprite"] as Sprite2D).texture = load(SPIRITS + "pim/sit.png")
+					if c.has("sprite"):                 # still painted poses until the rigs exist (owner: no warped images)
+						var pose := {"pim": "pim/sit.png", "toad": "toad/side.png", "warden": "warden/rest.png"}.get(String(c["type"]), "") as String
+						if pose != "":
+							(c["sprite"] as Sprite2D).texture = load(SPIRITS + pose)
+					if c["type"] == "warden":
+						n.position = (seats[int(c["seat"])] + seats[int(c["seat2"])]) * 0.5 + Vector2(0, 10)
 					_update_bubble(c)
 				elif c["state"] == "leave":
 					customers.erase(c)
@@ -989,13 +1278,14 @@ func _tick_customer(c: Dictionary, delta: float) -> void:
 				if float(c["patience"]) <= 0.0:
 					_walk_out(c)
 		"order", "wait":
-			c["patience"] = float(c["patience"]) - delta * (0.6 if c["state"] == "wait" else 1.0)
-			body.position.y = sin(c["t"] * 2.2) * 1.5       # breathing while they sit
+			var rate := (0.6 if c["state"] == "wait" else 1.0) / (float(M["calm_k"]) if calm_t > 0.0 else 1.0)
+			c["patience"] = float(c["patience"]) - delta * rate
+			if c["type"] != "warden" and _warden_seated():
+				c["patience"] = maxf(float(c["patience"]), float(c["max"]) * 0.5)    # everyone minds their manners
 			if float(c["patience"]) <= 0.0:
 				_walk_out(c)
 		"eat":
 			c["eat"] = float(c["eat"]) - delta
-			body.position.y = -absf(sin(c["t"] * 5.0)) * 3.0
 			if float(c["eat"]) <= 0.0:
 				_pay(c)
 	if c["state"] in ["order", "wait"]:
@@ -1018,7 +1308,7 @@ func _tick_carry(delta: float) -> void:
 
 func _dish_icon(r: String, size := 56.0) -> TextureRect:
 	var t := TextureRect.new()
-	t.texture = load("res://assets/icons/dishes/%s.png" % r)
+	t.texture = dish_tex(r)
 	t.size = Vector2(size, size)
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -1082,7 +1372,7 @@ func _say_toast(t: String) -> void:
 func _station_pos(id: String) -> Vector2:
 	if id.begins_with("seat_"):
 		return seats[int(id.trim_prefix("seat_"))] + Vector2(0, 46)
-	return {"stove": STOVE, "pass": PASS, "board": BOARD}[id]
+	return {"stove": STOVE, "pass": PASS, "board": BOARD, "pot": POT}[id]
 
 
 func _bot_goal() -> String:
@@ -1094,6 +1384,14 @@ func _bot_goal() -> String:
 					continue
 				if float(b["t"]) >= float(win[0]) - 1.2 and float(b["t"]) <= float(win[1]):
 					return "stove"
+	if not pot.is_empty() and not pot["ready"] and float(pot["since"]) > 2.5:
+		return "pot"                                      # keep the pot stirred
+	var pot_wait: Array = tickets.filter(func(c): return is_pot(String(c["recipe"])))
+	if not pot_wait.is_empty() and hands.size() < carry_max() and not hands.any(func(d): return is_pot(String(d["recipe"]))):
+		if not pot.is_empty() and pot["ready"]:
+			return "pot"                                  # ladle a bowl
+		if pot.is_empty() and menu.any(func(r): return is_pot(r) and Progress.servings(r) > 0):
+			return "pot"                                  # start a pot
 	for d in hands:                                       # serve what you carry
 		for c in tickets:
 			if String(c["recipe"]) == String(d["recipe"]):
@@ -1136,6 +1434,17 @@ func _autoplay(delta: float) -> void:
 	if _bot_cd > 0.0:
 		return
 	_bot_cd = 0.3
+	if goal == "pot":
+		if not pot.is_empty() and not pot["ready"]:
+			var ph := fmod(float(pot["t"]), float(M["pot_pulse_s"])) / float(M["pot_pulse_s"])
+			if ph < 0.12 or ph > 0.92:
+				_bot_cd = 0.0
+				_act_pot()
+			else:
+				_bot_cd = 0.0
+			return
+		_act_pot()
+		return
 	if goal == "board":
 		for c in customers:
 			if c["state"] == "order" and not c["craving"].is_empty() and _best_fit(c) == "":
@@ -1210,6 +1519,11 @@ func _close() -> void:
 	v.add_child(UIKit.label("Served %d · walk-outs %d · cravings %d/%d · menu swaps %d\nTakings %d + tips %d = %d coins\nReputation %d%% → %d%%" % [
 		served_now.size(), walkouts, cravings_served, cravings_seen, swaps, takings, tips, takings + tips,
 		int(before * 100.0), int(Progress.reputation * 100.0)], 22))
+	if not spirits_tonight.is_empty():
+		var parts: Array = []
+		for who in spirits_tonight:
+			parts.append("%s %s" % [String(REG_NAMES[who]).capitalize(), "♥".repeat(int(floor(Progress.hearts(who)))) + "♡".repeat(5 - int(floor(Progress.hearts(who))))])
+		v.add_child(UIKit.label("Tonight's spirits: " + "   ".join(parts), 20, UIKit.EDGE))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 16)
 	v.add_child(h)

@@ -34,6 +34,14 @@
     "glowing",
     "rich"
    ]
+  },
+  "warden_moss": {
+   "name": "Warden moss",
+   "area": "market",
+   "raw": 6.0,
+   "tags": [
+    "earthy"
+   ]
   }
  },
  "materials": {
@@ -293,6 +301,19 @@
      "price": 560
     }
    ]
+  },
+  "pot": {
+   "name": "Simmer pot",
+   "unit": "",
+   "values": [
+    0,
+    1
+   ],
+   "tiers": [
+    {
+     "price": 450
+    }
+   ]
   }
  },
  "gear_order": [
@@ -305,7 +326,8 @@
   "burners",
   "awning",
   "tray",
-  "menu_board"
+  "menu_board",
+  "pot"
  ],
  "recipes": {
   "glowcap_skewer": {
@@ -360,6 +382,41 @@
    },
    "tech": "steam",
    "price": 75
+  },
+  "glowcap_broth": {
+   "name": "Glowcap broth",
+   "needs": {
+    "glowcap": 3
+   },
+   "tech": "pot",
+   "price": 14,
+   "bowls": 3,
+   "gear": "pot",
+   "icon": "mushroom_mash"
+  },
+  "thornberry_stew": {
+   "name": "Thornberry stew",
+   "needs": {
+    "thornberry": 2,
+    "fen_pearl_rice": 2
+   },
+   "tech": "pot",
+   "price": 30,
+   "bowls": 3,
+   "gear": "pot",
+   "icon": "jam_bowl"
+  },
+  "warden_tea": {
+   "name": "Warden's moss tea",
+   "needs": {
+    "warden_moss": 2
+   },
+   "tech": "pot",
+   "price": 22,
+   "bowls": 3,
+   "gear": "pot",
+   "icon": "warden_tea",
+   "calming": true
   }
  },
  "recipe_order": [
@@ -368,7 +425,10 @@
   "rice_porridge",
   "thorn_skewer",
   "jam_bowl",
-  "moonroot_bun"
+  "moonroot_bun",
+  "glowcap_broth",
+  "thornberry_stew",
+  "warden_tea"
  ],
  "mastery": {
   "served": [
@@ -432,7 +492,21 @@
   "burn_k": 1.6,
   "eat_s": 3.0,
   "pass_max": 6,
-  "queue_patience_k": 0.5
+  "queue_patience_k": 0.5,
+  "pot_s": 16.0,
+  "pot_pulse_s": 1.2,
+  "pot_catch_s": 6.0,
+  "pot_burn_s": 14.0,
+  "spirit_share_base": 0.06,
+  "spirit_share_max": 0.35,
+  "kin_gain": 0.35,
+  "kin_loss": 0.4,
+  "toad_together_s": 5.0,
+  "toad_together_bonus": 0.5,
+  "warden_eat_k": 3.0,
+  "pim_steal_s": 8.0,
+  "calm_s": 30.0,
+  "calm_k": 1.2
  },
  "spoil_per_day": 0.25,
  "raw_share": 0.35,

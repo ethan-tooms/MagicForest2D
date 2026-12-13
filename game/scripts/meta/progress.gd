@@ -31,6 +31,7 @@ var studies_done: Array = []
 var research: Array = []             # unlocked by studies: "false_lights", ...
 var ivette_trust := 0
 var requests_day := 0                # the day the desk was last restocked
+var kinship := {}                    # G-4 (D-075): regular -> hearts 0..5 (float)
 
 
 func _ready() -> void:
@@ -66,6 +67,7 @@ func reset() -> void:
 	research = []
 	ivette_trust = 0
 	requests_day = 0
+	kinship = {}
 	changed.emit()
 
 
@@ -132,8 +134,44 @@ func buy(line: String) -> bool:
 	for m in cost.get("mat", {}):
 		materials[m] = int(materials[m]) - int(cost["mat"][m])
 	gear[line] = int(gear.get(line, 0)) + 1
+	teach_possible()
 	_save_changed()
 	return true
+
+
+func teach_possible() -> Array:
+	"""G-4: recipes whose ingredients you've seen and whose gear you own (the pot), taught at once."""
+	var taught: Array = []
+	for r in E["recipe_order"]:
+		if r in recipes_known:
+			continue
+		var ok: bool = recipe(r).get("gear", "") == "" or int(gear.get(recipe(r)["gear"], 0)) > 0
+		for ing in recipe(r)["needs"]:
+			if not ing in seen:
+				ok = false
+		if ok:
+			recipes_known.append(r)
+			taught.append(r)
+	return taught
+
+
+func hearts(who: String) -> float:
+	return float(kinship.get(who, 0.0))
+
+
+func add_kinship(who: String, d: float) -> int:
+	"""Returns the new whole-heart count if it just crossed one, else -1."""
+	var before := int(floor(hearts(who)))
+	kinship[who] = clampf(hearts(who) + d, 0.0, 5.0)
+	var after := int(floor(hearts(who)))
+	return after if after > before else -1
+
+
+func total_hearts() -> float:
+	var t := 0.0
+	for k in kinship:
+		t += float(kinship[k])
+	return t
 
 
 # ------------------------------------------------------------------ recipes and mastery
@@ -153,8 +191,8 @@ func recipe_tags(id: String) -> Array:
 		t.erase("glowing")
 		t.erase("bitter")
 		t.append("smoky")
-	else:
-		t.append("warm")
+	elif not "warm" in t:
+		t.append("warm")                       # steaming and simmering keep every taste and add warmth
 	return t
 
 
@@ -264,7 +302,7 @@ func end_night(items: Array, found: Dictionary) -> Array:
 	for r in E["recipe_order"]:
 		if r in recipes_known:
 			continue
-		var ok := true
+		var ok: bool = recipe(r).get("gear", "") == "" or int(gear.get(recipe(r)["gear"], 0)) > 0    # G-4: pot recipes need the pot
 		for ing in recipe(r)["needs"]:
 			if not ing in seen:
 				ok = false
@@ -293,7 +331,7 @@ func save_game() -> void:
 		"mastery": mastery, "served": served, "pantry": pantry, "materials": materials, "seen": seen,
 		"stall_opened_today": stall_opened_today, "world_seed": world_seed, "flags": flags, "almanac": almanac,
 		"notes": notes, "said": said, "requests": requests, "studies_done": studies_done, "research": research,
-		"ivette_trust": ivette_trust, "requests_day": requests_day}
+		"ivette_trust": ivette_trust, "requests_day": requests_day, "kinship": kinship}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(d))
@@ -332,5 +370,7 @@ func load_game() -> bool:
 	research = d.get("research", [])
 	ivette_trust = int(d.get("ivette_trust", 0))
 	requests_day = int(d.get("requests_day", 0))
+	for k in d.get("kinship", {}):
+		kinship[k] = float(d["kinship"][k])
 	changed.emit()
 	return true

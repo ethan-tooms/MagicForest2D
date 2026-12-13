@@ -310,3 +310,21 @@ The **sim** gets a throughput model: walking and cooking time per dish, seats, s
 - **Readability at 8 seats.** Eight customers, three burners and a pot is a lot to read. Icons, not words, and one bubble per customer, always. The probe checks distances; the playtest checks the rest.
 - **Being too close to the reference.** The flow is a genre convention (seat, order, cook, serve), and the theme keeps it ours: spirits who can't make fire, the Pact, a shared table, a rival who is *right* about something.
 - **Placeholder art** is what will undersell this most. The owner's stall and threshold paintings and the G-4 prompts (43–48) should land before G-4's market is judged as a look.
+
+## Rev 4 (owner, during the build, 2026-12-13): liveliness
+
+"we should also add some more liveliness... animating the environment (plants, things in the background every now and then, steam and smoke from cooking)". Added to G-4's art work (D-080), no new gameplay:
+- **Wind:** wind in the plants and foliage. Each kit kind gets its own amount (reeds and ferns most, trees least, rocks none), with each plant out of step with its neighbours.
+- **The stall:**
+  - smoke over a grilling burner
+  - steam over a steaming dish and the simmer pot
+  - lantern flicker
+  - now and then a moth or bird crosses the backdrop
+- **The forest:** ambient particles per area.
+  - Glowcap Hollow: fireflies and drifting spores
+  - Mirror Fen: midges over the water
+  - Thornwood: falling leaves
+  - Moonroot Deep: slow silver motes
+- **The yard:** chimney smoke from the cottage.
+
+The owner's other ideas (more ingredients per clearing, gathering from non-spirit creatures, an apex creature per area) are a gameplay bucket, **G-5**, to be planned at the G-4 checkpoint (see the roadmap).
