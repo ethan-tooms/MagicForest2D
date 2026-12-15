@@ -88,6 +88,8 @@ var player_log: Array = []            # [svc_t, kind] the player's own actions (
 signal service_event(name: String, data: Dictionary)
 signal contest_event(name: String, data: Dictionary)
 var _say_panel: Control
+var _staff_acting := false
+const MEANINGFUL := ["craving", "window", "swap", "stir"]    # the idle study: decisions vs routine trips
 var _smoke: CPUParticles2D
 var _steam: CPUParticles2D
 var _pot_steam: CPUParticles2D
@@ -360,10 +362,12 @@ func _toggle(r: String, swap := false) -> void:
 		menu.append(r)
 		if swap:
 			swaps += 1
+			_plog("swap")
 	elif menu.filter(func(x): return not is_pot(x)).size() < max_menu():
 		menu.append(r)
 		if swap:
 			swaps += 1
+			_plog("swap")
 	_rebuild_menu(swap)
 
 
@@ -373,6 +377,7 @@ func swap_dish(out_r: String, in_r: String) -> bool:
 		return false
 	menu[menu.find(out_r)] = in_r
 	swaps += 1
+	_plog("swap")
 	for c in customers:
 		if c["state"] == "order" and not c["craving"].is_empty():
 			c["choice"] = _best_choice(c)
@@ -508,6 +513,7 @@ func _free_seat() -> int:
 
 
 func _spawn_customer() -> void:
+	seed(traffic_rng.randi())                # each arrival is a function of (world, day, arrival number): reproducible
 	var opts := _makeable()
 	var known: Array = Progress.recipes_known.filter(func(r): return Progress.servings(r) > 0)
 	if opts.is_empty() and known.is_empty():
@@ -544,6 +550,7 @@ func _spawn_customer() -> void:
 		cravings_seen += 1
 	_make_customer_node(c)
 	customers.append(c)
+	log_event("arrival", {"type": type, "craving": String(craving.get("text", "")), "recipe": String(c["recipe"])})
 	var s := _free_seat()
 	if s >= 0:
 		_sit(c, s)
@@ -722,11 +729,13 @@ func _act_seat(c: Dictionary) -> void:
 			if not place_order(c, r):
 				_say_toast("You're out of %s: swap it at the board" % (Progress.recipe(r)["name"] if r != "" else "that"))
 				return
+			_plog("craving" if not c["craving"].is_empty() else "order")
 			_say_toast("Order: %s" % Progress.recipe(r)["name"])
 		"wait":
 			for d in hands:
 				if String(d["recipe"]) == String(c["recipe"]):
 					hands.erase(d)
+					_plog("serve")
 					_serve(c, float(d["q"]))
 					_draw_carry()
 					return
@@ -829,7 +838,9 @@ func start_shelf() -> void:
 
 
 func _act_pass() -> void:
+	_plog("pass")
 	if not pass_dishes.is_empty() and hands.size() < carry_max():
+		log_event("pass_pickup", {"dishes": pass_dishes.map(func(d): return [String(d["recipe"]), float(d["t"])])})
 		while not pass_dishes.is_empty() and hands.size() < carry_max():
 			hands.append(pass_dishes.pop_front())
 		_draw_carry()
@@ -839,6 +850,8 @@ func _act_pass() -> void:
 		if pass_dishes.size() + hands.size() > int(M["pass_max"]):
 			_say_toast("The pass is full")
 			return
+		for d in hands:
+			log_event("pass_dish_added", {"recipe": String(d["recipe"])})
 		pass_dishes.append_array(hands)
 		hands.clear()
 		_draw_carry()
@@ -872,6 +885,7 @@ func _act_pot() -> void:
 	if not pot["ready"]:
 		var ph := fmod(float(pot["t"]), float(M["pot_pulse_s"])) / float(M["pot_pulse_s"])
 		var on_beat := ph < 0.18 or ph > 0.88
+		_plog("stir")
 		pot["q"] = clampf(float(pot["q"]) + (0.05 if on_beat else -0.03), 0.05, 1.0)
 		pot["since"] = 0.0
 		_say_toast("A good stir" if on_beat else "Off the beat")
@@ -1128,6 +1142,11 @@ func _say_lines(lines: Array, then: Callable) -> void:
 		b.grab_focus()
 
 
+func _plog(kind: String) -> void:
+	if not _staff_acting:
+		player_log.append([svc_t, kind])
+
+
 func log_event(name: String, data := {}) -> void:
 	service_log.append([svc_t, name, data])
 	service_event.emit(name, data)
@@ -1334,7 +1353,9 @@ func staff_pot_step(s) -> bool:
 		return false
 	if pot.is_empty():
 		if menu.has(r) and Progress.servings(r) > 0:
+			_staff_acting = true
 			_act_pot()                              # starts the pot (same rules as the player)
+			_staff_acting = false
 			return true
 		return false
 	if pot["ready"] and String(pot["recipe"]) == r and int(pot["bowls"]) > 0:
@@ -1412,6 +1433,8 @@ func _tick_burner(b: Dictionary, delta: float) -> void:
 func play_burner(i: int) -> void:
 	if i >= burners.size() or not _near_stove():
 		return
+	if burners[i]["recipe"] != "":
+		_plog("window")
 	_resolve_burner(i)
 
 
@@ -1450,6 +1473,7 @@ func _finish(b: Dictionary, cook_q: float) -> void:
 		_draw_carry()
 	else:
 		pass_dishes.append(d)
+		log_event("pass_dish_added", {"recipe": String(d["recipe"])})
 		_draw_pass()
 
 
@@ -1956,7 +1980,9 @@ func _close() -> void:
 	v.add_theme_constant_override("separation", 10)
 	p.add_child(v)
 	v.add_child(UIKit.label("The stall closes" if contest.is_empty() else "The cook-off", 30, UIKit.EDGE))
-	if not contest.is_empty():
+	if not contest.is_empty() and not contest.get("resolved", false):
+		v.add_child(UIKit.label("You left before the bell. The cook-off is still on for your next evening.", 22, UIKit.DIM))
+	elif not contest.is_empty():
 		var r: Dictionary = contest["result"]
 		var parts: Array = []
 		for row in r.get("rows", []):

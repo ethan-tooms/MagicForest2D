@@ -36,6 +36,12 @@ func _ready() -> void:
 		await _compare()
 	elif "--g4-vessa" in args:
 		await _vessa()
+	elif "--g4-idle" in args:
+		await _idle_study()
+	elif "--g4-pim" in args:
+		await _pim_trace()
+	elif "--g4-p3" in args:
+		await _p3()
 	else:
 		await _probe()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
@@ -616,3 +622,142 @@ func _assignable(fitting: Array, stock: Dictionary, i := 0) -> bool:
 			if _assignable(fitting, left, i + 1):
 				return true
 	return false
+
+
+# ------------------------------------------------------------------ queue 11: the passive two-helper night
+func _idle_study() -> void:
+	var menu := ["glowcap_dumplings", "glowcap_skewer", "rice_porridge", "jam_bowl"]
+	var sigs: Array = []
+	for setup in ["solo", "cook", "server", "both"]:
+		_world(12)
+		Progress.world_seed = 777
+		Progress.gear["awning"] = 1
+		Progress.gear["burners"] = 1
+		Progress.reputation = 0.7
+		var base := {"kind": "folk", "trait": "steady", "speed": 0.5, "skill": 0.5, "charm": 0.5, "nights": 0}
+		for role in ["server", "cook"]:
+			if setup == role or setup == "both":
+				var h := base.duplicate()
+				h.merge({"id": "idle_" + role, "name": role.capitalize(), "role": role})
+				h["wage"] = Staff.wage_for(h)
+				Progress.staff.append(h)
+		_stock(12)
+		seed(42)
+		var coins0 := Progress.coins
+		var m := await _service(menu, true, 300.0)
+		var times: Array = [0.0]
+		var meaningful: Array = []
+		var kinds := {}
+		for e in m.player_log:
+			times.append(float(e[0]))
+			kinds[e[1]] = int(kinds.get(e[1], 0)) + 1
+			if e[1] in Market.MEANINGFUL:
+				meaningful.append(float(e[0]))
+		times.append(m.svc_t)
+		times.sort()
+		var gap := 0.0
+		var gap_at := 0.0
+		for i in range(1, times.size()):
+			if float(times[i]) - float(times[i - 1]) > gap:
+				gap = float(times[i]) - float(times[i - 1])
+				gap_at = float(times[i - 1])
+		var mg := [0.0] + meaningful + [m.svc_t]
+		var mgap := 0.0
+		for i in range(1, mg.size()):
+			mgap = maxf(mgap, float(mg[i]) - float(mg[i - 1]))
+		var last_m := float(meaningful.back()) if not meaningful.is_empty() else 0.0
+		var arrivals: Array = m.service_log.filter(func(e): return e[1] == "arrival").map(func(e): return "%s/%s" % [e[2]["type"], e[2]["craving"]])
+		sigs.append(JSON.stringify(arrivals.slice(0, 8)))
+		results.append("INFO %s: plates %d, walk-outs %d, net %d (wages %d) | player actions %d, meaningful %d %s | longest idle %.0f s (from %.0f s), longest without a decision %.0f s, last decision at %.0f of %.0f s | arrivals %d" % [
+			setup, m.served_now.size(), m.walkouts, Progress.coins - coins0, m.wages_paid, m.player_log.size(), meaningful.size(),
+			JSON.stringify(kinds), gap, gap_at, mgap, last_m, m.svc_t, arrivals.size()])
+		await _back_home(m)
+	var same := sigs.all(func(x): return x == sigs[0])
+	results.append("INFO the first 8 arrivals are %s across the four setups" % ("identical" if same else "NOT identical"))
+
+
+# ------------------------------------------------------------------ queue 13: one Pim theft, timed
+func _pim_trace() -> void:
+	for case in ["no_intervention", "prevented_at_6s", "no_pim"]:
+		_world(9)
+		Progress.world_seed = 31
+		_stock(6)
+		Progress.stall_opened_today = false
+		main.use_station("stall")
+		await _wait(0.8)
+		var m: Market = main.market
+		m.menu = ["glowcap_dumplings", "glowcap_skewer"]
+		m._open()
+		m.to_come = 0                            # nobody else: just Pim and one dish
+		if case != "no_pim":
+			m._spawn_spirit("pim")
+			var t0 := Time.get_ticks_msec()
+			while not m.customers.any(func(c): return c["type"] == "pim" and c["state"] == "order") and Time.get_ticks_msec() - t0 < 8000:
+				await get_tree().process_frame
+		var start := m.svc_t
+		m.pass_dishes.append({"recipe": "glowcap_dumplings", "q": 0.9, "t": 0.0})
+		m.log_event("pass_dish_added", {"recipe": "glowcap_dumplings"})
+		var picked := false
+		while m.svc_t - start < 12.0 and m.phase == "service":
+			if case == "prevented_at_6s" and not picked and m.svc_t - start >= 6.0:
+				m.stall.player.global_position = Market.PASS + Vector2(0, 60)
+				m._act_pass()
+				picked = true
+			await get_tree().process_frame
+		var tl: Array = m.service_log.filter(func(e): return e[1] in ["pass_dish_added", "pass_pickup", "pim_steal"]).map(
+			func(e): return "%s at %.2f s" % [e[1], float(e[0]) - start])
+		var stolen := m.service_log.any(func(e): return e[1] == "pim_steal")
+		results.append("INFO pim %s: %s | stolen=%s, dish still on the pass=%s" % [case, ", ".join(tl), stolen, not m.pass_dishes.is_empty()])
+		match case:
+			"no_intervention": _ok("pim_steals_at_8s", stolen and m.service_log.any(func(e): return e[1] == "pim_steal" and absf(float(e[0]) - start - 8.0) < 0.2))
+			"prevented_at_6s": _ok("pim_prevented", not stolen and picked)
+			"no_pim": _ok("no_pim_no_theft", not stolen and m.pass_dishes.size() == 1)
+		m._close()
+		await _back_home(m)
+
+
+# ------------------------------------------------------------------ queue 12: P-3, the night summary off the right edge
+func _p3() -> void:
+	"""Rebuilds a long night (backtracking, a full basket, several losses) and measures the summary panel against the
+	1920x1080 canvas (the project stretches canvas_items, so 1600x900 shows the same canvas scaled). Read-only: the
+	summary itself is Codex's (run_main._show_summary)."""
+	var win := DisplayServer.window_get_size()
+	if DisplayServer.window_get_position().x < -5000:
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
+	RunState.new_night(5)
+	var route := ["hollow_arch", "hollow_glowcap", "fen_1", "fen_2", "fen_1", "hollow_glowcap", "thorn_1", "thorn_2",
+		"thorn_1", "waystone", "deep_1", "waystone", "hollow_glowcap", "hollow_arch"]
+	RunState.path.clear()
+	for r in route:
+		RunState.path.append(r)
+	RunState.items.clear()
+	for id in ["glowcap", "glowcap", "glowcap", "fen_pearl_rice", "fen_pearl_rice", "thornberry", "thornberry", "moonroot_sap", "moth_dust", "whisper_plum", "burrowbell"]:
+		RunState.add_item(id, "hollow", 0.8)
+	RunState.found = {"tallow": 1, "thorn_wire": 2, "mirror_glass": 1}
+	RunState.losses.clear()
+	for ls in ["The Brambleback charged: lantern oil spilled", "The Brambleback charged: items knocked loose (2 items)",
+			"The Gloamjaw caught you and took part of your basket (3 items)", "Swept home at dawn: the freshest 2 items bruised"]:
+		RunState.losses.append(ls)
+	RunState.oil = 0.06
+	RunState.ended = "dawn"
+	main.mode = "summary"
+	main._show_summary()
+	await _wait(0.6)
+	var r: Rect2 = main._summary.get_global_rect()
+	var view: Rect2 = main.get_viewport().get_visible_rect()
+	var lab: Label = main._summary.find_children("*", "Label", true, false)[0]
+	var lines := lab.text.split("\n")
+	var longest := ""
+	for l in lines:
+		if l.length() > longest.length():
+			longest = l
+	results.append("INFO window %dx%d, canvas %dx%d: summary panel x %.0f..%.0f, y %.0f..%.0f -> right edge %s by %.0f px, bottom %s by %.0f px; %d lines; widest line (%d chars): %s" % [
+		win.x, win.y, view.size.x, view.size.y, r.position.x, r.end.x, r.position.y, r.end.y,
+		"OVER" if r.end.x > view.size.x else "inside", absf(r.end.x - view.size.x), "OVER" if r.end.y > view.size.y else "inside",
+		absf(r.end.y - view.size.y), lines.size(), longest.length(), longest])
+	results.append("INFO continue = the Enter key (mode 'summary'); its prompt line is the last line, %s" % ("visible" if r.end.y <= view.size.y else "below the screen"))
+	if DisplayServer.get_name() != "headless":
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://../docs/run/g4"))
+		main.get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../docs/run/g4/p3_summary_%dx%d.png" % [win.x, win.y]))
+	main._summary.queue_free()
+	main._summary = null
