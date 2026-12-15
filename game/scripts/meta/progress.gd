@@ -39,8 +39,12 @@ var pending_say: Array = []          # lines to play at home after the market ([
 
 func _ready() -> void:
 	E = JSON.parse_string(FileAccess.get_file_as_string("res://data/economy.json"))
+	if "--playtest-staff" in OS.get_cmdline_user_args():
+		SAVE_PATH = "user://playtest_staff.json"         # the owner's real save is never touched
 	if "--fresh-save" in OS.get_cmdline_user_args() or not load_game():
 		reset()
+		if "--playtest-staff" in OS.get_cmdline_user_args():
+			_playtest_staff_setup()
 
 
 func reset() -> void:
@@ -201,6 +205,31 @@ func _kin_reward(who: String, h: int) -> void:
 					if not "warden_moss" in seen:
 						seen.append("warden_moss")
 					teach_possible()
+
+
+func _playtest_staff_setup() -> void:
+	"""G-4 playtest (owner): a mid-game save with the Help Wanted board open. Day 12, Ivette has arrived, 6 seats,
+	2 burners, a tray for 2, the simmer pot, a stocked pantry, and Pim at 3 hearts so Pim can be hired too."""
+	day = 12
+	coins = 600
+	reputation = 0.6
+	set_flag("met_ivette")
+	set_flag("act3")
+	gear["awning"] = 1
+	gear["burners"] = 1
+	gear["tray"] = 1
+	gear["pot"] = 1
+	for g in ["glowcap", "fen_pearl_rice", "thornberry", "moonroot_sap", "warden_moss"]:
+		seen.append(g)
+	var stock := {"glowcap": 16, "fen_pearl_rice": 16, "thornberry": 12, "moonroot_sap": 6, "warden_moss": 6}
+	for g in stock:
+		for i in int(stock[g]):
+			pantry.append({"id": g, "area": "playtest", "q": 0.9, "age": 0})
+	teach_possible()
+	add_kinship("pim", 3.2)
+	add_kinship("toad", 1.4)
+	pending_say.clear()
+	save_game()
 
 
 func take_pending_say() -> Array:
