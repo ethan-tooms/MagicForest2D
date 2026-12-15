@@ -10,6 +10,7 @@ const STATIONS := [
 	{"id": "gate", "title": "The forest gate", "pos": Vector2(0, -250), "hint": "Set out for the next night"},
 ]
 const DESK := {"id": "desk", "title": "Ivette's desk", "pos": Vector2(330, -190), "hint": "Field requests and research"}
+const HELP := {"id": "help", "title": "Help Wanted", "pos": Vector2(140, -230), "hint": "Hire help for the stall"}
 
 
 static func stations() -> Array:
@@ -17,6 +18,8 @@ static func stations() -> Array:
 	var out: Array = STATIONS.duplicate()
 	if Progress.flag("met_ivette"):
 		out.append(DESK)
+	if Staff.board_open():
+		out.append(HELP)                     # G-4 §6 (D-076): Act 2 done AND six seats or the pot
 	return out
 
 

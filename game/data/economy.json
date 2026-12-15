@@ -511,5 +511,90 @@
  "spoil_per_day": 0.25,
  "raw_share": 0.35,
  "waystone_refill": 0.15,
- "deep_drain": 1.7
+ "deep_drain": 1.7,
+ "staff": {
+  "max_hired": 2,
+  "candidates_per_week": 3,
+  "wage_min": 8,
+  "wage_max": 20,
+  "skill_growth": 0.03,
+  "skill_cap": 0.9,
+  "walk_min": 130.0,
+  "walk_max": 240.0,
+  "take_order_s": 1.2,
+  "pickup_s": 0.5,
+  "serve_s": 0.6,
+  "charm_tip_k": 0.5,
+  "pim_nibble_p": 0.25,
+  "pim_nibble_q": 0.1,
+  "warden_calm_r": 260.0,
+  "warden_calm_floor": 0.25,
+  "cook_miss_late_s": 1.4,
+  "first_names": [
+   "Odo",
+   "Marrow",
+   "Tess",
+   "Bramwel",
+   "Juniper",
+   "Hobb",
+   "Sorrel",
+   "Wenna",
+   "Pip",
+   "Agathe",
+   "Corin",
+   "Linnet"
+  ],
+  "traits": [
+   [
+    "steady",
+    "skill",
+    0.1
+   ],
+   [
+    "quick on their feet",
+    "speed",
+    0.15
+   ],
+   [
+    "chatty",
+    "charm",
+    0.15
+   ],
+   [
+    "a little clumsy",
+    "skill",
+    -0.1
+   ],
+   [
+    "shy",
+    "charm",
+    -0.1
+   ],
+   [
+    "slow but sure",
+    "speed",
+    -0.1
+   ]
+  ],
+  "spirits": {
+   "pim": {
+    "speed": 0.95,
+    "skill": 0.5,
+    "charm": 0.6,
+    "note": "Fast, but nibbles a glowing garnish now and then"
+   },
+   "toad": {
+    "speed": 0.35,
+    "skill": 0.6,
+    "charm": 0.85,
+    "note": "Slow and kind: customers tip more"
+   },
+   "warden": {
+    "speed": 0.2,
+    "skill": 0.7,
+    "charm": 0.5,
+    "note": "Very slow, but nobody near it walks out"
+   }
+  }
+ }
 }

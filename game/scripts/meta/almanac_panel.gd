@@ -49,8 +49,8 @@ func open(_title: String, _pos := Vector2.ZERO, _size := Vector2.ZERO) -> void:
 	add_child(left)
 	var tabs := HBoxContainer.new()
 	left.add_child(tabs)
-	for i in TABS.size():
-		var b := _ink_button(TABS[i], _tab.bind(i), 18, i == tab)
+	for i in _tabs().size():
+		var b := _ink_button(_tabs()[i], _tab.bind(i), 18, i == tab)
 		tabs.add_child(b)
 	box = VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
@@ -81,6 +81,25 @@ func _ink_button(t: String, cb: Callable, size := 20, on := false) -> Button:
 		b.add_theme_color_override(st, Color("#8a2a2a") if (on or st != "font_color") else INK)
 	b.pressed.connect(cb)
 	return b
+
+
+const REGULARS := {
+	"pim": {"name": "Pim", "what": "A whisperling. Pays in buttons, sometimes generously.",
+		"quirk": "Pockets a glowing dish left on the pass too long.", "wont": "Won't eat anything bitter.", "tips": "Buttons"},
+	"toad": {"name": "The Tallowtoads", "what": "Wax-sweating toad spirits. Always two, always the same order.",
+		"quirk": "Serve both within a few seconds of each other for a bigger tip.", "wont": "Won't eat anything smoky.", "tips": "Tallow"},
+	"warden": {"name": "The Warden Who Visits", "what": "Silent, enormous, gentle. Takes a whole table and eats slowly.",
+		"quirk": "While it's seated, nobody's patience drops below half.", "wont": "Won't eat anything from Thornwood.", "tips": "Warden moss"},
+}
+const UNLOCKS := ["Their page in the Almanac", "They visit more often", "They can be hired as a server", "A story, after closing", "A gift"]
+
+
+func _tabs() -> Array:
+	"""G-4 (D-075): the Regulars tab appears once any regular has reached their first heart."""
+	var t: Array = TABS.duplicate()
+	if REGULARS.keys().any(func(w): return Progress.kin_reached(w, 1)):
+		t.append("Regulars")
+	return t
 
 
 func _tab(i: int) -> void:
@@ -114,6 +133,11 @@ func build() -> void:
 				box.add_child(_ink("No notes yet. Somewhere off the paths, maybe.", 19))
 			for n in Progress.notes:
 				box.add_child(_ink_button("A note (%s)" % PLACES.get(String(Dialogue.note(n).get("area", "")), "?"), _show.bind(String(n)), 21, sel == n))
+		4:
+			for w in REGULARS:
+				if Progress.kin_reached(w, 1):
+					var h := int(floor(Progress.hearts(w)))
+					box.add_child(_ink_button("%s   %s" % [REGULARS[w]["name"], "♥".repeat(h) + "♡".repeat(5 - h)], _show.bind(String(w)), 21, sel == w))
 	_draw_right()
 
 
@@ -135,7 +159,8 @@ func _draw_right() -> void:
 		c.queue_free()
 	if sel == "":
 		_right.add_child(_ink(["Sketch creatures with V while they haven't seen you. Three sketches fill a behaviour.",
-			"Everything you bring home gets a page.", "Every place you reach gets a page.", "Odile's notes, as you find them."][tab], 19))
+			"Everything you bring home gets a page.", "Every place you reach gets a page.", "Odile's notes, as you find them.",
+			"The spirits who've come back to the market. Feed them well."][tab], 19))
 		return
 	match tab:
 		0:
@@ -179,6 +204,17 @@ func _draw_right() -> void:
 				_right.add_child(_ink(Dialogue.margin("place:" + sel), 19, Color("#5a3a5a")))
 			else:
 				_right.add_child(_ink("Not yet.", 22))
+		4:
+			var r: Dictionary = REGULARS[sel]
+			_right.add_child(_ink(r["name"], 28))
+			_right.add_child(_ink("%s   (%.1f of 5)" % ["♥".repeat(int(floor(Progress.hearts(sel)))), Progress.hearts(sel)], 22, Color("#8a2a4a")))
+			for k in ["what", "quirk", "wont"]:
+				_right.add_child(_ink(String(r[k]), 19))
+			_right.add_child(_ink("Tips in: " + String(r["tips"]), 19))
+			for i in UNLOCKS.size():
+				var got := Progress.kin_reached(sel, i + 1)
+				_right.add_child(_ink("%s %d ♥  %s" % ["●" if got else "○", i + 1, UNLOCKS[i] if got or i == 0 else "???"], 18,
+					INK if got else Color("#8a7a6a")))
 		3:
 			_right.add_child(_ink("— O.", 24))
 			_right.add_child(_ink("\"%s\"" % String(Dialogue.note(sel).get("text", "")), 21))

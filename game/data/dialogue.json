@@ -597,6 +597,64 @@
    "speaker": "narrator",
    "text": "The Warden leaves a bundle of its own moss, folded like a tea parcel. It smells of rain and very old trees.",
    "once": true
+  },
+  {
+   "id": "help_intro",
+   "trigger": "help_wanted_intro",
+   "speaker": "brannoch",
+   "text": "You can't be in two places. Believe me, I tried for twenty years. I've pinned a Help Wanted notice by the gate. Hire someone before you drop a tray on a spirit.",
+   "once": true
+  },
+  {
+   "id": "help_hire",
+   "trigger": "staff_hired",
+   "speaker": "brannoch",
+   "text": "Hired? Good. Pay them every night you open, and don't let them see you burn things."
+  },
+  {
+   "id": "help_fire",
+   "trigger": "staff_fired",
+   "speaker": "brannoch",
+   "text": "Let them go gently. The market's small and everyone talks."
+  },
+  {
+   "id": "help_spirit",
+   "trigger": "staff_spirit_hired",
+   "speaker": "brannoch",
+   "text": "A spirit carrying plates. In my day that would've been a festival. Now it's Tuesday."
+  },
+  {
+   "id": "kin_pim_4s",
+   "trigger": "kin_scene_pim",
+   "speaker": "pim",
+   "text": [
+    "Pim sits on the edge of the counter after closing, swinging its feet.",
+    "\"Before the quiet, there was a song. Cooks sang it when they shared the first bowl of the night. Spirits heard it from the trees and came to eat.\"",
+    "\"Then one night nobody sang. Pim waited and waited. Pim is still a little bit waiting.\""
+   ],
+   "once": true
+  },
+  {
+   "id": "kin_toad_4s",
+   "trigger": "kin_scene_toad",
+   "speaker": "narrator",
+   "text": [
+    "The Toads stay after closing and gurgle at you, long and low, taking turns.",
+    "You don't speak Toad, but you understand: one night every candle in the market went out at once, and the spirits took it as a sign they weren't wanted.",
+    "The older Toad pats your boot. You are, apparently, forgiven on the market's behalf."
+   ],
+   "once": true
+  },
+  {
+   "id": "kin_warden_4s",
+   "trigger": "kin_scene_warden",
+   "speaker": "narrator",
+   "text": [
+    "The Warden waits until the last lantern is out. Then it lowers its great head beside your stall and breathes out slowly.",
+    "On the breath, faintly, you smell a grove that no longer exists: wet bark, old smoke, something like a cooked meal shared under trees.",
+    "It holds still a long time, listening for something, and doesn't seem to hear it."
+   ],
+   "once": true
   }
  ],
  "scenes": {

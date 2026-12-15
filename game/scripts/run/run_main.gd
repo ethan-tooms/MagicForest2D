@@ -126,6 +126,12 @@ void fragment() {
 		var g2 := preload("res://scripts/meta/g2_probe.gd").new()
 		g2.main = self
 		add_child(g2)
+	if "--g4-probe" in args or "--g4-compare" in args:
+		Progress.save_enabled = false
+		var g4 := preload("res://scripts/meta/g4_probe.gd").new()
+		g4.main = self
+		g4.compare = "--g4-compare" in args
+		add_child(g4)
 	if "--g3-probe" in args:
 		Progress.save_enabled = false
 		var g3 := preload("res://scripts/meta/g3_probe.gd").new()
@@ -531,6 +537,8 @@ func use_station(id: String) -> void:
 		"desk":
 			Ivette.restock()
 			open_panel("desk")
+		"help":
+			open_panel("help")
 		"almanac":
 			open_panel("almanac")
 
@@ -539,8 +547,9 @@ func open_panel(kind: String) -> void:
 	if panel != null and is_instance_valid(panel) and not panel.is_queued_for_deletion():
 		return
 	var titles := {"cart": "Brannoch's cart", "board": "Recipe board", "quick": "Day %d" % Progress.day,
-		"desk": "Ivette's desk", "almanac": "The Forager's Almanac"}
-	panel = {"cart": CartPanel, "board": RecipePanel, "quick": QuickMenu, "desk": DeskPanel, "almanac": AlmanacPanel}[kind].new()
+		"desk": "Ivette's desk", "almanac": "The Forager's Almanac", "help": "Help Wanted"}
+	panel = {"cart": CartPanel, "board": RecipePanel, "quick": QuickMenu, "desk": DeskPanel, "almanac": AlmanacPanel,
+		"help": HelpPanel}[kind].new()
 	_ui.add_child(panel)
 	var back_to := mode if mode == "night" else "hub"
 	if back_to == "night":
@@ -557,6 +566,7 @@ func open_panel(kind: String) -> void:
 		mode = back_to
 		if hub:
 			hub.player.input_enabled = true
+			_rebuild_hub_stations()            # buying tables or the pot can open the Help Wanted board
 		_update_hud())
 	panel.choose.connect(func(sid: String): use_station.call_deferred(sid))
 	panel.open(titles[kind], Vector2(460, 90), Vector2(1000, 0))
@@ -569,7 +579,10 @@ func open_market() -> void:
 	mode = "market"
 	market = Market.new()
 	add_child(market)
-	market.finished.connect(func(): _go_hub(true))
+	market.finished.connect(func():
+		await _go_hub(true)
+		_rebuild_hub_stations()                  # a new table or the pot can open the Help Wanted board
+		say(Progress.take_pending_say()))        # G-4: heart lines and Kinship scenes play at home, in the say box
 	_update_hud()
 	_fade_in()
 	_busy = false

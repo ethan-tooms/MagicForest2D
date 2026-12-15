@@ -32,6 +32,9 @@ var research: Array = []             # unlocked by studies: "false_lights", ...
 var ivette_trust := 0
 var requests_day := 0                # the day the desk was last restocked
 var kinship := {}                    # G-4 (D-075): regular -> hearts 0..5 (float)
+var staff: Array = []                # G-4 (D-076): hired helpers [{id, name, kind, role, speed, skill, charm, wage, nights, trait}]
+var fired: Array = []                # candidate ids let go (they don't reapply)
+var pending_say: Array = []          # lines to play at home after the market ([{speaker, text}]): heart lines and scenes
 
 
 func _ready() -> void:
@@ -68,6 +71,9 @@ func reset() -> void:
 	ivette_trust = 0
 	requests_day = 0
 	kinship = {}
+	staff = []
+	fired = []
+	pending_say = []
 	changed.emit()
 
 
@@ -160,11 +166,47 @@ func hearts(who: String) -> float:
 
 
 func add_kinship(who: String, d: float) -> int:
-	"""Returns the new whole-heart count if it just crossed one, else -1."""
+	"""Returns the new whole-heart count if it just crossed one for the FIRST time ever, else -1. Unlocks are
+	one-time and never taken back: a heart lost to a walk-out and regained doesn't repeat its line or reward."""
 	var before := int(floor(hearts(who)))
 	kinship[who] = clampf(hearts(who) + d, 0.0, 5.0)
 	var after := int(floor(hearts(who)))
-	return after if after > before else -1
+	var first := -1
+	for h in range(before + 1, after + 1):
+		if not flag("kin_%s_%d" % [who, h]):
+			set_flag("kin_%s_%d" % [who, h])
+			_kin_reward(who, h)
+			first = h
+	return first
+
+
+func kin_reached(who: String, h: int) -> bool:
+	"""Has this regular ever reached h hearts (unlocks stay unlocked)."""
+	return flag("kin_%s_%d" % [who, h])
+
+
+func _kin_reward(who: String, h: int) -> void:
+	"""D-075 unlocks: 1 their Almanac page, 2 more visits, 3 hireable as a server, 4 a lore scene, 5 a gift."""
+	pending_say.append_array(Dialogue.pick("kin_%s_%d" % [who, h]))
+	match h:
+		4:
+			pending_say.append_array(Dialogue.pick("kin_scene_" + who))
+		5:
+			match who:
+				"pim": set_flag("pact_song_pim")                     # a piece of the Pact song (story hook)
+				"toad": materials["tallow"] = int(materials.get("tallow", 0)) + 3
+				"warden":
+					for i in 4:
+						pantry.append({"id": "warden_moss", "area": "market", "q": 1.0, "age": 0})
+					if not "warden_moss" in seen:
+						seen.append("warden_moss")
+					teach_possible()
+
+
+func take_pending_say() -> Array:
+	var out := pending_say.duplicate()
+	pending_say.clear()
+	return out
 
 
 func total_hearts() -> float:
@@ -331,7 +373,8 @@ func save_game() -> void:
 		"mastery": mastery, "served": served, "pantry": pantry, "materials": materials, "seen": seen,
 		"stall_opened_today": stall_opened_today, "world_seed": world_seed, "flags": flags, "almanac": almanac,
 		"notes": notes, "said": said, "requests": requests, "studies_done": studies_done, "research": research,
-		"ivette_trust": ivette_trust, "requests_day": requests_day, "kinship": kinship}
+		"ivette_trust": ivette_trust, "requests_day": requests_day, "kinship": kinship,
+		"staff": staff, "fired": fired, "pending_say": pending_say}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(d))
@@ -372,5 +415,11 @@ func load_game() -> bool:
 	requests_day = int(d.get("requests_day", 0))
 	for k in d.get("kinship", {}):
 		kinship[k] = float(d["kinship"][k])
+	staff = d.get("staff", [])                         # G-4 fields: older saves load with no staff and no hearts
+	for h in staff:
+		h["wage"] = int(h.get("wage", 10))                 # JSON numbers come back as floats
+		h["nights"] = int(h.get("nights", 0))
+	fired = d.get("fired", [])
+	pending_say = d.get("pending_say", [])
 	changed.emit()
 	return true

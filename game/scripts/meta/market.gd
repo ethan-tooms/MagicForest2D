@@ -74,6 +74,12 @@ var calm_t := 0.0                    # the Warden's moss tea: everyone waits cal
 var spirits_tonight: Array = []      # regulars who've come tonight (each comes once)
 var kin_log: Array = []              # [who, delta] tonight, for the close panel and the probes
 var _choosing = null
+var staff_nodes: Array = []           # G-4 §6: MarketStaff helpers working tonight
+var wages_paid := 0
+var made := {}                        # dishes finished tonight by recipe (stove + pot): the probes' ingredient ledger
+var bot_actions := 0                  # the bot's station actions and distance walked (solo vs helper comparison)
+var bot_walk := 0.0
+var _bot_last := Vector2.INF
 var _smoke: CPUParticles2D
 var _steam: CPUParticles2D
 var _pot_steam: CPUParticles2D
@@ -383,6 +389,7 @@ func _open() -> void:
 	burners.clear()
 	for i in int(Progress.gear_value("burners")):
 		burners.append({"recipe": "", "ticket": null, "t": 0.0})
+	_spawn_staff()
 	_hint.text = "Walk to a seat and E to take an order · the stove: E plays a burner · the pass: E picks up / puts down · the board: swap a dish · Esc close early"
 	_say_toast("Quiet for a moment: E at the stove puts a dish on the pass (W/S there to choose)")
 
@@ -687,19 +694,9 @@ func _act_seat(c: Dictionary) -> void:
 			if not c["craving"].is_empty() and (r == "" or not fits(c["craving"], r)):
 				_say_toast("Nothing on the menu fits: swap a dish at the board")
 				return
-			if r == "" or not _can_serve(r):
+			if not place_order(c, r):
 				_say_toast("You're out of %s: swap it at the board" % (Progress.recipe(r)["name"] if r != "" else "that"))
 				return
-			c["recipe"] = r
-			if is_pot(r):
-				c["cooked"] = true                # a bowl from the pot (its ingredients went in when you started it)
-			else:
-				for ing in Progress.recipe(r)["needs"]:
-					c["items"].append_array(Progress.take_from_pantry(ing, int(Progress.recipe(r)["needs"][ing])))
-			c["state"] = "wait"
-			c["patience"] = c["max"]              # they relax once they've ordered
-			tickets.append(c)
-			_update_bubble(c)
 			_say_toast("Order: %s" % Progress.recipe(r)["name"])
 		"wait":
 			for d in hands:
@@ -709,6 +706,25 @@ func _act_seat(c: Dictionary) -> void:
 					_draw_carry()
 					return
 			_say_toast("They're waiting for %s" % Progress.recipe(c["recipe"])["name"])
+
+
+func place_order(c: Dictionary, r: String) -> bool:
+	"""One order, from the player or a server: reserve the ingredients now (a pot bowl reserves nothing: the pot
+	took them), so nobody can spend them twice."""
+	if c["state"] != "order" or r == "" or not _can_serve(r):
+		return false
+	c["recipe"] = r
+	if is_pot(r):
+		c["cooked"] = true                # a bowl from the pot (its ingredients went in when you started it)
+	else:
+		for ing in Progress.recipe(r)["needs"]:
+			c["items"].append_array(Progress.take_from_pantry(ing, int(Progress.recipe(r)["needs"][ing])))
+	c["state"] = "wait"
+	c["patience"] = c["max"]              # they relax once they've ordered
+	c.erase("order_claim")
+	tickets.append(c)
+	_update_bubble(c)
+	return true
 
 
 func _end_choosing() -> void:
@@ -751,7 +767,7 @@ func _covered(c: Dictionary) -> bool:
 	for b in burners:
 		if String(b["recipe"]) == r:
 			have += 1
-	for d in pass_dishes + hands:
+	for d in pass_dishes + hands + staff_carried():
 		if String(d["recipe"]) == r:
 			have += 1
 	if not pot.is_empty() and String(pot["recipe"]) == r:
@@ -824,6 +840,7 @@ func _act_pot() -> void:
 				q += float(it["q"])
 				n += 1
 		var bowls := int(Progress.recipe(r).get("bowls", 3)) + (1 if int(Progress.mastery.get(r, 0)) >= 3 else 0)
+		made["pot:" + r] = int(made.get("pot:" + r, 0)) + 1
 		pot = {"recipe": r, "prog": 0.0, "q": q / maxf(1.0, n) * 0.85, "since": 0.0, "bowls": bowls, "ready": false, "t": 0.0}
 		_say_toast("A pot of %s on: stir it on the pulse (E)" % Progress.recipe(r)["name"])
 		return
@@ -875,11 +892,12 @@ const REG_NAMES := {"pim": "Pim", "toad": "the Tallowtoads", "warden": "the Ward
 
 func _eligible_spirits() -> Array:
 	var out: Array = []
-	if not "pim" in spirits_tonight and Progress.day >= int(M["pim_from_day"]):
+	var hired: Array = Progress.staff.map(func(h): return String(h["kind"]))
+	if not "pim" in spirits_tonight and not "pim" in hired and Progress.day >= int(M["pim_from_day"]):
 		out.append("pim")
-	if not "toad" in spirits_tonight and Progress.flag("met_ivette"):
+	if not "toad" in spirits_tonight and not "toad" in hired and Progress.flag("met_ivette"):
 		out.append("toad")
-	if not "warden" in spirits_tonight and Progress.flag("act3"):
+	if not "warden" in spirits_tonight and not "warden" in hired and Progress.flag("act3"):
 		out.append("warden")
 	return out
 
@@ -971,14 +989,11 @@ func _kin(who: String, d: float) -> void:
 	if not who in REGULARS:
 		return
 	kin_log.append([who, d])
-	var h := Progress.add_kinship(who, d)
+	var h := Progress.add_kinship(who, d)           # rewards, lines and scenes are queued for home (Progress)
 	if h > 0:
-		var line := Dialogue.pick("kin_%s_%d" % [who, h])
 		var unlock := {1: "their Almanac page", 2: "they'll visit more often", 3: "they could help at the stall",
 			4: "they have a story to tell", 5: "a gift"}[h] as String
-		_say_toast("%s: %d heart%s (%s)%s" % [String(REG_NAMES[who]).capitalize(), h, "" if h == 1 else "s", unlock,
-			("  \"%s\"" % String(line[0]["text"])) if not line.is_empty() else ""])
-		Progress.set_flag("kin_%s_%d" % [who, h])
+		_say_toast("%s: %d heart%s (%s)" % [String(REG_NAMES[who]).capitalize(), h, "" if h == 1 else "s", unlock])
 
 
 func _regular_tips(c: Dictionary) -> String:
@@ -1012,6 +1027,101 @@ func _pim_steals() -> void:
 
 func _warden_seated() -> bool:
 	return customers.any(func(c): return c["type"] == "warden" and c["state"] in ["order", "wait", "eat"])
+
+
+# ------------------------------------------------------------------ G-4 §6: staff (rules in Staff, AI in MarketStaff)
+func _spawn_staff() -> void:
+	var i := 0
+	for h in Progress.staff:
+		var s := MarketStaff.new()
+		stall.world.add_child(s)
+		var start := STOVE + Vector2(60, 70) if String(h["role"]) == "cook" else PASS + Vector2(60 + 40 * i, 70)
+		s.setup(self, h, start, hash("%s:%d" % [String(h["id"]), Progress.day]))
+		staff_nodes.append(s)
+		i += 1
+
+
+func staff_carried() -> Array:
+	var out: Array = []
+	for s in staff_nodes:
+		if s.dish != null:
+			out.append(s.dish)
+	return out
+
+
+func staff_take_order(c: Dictionary, s) -> bool:
+	"""A server takes an order. Cravings: with their Skill they pick the best-fitting dish; otherwise they write down
+	a plain order and the craving goes unmet (no craving bonus). Plain customers: what they asked for."""
+	if c["state"] != "order":
+		return false
+	var r := String(c["recipe"])
+	if not c["craving"].is_empty():
+		r = _best_fit(c)
+		if r == "" or s._rng.randf() >= s.skill():
+			var opts := _makeable()
+			if opts.is_empty():
+				c["staff_skip_until"] = svc_t + 5.0
+				return false
+			r = String(opts[s._rng.randi() % opts.size()])
+			if not fits(c["craving"], r):
+				c["craving"] = {}                      # the craving goes unmet: a plain order
+				c["craving_missed"] = true
+	if not place_order(c, r):
+		c["staff_skip_until"] = svc_t + 5.0        # out of it: wait for the player to swap the menu
+		return false
+	return true
+
+
+func staff_serve(c: Dictionary, d: Dictionary, s) -> bool:
+	if c["state"] != "wait" or String(c["recipe"]) != String(d["recipe"]):
+		return false
+	c["served_charm"] = float(s.data["charm"])
+	_serve(c, float(d["q"]))
+	return true
+
+
+func staff_light(i: int, c: Dictionary, s) -> void:
+	"""A cook lights a burner for a ticket: that ticket's reserved ingredients go in, nothing from the pantry."""
+	var b: Dictionary = burners[i]
+	c["cooked"] = true
+	_light_burner(b, String(c["recipe"]), c, c["items"])
+	c["items"] = []
+	b["cook"] = s._id()
+	s.auto_times(b)
+
+
+func staff_stir(on_beat: bool) -> void:
+	if pot.is_empty() or pot["ready"]:
+		return
+	pot["q"] = clampf(float(pot["q"]) + (0.05 if on_beat else -0.03), 0.05, 1.0)
+	pot["since"] = 0.0
+
+
+func staff_pot_step(s) -> bool:
+	"""A cook starts a pot for waiting pot orders, or ladles a bowl onto the pass when one is wanted."""
+	var waiting: Array = tickets.filter(func(c): return is_pot(String(c["recipe"])) and c["state"] == "wait")
+	if waiting.is_empty():
+		return false
+	var r := String(waiting[0]["recipe"])
+	var out := 0
+	for d in pass_dishes + hands + staff_carried():
+		if String(d["recipe"]) == r:
+			out += 1
+	if out >= waiting.filter(func(c): return String(c["recipe"]) == r).size():
+		return false
+	if pot.is_empty():
+		if menu.has(r) and Progress.servings(r) > 0:
+			_act_pot()                              # starts the pot (same rules as the player)
+			return true
+		return false
+	if pot["ready"] and String(pot["recipe"]) == r and int(pot["bowls"]) > 0:
+		pass_dishes.append({"recipe": r, "q": float(pot["q"]), "t": 0.0})
+		pot["bowls"] = int(pot["bowls"]) - 1
+		if int(pot["bowls"]) <= 0:
+			pot = {}
+		_draw_pass()
+		return true
+	return false
 
 
 # ------------------------------------------------------------------ cooking
@@ -1062,11 +1172,27 @@ func _tick_burner(b: Dictionary, delta: float) -> void:
 	if float(b["t"]) > _total(b) * float(M["burn_k"]):
 		_finish(b, 0.15)
 		_say_toast("Something burnt on the stove!")
+		return
+	if b.has("cook") and b.has("auto"):                  # a hired cook works their burner (if they're at the stove)
+		var who = staff_nodes.filter(func(s): return s._id() == String(b["cook"]))
+		if who.is_empty() or (who[0] as Node2D).position.distance_to(STOVE + Vector2(60, 70)) > 60.0:
+			return
+		var t := float(b["t"])
+		var a: Array = b["auto"]
+		var i := burners.find(b)
+		if b["tech"] == "grill" and not b["flipped"] and t >= float(a[0]):
+			_resolve_burner(i)
+		elif (b["tech"] != "grill" or b["flipped"]) and t >= float(a[a.size() - 1]):
+			_resolve_burner(i)
 
 
 func play_burner(i: int) -> void:
 	if i >= burners.size() or not _near_stove():
 		return
+	_resolve_burner(i)
+
+
+func _resolve_burner(i: int) -> void:
 	var b: Dictionary = burners[i]
 	if b["recipe"] == "":
 		return
@@ -1076,7 +1202,8 @@ func play_burner(i: int) -> void:
 		b["flipped"] = true
 		var ok := t >= float(w[0][0]) and t <= float(w[0][1])
 		b["flip_ok"] = 1.0 if ok else 0.6
-		_say_toast("Flipped!" if ok else "Flipped too early")
+		if not b.has("cook"):
+			_say_toast("Flipped!" if ok else "Flipped too early")
 		return
 	var done: Array = w[w.size() - 1]
 	var ideal := (float(done[0]) + float(done[1])) * 0.5
@@ -1089,9 +1216,13 @@ func play_burner(i: int) -> void:
 
 func _finish(b: Dictionary, cook_q: float) -> void:
 	var d := {"recipe": String(b["recipe"]), "q": clampf(float(b["ing_q"]) * cook_q, 0.05, 1.0), "t": 0.0}
+	made[d["recipe"]] = int(made.get(d["recipe"], 0)) + 1
+	var by_cook := b.has("cook")
 	b["recipe"] = ""
 	b["ticket"] = null
-	if hands.size() < carry_max() and _near_stove():
+	b.erase("cook")
+	b.erase("auto")
+	if hands.size() < carry_max() and _near_stove() and not by_cook:
 		hands.append(d)
 		_draw_carry()
 	else:
@@ -1101,6 +1232,8 @@ func _finish(b: Dictionary, cook_q: float) -> void:
 
 # ------------------------------------------------------------------ serving and paying
 func _serve(c: Dictionary, q: float) -> void:
+	if c["state"] != "wait":
+		return                                   # served once only
 	var r := String(c["recipe"])
 	tickets.erase(c)
 	if not c["cooked"]:
@@ -1116,6 +1249,9 @@ func _serve(c: Dictionary, q: float) -> void:
 
 
 func _pay(c: Dictionary) -> void:
+	if c.get("paid", false):
+		return                                   # paid once only
+	c["paid"] = true
 	var r := String(c["recipe"])
 	var q := float(c["q"])
 	var price := Progress.dish_price(r) * q
@@ -1131,6 +1267,8 @@ func _pay(c: Dictionary) -> void:
 			price *= 0.85                              # spirits pay a little less...
 			tip = Progress.dish_price(r) * float(M["tip_max"]) * 2.0 * frac * q    # ...and tip a lot more
 		_: tip = Progress.dish_price(r) * float(M["tip_max"]) * frac * q
+	if c.has("served_charm"):
+		tip *= 1.0 + float(Progress.E["staff"]["charm_tip_k"]) * float(c["served_charm"])     # a charming server
 	var together := false
 	if c.has("mate") and (c["mate"] as Dictionary).has("served_at") and c.has("served_at") \
 			and absf(float(c["served_at"]) - float(c["mate"]["served_at"])) <= float(M["toad_together_s"]):
@@ -1240,6 +1378,8 @@ func _process(delta: float) -> void:
 	for d in pass_dishes:
 		d["t"] = float(d["t"]) + delta
 	_tick_pot(delta)
+	for s in staff_nodes:
+		s.tick(delta)
 	_pim_steals()
 	calm_t = maxf(0.0, calm_t - delta)
 	_draw_rail()
@@ -1300,6 +1440,9 @@ func _tick_customer(c: Dictionary, delta: float) -> void:
 			c["patience"] = float(c["patience"]) - delta * rate
 			if c["type"] != "warden" and _warden_seated():
 				c["patience"] = maxf(float(c["patience"]), float(c["max"]) * 0.5)    # everyone minds their manners
+			for s in staff_nodes:                     # the Warden as a server: nobody near it walks out
+				if String(s.data["kind"]) == "warden" and (s as Node2D).position.distance_to(n.position) < float(Progress.E["staff"]["warden_calm_r"]):
+					c["patience"] = maxf(float(c["patience"]), float(c["max"]) * float(Progress.E["staff"]["warden_calm_floor"]))
 			if float(c["patience"]) <= 0.0:
 				_walk_out(c)
 		"eat":
@@ -1447,7 +1590,7 @@ func _bot_goal() -> String:
 			if String(c["recipe"]) == String(d["recipe"]):
 				return "seat_%d" % int(c["seat"])
 	for c in customers:                                   # take orders (swap the menu first if nothing fits)
-		if c["state"] == "order":
+		if c["state"] == "order" and not c.has("order_claim"):
 			if not c["craving"].is_empty() and _best_fit(c) == "":
 				var known: Array = Progress.recipes_known.filter(func(r): return Progress.servings(r) > 0 and fits(c["craving"], r))
 				if not known.is_empty() and menu.any(func(r): return not _locked(r)):
@@ -1456,10 +1599,11 @@ func _bot_goal() -> String:
 			return "seat_%d" % int(c["seat"])
 	if hands.size() < carry_max():                        # pick up from the pass what someone's waiting for
 		for d in pass_dishes:
-			if tickets.any(func(c): return String(c["recipe"]) == String(d["recipe"])):
+			if not d.has("claim") and tickets.any(func(c): return String(c["recipe"]) == String(d["recipe"]) and not c.has("deliver_claim")):
 				return "pass"
-	for c in tickets:                                     # cook the next ticket
-		if not c["cooked"] and not _covered(c) and burners.any(func(b): return b["recipe"] == ""):
+	for c in tickets:                                     # cook the next ticket (unless a hired cook has it)
+		if not c["cooked"] and not _covered(c) and burners.any(func(b): return b["recipe"] == "") \
+				and not staff_nodes.any(func(s): return s.role == "cook"):
 			return "stove"
 	return "stove"
 
@@ -1475,6 +1619,9 @@ func _autoplay(delta: float) -> void:
 	_bot_cd -= delta
 	var goal := _bot_goal()
 	var p := stall.player
+	if _bot_last != Vector2.INF:
+		bot_walk += p.global_position.distance_to(_bot_last)
+	_bot_last = p.global_position
 	var to := _station_pos(goal)
 	var dv := to - p.global_position
 	if dv.length() > 60.0:
@@ -1484,6 +1631,7 @@ func _autoplay(delta: float) -> void:
 	if _bot_cd > 0.0:
 		return
 	_bot_cd = 0.3
+	bot_actions += 1
 	if goal == "pot":
 		if not pot.is_empty() and not pot["ready"]:
 			var ph := fmod(float(pot["t"]), float(M["pot_pulse_s"])) / float(M["pot_pulse_s"])
@@ -1552,6 +1700,13 @@ func _close() -> void:
 			if not c["cooked"]:
 				Progress.give_back(c["items"])
 				c["items"] = []
+	for d in staff_carried():                  # a helper's tray goes back on the pass, unclaimed
+		pass_dishes.append(d)
+	for s in staff_nodes:
+		s.dish = null
+	wages_paid = Staff.wages_tonight()         # D-076: wages only on nights the stall opens (it did)
+	Progress.coins -= wages_paid
+	Staff.end_evening()
 	for d in hands + pass_dishes:              # unsold dishes: Brannoch buys them cheap at close
 		Progress.coins += int(round(Progress.dish_price(String(d["recipe"])) * 0.3))
 	var before := Progress.reputation
@@ -1569,6 +1724,10 @@ func _close() -> void:
 	v.add_child(UIKit.label("Served %d · walk-outs %d · cravings %d/%d · menu swaps %d\nTakings %d + tips %d = %d coins\nReputation %d%% → %d%%" % [
 		served_now.size(), walkouts, cravings_served, cravings_seen, swaps, takings, tips, takings + tips,
 		int(before * 100.0), int(Progress.reputation * 100.0)], 22))
+	if not staff_nodes.is_empty():
+		var sp: Array = staff_nodes.map(func(s): return "%s (%s): %s" % [s.data["name"], s.role,
+			("%d orders, %d served" % [s.orders_taken, s.served]) if s.role == "server" else ("%d cooked" % s.cooked)])
+		v.add_child(UIKit.label("Staff: %s · wages −%d" % ["; ".join(sp), wages_paid], 20, UIKit.DIM))
 	if not spirits_tonight.is_empty():
 		var parts: Array = []
 		for who in spirits_tonight:
