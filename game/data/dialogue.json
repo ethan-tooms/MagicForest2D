@@ -15,6 +15,10 @@
   "forager": {
    "name": "You",
    "portrait": "res://assets/portraits/forager.png"
+  },
+  "vessa": {
+   "name": "Vessa",
+   "portrait": ""
   }
  },
  "lines": [
@@ -655,6 +659,48 @@
     "It holds still a long time, listening for something, and doesn't seem to hear it."
    ],
    "once": true
+  },
+  {
+   "id": "vessa_win_1",
+   "trigger": "vessa_win",
+   "speaker": "vessa",
+   "text": "Your skewers are adorable. Like a child's drawing of food."
+  },
+  {
+   "id": "vessa_win_2",
+   "trigger": "vessa_win",
+   "speaker": "vessa",
+   "text": "Three judges, three bowls, three times better. I'll leave a ladle out for you next week."
+  },
+  {
+   "id": "vessa_win_3",
+   "trigger": "vessa_win",
+   "speaker": "vessa",
+   "text": "Don't look so sad. Sad cooks make sad soup. Oh. That explains it."
+  },
+  {
+   "id": "vessa_lose_1",
+   "trigger": "vessa_lose",
+   "speaker": "vessa",
+   "text": "Fine. The crowd's tongues are broken. I'll fix them next week."
+  },
+  {
+   "id": "vessa_lose_2",
+   "trigger": "vessa_lose",
+   "speaker": "vessa",
+   "text": "Beginner's luck lasts exactly one week. I checked."
+  },
+  {
+   "id": "vessa_lose_3",
+   "trigger": "vessa_lose",
+   "speaker": "vessa",
+   "text": "Enjoy it. I'll be back with something that steams twice as purple."
+  },
+  {
+   "id": "vessa_contest_start",
+   "trigger": "contest_start",
+   "speaker": "vessa",
+   "text": "Ninety seconds. Try not to set anything on fire. Unless that's the dish."
   }
  ],
  "scenes": {
@@ -740,6 +786,56 @@
     [
      "brannoch",
      "...Put the kettle on. That's enough for one morning."
+    ]
+   ]
+  },
+  "vessa_arrival": {
+   "set": [
+    "vessa_arrived"
+   ],
+   "lines": [
+    [
+     "narrator",
+     "Across the lane, a stall that wasn't there last week. Purple steam curls off a pot of noodles. Half the queue is already looking at it."
+    ],
+    [
+     "vessa",
+     "Oh! You're the forager. The one who cooks mushrooms on sticks. I've heard so much. Mostly from people walking past your stall to mine."
+    ],
+    [
+     "vessa",
+     "Vessa. Noodles. Perfectly ordinary noodles. Why does everyone keep asking that?"
+    ],
+    [
+     "vessa",
+     "Every week, the market gets to decide which of us can actually cook. Three judges, ninety seconds. Try to keep up."
+    ],
+    [
+     "brannoch",
+     "Hm. Purple steam. Nothing ordinary steams purple. Watch her, and cook better."
+    ]
+   ]
+  },
+  "vessa_respect": {
+   "set": [
+    "vessa_respect_seen"
+   ],
+   "lines": [
+    [
+     "narrator",
+     "After the third cook-off, Vessa doesn't pack up straight away. She leans on your counter and looks at your stove for a long time."
+    ],
+    [
+     "vessa",
+     "Three times. Fine. You can cook. Don't let it go to your head, it's a very small head."
+    ],
+    [
+     "vessa",
+     "My noodles aren't ordinary. You knew that. The forest leaves threads on the road when it folds at dawn. I gather them before anyone's awake."
+    ],
+    [
+     "vessa",
+     "Some spirits won't touch them. They say it was taken, not shared. I don't know what that means yet. Maybe you do."
     ]
    ]
   }

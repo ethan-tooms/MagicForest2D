@@ -596,5 +596,29 @@
     "note": "Very slow, but nobody near it walks out"
    }
   }
+ },
+ "vessa": {
+  "arrive_after_days": 7,
+  "contest_every_days": 7,
+  "rep_start": 0.3,
+  "rep_growth_week": 0.04,
+  "rep_max": 0.9,
+  "win_setback": 0.1,
+  "share_mid": 0.125,
+  "share_slope": 0.5,
+  "share_max": 0.25,
+  "contest_s": 90.0,
+  "warning_s": 20.0,
+  "w_fit": 0.45,
+  "w_q": 0.4,
+  "w_speed": 0.15,
+  "unfit_fit": 0.3,
+  "target_base": 5.6,
+  "target_per_week": 0.3,
+  "target_max": 8.4,
+  "target_swing": 0.5,
+  "prize_coins": 60,
+  "prize_per_week": 10,
+  "prize_rep": 0.05
  }
 }

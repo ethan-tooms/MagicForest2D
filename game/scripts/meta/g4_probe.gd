@@ -31,8 +31,11 @@ func _ready() -> void:
 	Progress.save_enabled = false
 	await _wait(1.0)
 	await _drain_say()
+	var args := OS.get_cmdline_user_args()
 	if compare:
 		await _compare()
+	elif "--g4-vessa" in args:
+		await _vessa()
 	else:
 		await _probe()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
@@ -41,7 +44,8 @@ func _ready() -> void:
 		print("G4 ", r)
 		if r.begins_with("FAIL"):
 			fails += 1
-	print("G4 %d/%d passed" % [results.size() - fails, results.size()])
+	var checks := results.filter(func(r): return not r.begins_with("INFO")).size()
+	print("G4 %d/%d passed" % [checks - fails, checks])
 	get_tree().quit(1 if fails > 0 else 0)
 
 
@@ -287,3 +291,328 @@ func _compare() -> void:
 		await _back_home(m)
 	for r in rows:
 		results.append("INFO " + r)
+
+
+# ------------------------------------------------------------------ Vessa (queue items 1-10)
+func _vessa_world(day_ivette: int, day: int) -> void:
+	Progress.reset()
+	Progress.world_seed = 4242
+	Progress.day = day_ivette
+	Progress.set_flag("met_ivette")
+	Progress.day = day
+	Progress.coins = 300
+	Progress.reputation = 0.45
+	Progress.gear["burners"] = 1
+	Progress.gear["tray"] = 1
+	for g in ["glowcap", "fen_pearl_rice", "thornberry"]:
+		Progress.seen.append(g)
+	Progress.teach_possible()
+	_stock(10)
+
+
+func _contest_night(menu: Array, bot := true, limit_s := 60.0) -> Market:
+	Progress.stall_opened_today = false
+	main.use_station("stall")
+	await _wait(0.8)
+	var m: Market = main.market
+	m.menu = menu
+	m._open()
+	m.autoplay = bot
+	Engine.time_scale = 4.0
+	var t0 := Time.get_ticks_msec()
+	while m.phase != "closed" and Time.get_ticks_msec() - t0 < int(limit_s * 1000.0):
+		await _wait(0.2)
+	Engine.time_scale = 1.0
+	return m
+
+
+func _vessa() -> void:
+	seed(11)
+	var menu := ["glowcap_dumplings", "glowcap_skewer", "rice_porridge", "jam_bowl"]
+	# 1. fixtures: each builds to its own file; the player's save path is never written
+	var owner_save := ProjectSettings.globalize_path("user://save.json")
+	var owner_t := FileAccess.get_modified_time(owner_save) if FileAccess.file_exists(owner_save) else 0
+	var built := 0
+	Progress.save_enabled = true
+	for n in Fixtures.NAMES:
+		Progress.SAVE_PATH = Fixtures.path_for(n)
+		if Fixtures.build(n) and FileAccess.file_exists(Fixtures.path_for(n)):
+			built += 1
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(Fixtures.path_for(n)))
+	Progress.save_enabled = false
+	Progress.SAVE_PATH = SAVE
+	var owner_t2 := FileAccess.get_modified_time(owner_save) if FileAccess.file_exists(owner_save) else 0
+	_ok("v_fixtures", built == Fixtures.NAMES.size() and owner_t == owner_t2, "built %d/%d, owner save untouched=%s" % [built, Fixtures.NAMES.size(), owner_t == owner_t2])
+	# 2. the gate: Act 2 and the week after Ivette
+	Progress.reset()
+	Progress.day = 40
+	var no_ivette := not Vessa.eligible()
+	_vessa_world(10, 16)
+	var day16 := Vessa.eligible()
+	Progress.day = 17
+	var day17 := Vessa.eligible()
+	_vessa_world(20, 26)
+	var late := not Vessa.eligible()
+	Progress.day = 27
+	late = late and Vessa.eligible() and int(Vessa.st()["anchor"]) == 20
+	_ok("v_gate", no_ivette and not day16 and day17 and late, "anchor = Ivette's day; eligible 7 days later")
+	var f := FileAccess.open(SAVE, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"v": 1, "day": 30, "flags": {"met_ivette": true}}))
+	f.close()
+	Progress.load_game()
+	_ok("v_old_act2_save", Vessa.eligible() and not Vessa.arrived(), "anchor %d" % Vessa.anchor())
+	# arrival: the lane introduction plays once, at the market, then an ordinary evening
+	_vessa_world(10, 17)
+	Progress.stall_opened_today = false
+	main.use_station("stall")
+	await _wait(0.8)
+	var m: Market = main.market
+	var intro: bool = is_instance_valid(m._say_panel) and Vessa.arrived() and m.contest.is_empty()
+	while is_instance_valid(m._say_panel):
+		for b in m._say_panel.find_children("*", "Button", true, false):
+			(b as Button).pressed.emit()
+			break
+		await _wait(0.1)
+	_ok("v_arrival_once", intro and m.phase == "menu" and Progress.flag("vessa_arrived"))
+	m.finished.emit()
+	await _wait(1.6)
+	await _drain_say()
+	Progress.save_enabled = true
+	Progress.save_game()
+	var st := JSON.stringify(Vessa.st())
+	Progress.reset()
+	Progress.load_game()
+	Progress.save_enabled = false
+	Progress.day = 18
+	Progress.stall_opened_today = false
+	main.use_station("stall")
+	await _wait(0.8)
+	m = main.market
+	_ok("v_reload_no_reintro", JSON.stringify(Vessa.st()) == st and not is_instance_valid(m._say_panel) and m.contest.is_empty())
+	m.finished.emit()
+	await _wait(1.6)
+	# 3. her share: 0-25% by relative reputation; diverted walk-ins counted apart; scripted visits kept
+	Vessa.st()["rep"] = 0.45
+	var eq := Vessa.share(0.45)
+	Vessa.st()["rep"] = 0.9
+	var hi := Vessa.share(0.0)
+	Vessa.st()["rep"] = 0.0
+	var lo := Vessa.share(1.0)
+	for case in [[0.45, 0.45], [0.9, 0.0], [0.0, 1.0]]:
+		Vessa.st()["rep"] = case[0]
+		Progress.reputation = case[1]
+		var mk := Market.new()
+		mk.traffic_rng.seed = 99
+		var n := 0
+		for i in 2000:
+			if mk.divert_check():
+				n += 1
+		mk.free()
+		var want := Vessa.share(case[1])
+		_ok("v_share_seeded_%.2f" % want, absf(n / 2000.0 - want) < 0.025, "%d/2000 diverted (want %.3f)" % [n, want])
+	Vessa.st()["rep"] = 0.45
+	_ok("v_share_bounds", is_equal_approx(eq, 0.125) and is_equal_approx(hi, 0.25) and lo == 0.0, "equal %.3f high %.3f low %.3f" % [eq, hi, lo])
+	for case in [[0.9, 0.0], [0.0, 1.0]]:
+		_vessa_world(10, 21)                       # day 21: an Ivette day (a scripted visit)
+		Vessa.arrive()
+		Progress.day = 21
+		Vessa.st()["arrived_day"] = 21
+		Vessa.st()["next_contest"] = 28
+		Vessa.st()["rep"] = case[0]
+		Progress.reputation = case[1]
+		_stock(6)
+		m = await _service(menu, true)
+		results.append("INFO share %.2f: diverted %d, walk-outs %d, served %d, Ivette visited %s" % [Vessa.share(Progress.reputation), m.diverted, m.walkouts, m.served_now.size(), m.ivette_done])
+		if case[0] > 0.5:
+			_ok("v_share_high_keeps_visits", m.ivette_done, "diverted=%d walkouts=%d ivette=%s" % [m.diverted, m.walkouts, m.ivette_done])
+		else:
+			_ok("v_share_zero", m.diverted == 0 and m.ivette_done, "diverted=%d" % m.diverted)
+		await _back_home(m)
+	# 4. her reputation: once a week, lazily, the same however often it's loaded
+	_vessa_world(10, 17)
+	Vessa.arrive()
+	Progress.day = 24
+	var r1 := Vessa.rep()
+	var r2 := Vessa.rep()
+	Progress.save_enabled = true
+	Progress.save_game()
+	Progress.reset()
+	Progress.load_game()
+	Progress.load_game()
+	Progress.save_enabled = false
+	var r3 := Vessa.rep()
+	Progress.day = 38
+	var r4 := Vessa.rep()
+	var g := float(Progress.E["vessa"]["rep_growth_week"])
+	_ok("v_rep_weekly", is_equal_approx(r1, 0.3 + g) and r1 == r2 and is_equal_approx(r1, r3) and is_equal_approx(r4, 0.3 + 3 * g), "%.2f %.2f %.2f → %.2f" % [r1, r2, r3, r4])
+	# 5-9. cook-off nights
+	_vessa_world(10, 17)
+	Vessa.arrive()
+	Progress.day = 23
+	var d23 := Vessa.contest_due()
+	Progress.day = 24
+	var d24 := Vessa.contest_due()
+	_ok("v_contest_schedule", not d23 and d24, "due on day 24 (7 after arrival day 17)")
+	var targets := Vessa.targets()
+	Progress.save_enabled = true
+	Progress.save_game()
+	Progress.reset()
+	Progress.load_game()
+	Progress.save_enabled = false
+	_ok("v_targets_stable", JSON.stringify(Vessa.targets()) == JSON.stringify(targets), str(targets))
+	Progress.gear["awning"] = 1                   # six seats: the Help Wanted board is open
+	Staff.hire({"id": "v_cook", "kind": "folk", "name": "Odo", "role": "cook", "trait": "steady", "speed": 0.5,
+		"skill": 0.5, "charm": 0.5, "wage": 12, "nights": 0})
+	var coins0 := Progress.coins
+	var day0 := Progress.day
+	m = await _contest_night(menu)
+	var judges: Array = m.contest["judges"]
+	var kinds: Array = judges.map(func(j): return String(j["judge"]))
+	_ok("v_contest_judges", kinds.size() == 3 and kinds[0] == "villager" and kinds[2] == "brannoch" and kinds[1] in ["pim", "toad", "warden"]
+		and judges.all(func(j): return not j["craving"].is_empty()), str(kinds))
+	var normal := m.customers.filter(func(c): return c["type"] != "judge")
+	_ok("v_contest_no_leaks", Progress.staff.size() == 1 and normal.is_empty() and m.staff_nodes.is_empty() and m.wages_paid == 0 and m.diverted == 0,
+		"others=%d staff=%d wages=%d" % [normal.size(), m.staff_nodes.size(), m.wages_paid])
+	var res: Dictionary = m.contest["result"]
+	results.append("INFO first contest: you %.1f vs Vessa %.1f, won=%s, served %d/3 at t=%.1f s" % [float(res["mine"]), float(res["hers"]), res["won"],
+		judges.filter(func(j): return j.has("score")).size(), float(m.contest["t"])])
+	_ok("v_contest_resolves_once", m.contest["resolved"] and int(Vessa.st()["contests"]) == 1 and Vessa.st()["resolved"] == [0]
+		and Progress.coins == coins0 + int(res["coins"]) + _unsold(m))
+	m._resolve_contest()
+	_ok("v_resolve_idempotent", int(Vessa.st()["contests"]) == 1)
+	await _back_home(m)
+	Progress.end_night([], {})
+	_ok("v_single_rollover", Progress.day == day0 + 1 and not Vessa.contest_due() and not Progress.stall_opened_today)
+	_stock(6)
+	m = await _service(menu, true)
+	_ok("v_next_evening_normal", m.contest.is_empty() and m.served_now.size() >= 3 and m.wages_paid == 12,
+		"served=%d wages=%d" % [m.served_now.size(), m.wages_paid])
+	await _back_home(m)
+	Progress.day = int(Vessa.st()["next_contest"]) + 2       # a skipped week day: still due, not lost
+	_ok("v_contest_delayed_not_lost", Vessa.contest_due())
+	# 7. the clock: pause, early finish, final delivery, timeout with a plate in hand
+	Progress.staff.clear()
+	_stock(6)
+	Progress.stall_opened_today = false
+	main.use_station("stall")
+	await _wait(0.8)
+	m = main.market
+	m.menu = menu
+	m._open()
+	await _wait(0.5)
+	var t_before := float(m.contest["t"])
+	get_tree().paused = true
+	await _wait(1.5)
+	get_tree().paused = false
+	var paused_ok := absf(float(m.contest["t"]) - t_before) < 0.1
+	var j0: Dictionary = m.contest["judges"][0]
+	m.place_order(j0, String(m._makeable()[0]))
+	m.contest["t"] = float(Vessa.V()["contest_s"]) - 0.01       # the last frame: this delivery counts
+	m._serve(j0, 0.9)
+	var last_counts := j0.has("score")
+	var j1: Dictionary = m.contest["judges"][1]
+	m.place_order(j1, String(m._makeable()[0]))
+	m.hands.append({"recipe": String(j1["recipe"]), "q": 0.9, "t": 0.0})     # a plate in flight at the bell
+	await _wait(0.5)
+	_ok("v_clock_pause_deadline", paused_ok and last_counts and m.contest["resolved"] and not j1.has("score"),
+		"paused=%s last=%s j1 scored=%s" % [paused_ok, last_counts, j1.has("score")])
+	var rows: Array = m.contest["result"]["rows"]
+	_ok("v_missing_plate_zero", rows.filter(func(r): return not r["served"]).all(func(r): return float(r["score"]) == 0.0))
+	await _back_home(m)
+	# 8. scoring boundaries and the tie policy
+	_ok("v_scoring", Vessa.judge_score(true, true, 1.0, 0.0) == 10.0 and Vessa.judge_score(false, true, 1.0, 0.0) == 0.0
+		and Vessa.judge_score(true, false, 1.0, 0.0) < Vessa.judge_score(true, true, 1.0, 0.0)
+		and is_equal_approx(Vessa.judge_score(true, true, 0.5, 90.0), 6.5) and not Vessa.won(15.0, 15.0) and Vessa.won(15.1, 15.0))
+	# 6. unwinnable and overlapping judge draws (reported, the selection rule is unchanged)
+	for stock in [6, 2, 1]:
+		_vessa_world(10, 24)
+		Progress.pantry.clear()
+		_stock(stock)
+		var mk := Market.new()
+		mk.menu = menu
+		var unwinnable := 0
+		var overlap := 0
+		var none_fit := 0
+		for i in 300:
+			seed(1000 + i)
+			var opts := mk._makeable()
+			var cs: Array = []
+			for k in 3:
+				cs.append(mk._make_craving(opts) if not opts.is_empty() else {})
+			var texts := cs.map(func(c): return String(c.get("text", "")))
+			if texts[0] == texts[1] or texts[1] == texts[2] or texts[0] == texts[2]:
+				overlap += 1
+			var fitting: Array = cs.map(func(c): return opts.filter(func(r): return not c.is_empty() and mk.fits(c, r)))
+			if fitting.any(func(f): return f.is_empty()):
+				none_fit += 1
+			if not _assignable(fitting, Progress.pantry_counts()):
+				unwinnable += 1
+		mk.free()
+		results.append("INFO judge draws with %d of each ingredient: %d/300 can't all be met at once (%d have a craving nothing fits), %d/300 repeat a craving" % [stock, unwinnable, none_fit, overlap])
+	# 9. results: nonconsecutive wins, respect once on the third, nothing on the fourth, no loss penalty
+	_vessa_world(10, 17)
+	Vessa.arrive()
+	var seq := [true, false, true, true, true]
+	var respect_at := -1
+	var scenes := 0
+	var loss_ok := true
+	for i in seq.size():
+		Progress.day = int(Vessa.st()["next_contest"])
+		var c0 := Progress.coins
+		var r0 := Progress.reputation
+		Progress.pending_say.clear()
+		var out := Vessa.resolve(20.0 if seq[i] else 5.0, 15.0)
+		if not seq[i]:
+			loss_ok = loss_ok and Progress.coins == c0 and Progress.reputation == r0
+		if Progress.pending_say.any(func(l): return String(l["text"]).contains("Three times")):
+			scenes += 1
+			respect_at = i
+	_ok("v_results", int(Vessa.st()["wins"]) == 4 and int(Vessa.st()["trust"]) == 4 and int(Vessa.st()["losses"]) == 1
+		and scenes == 1 and respect_at == 3 and loss_ok, "respect on contest #%d, scenes %d" % [respect_at + 1, scenes])
+	# 10. the evening after a cook-off, with Pim, the pot and a cook: ledger, wages, seats, save/load
+	Progress.save_enabled = true
+	Progress.SAVE_PATH = Fixtures.path_for("after_contest")
+	Fixtures.build("after_contest")
+	Progress.save_enabled = false
+	Progress.SAVE_PATH = SAVE
+	Progress.add_kinship("pim", 0.0)
+	var before := _counts()
+	var coins1 := Progress.coins
+	m = await _service(["glowcap_dumplings", "glowcap_skewer", "rice_porridge", "warden_tea"], true)
+	var after := _counts()
+	var bad := _ledger_ok(m, before, after)
+	var seats_free: bool = m.seat_taken.all(func(x): return x == null or x["state"] == "leave")
+	_ok("v_after_contest_evening", m.contest.is_empty() and bad.is_empty() and m.wages_paid == 13 and seats_free
+		and Progress.coins == coins1 + m.takings + m.tips + _unsold(m) - 13,
+		"served=%d made=%s pim=%s %s" % [m.served_now.size(), str(m.made), "pim" in m.spirits_tonight, "; ".join(bad)])
+	await _back_home(m)
+	Progress.save_enabled = true
+	Progress.save_game()
+	var whole := JSON.stringify({"v": Progress.vessa, "s": Progress.staff, "k": Progress.kinship, "p": Progress.pantry.size()})
+	Progress.reset()
+	Progress.load_game()
+	Progress.save_enabled = false
+	_ok("v_save_load_all", JSON.stringify({"v": Progress.vessa, "s": Progress.staff, "k": Progress.kinship, "p": Progress.pantry.size()}) == whole)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Fixtures.path_for("after_contest")))
+
+
+func _unsold(m: Market) -> int:
+	var u := 0
+	for d in m.pass_dishes + m.hands:
+		u += int(round(Progress.dish_price(String(d["recipe"])) * 0.3))
+	return u
+
+
+func _assignable(fitting: Array, stock: Dictionary, i := 0) -> bool:
+	"""Can every judge get a fitting dish from this stock at the same time?"""
+	if i >= fitting.size():
+		return true
+	for r in fitting[i]:
+		var needs: Dictionary = Progress.recipe(r)["needs"]
+		if needs.keys().all(func(g): return int(stock.get(g, 0)) >= int(needs[g])):
+			var left := stock.duplicate()
+			for g in needs:
+				left[g] = int(left[g]) - int(needs[g])
+			if _assignable(fitting, left, i + 1):
+				return true
+	return false

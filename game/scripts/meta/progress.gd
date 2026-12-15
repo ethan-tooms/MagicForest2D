@@ -34,11 +34,20 @@ var requests_day := 0                # the day the desk was last restocked
 var kinship := {}                    # G-4 (D-075): regular -> hearts 0..5 (float)
 var staff: Array = []                # G-4 (D-076): hired helpers [{id, name, kind, role, speed, skill, charm, wage, nights, trait}]
 var fired: Array = []                # candidate ids let go (they don't reapply)
+var vessa := {}                      # G-4 §7 (D-077): Vessa's state (see Vessa); {} = not arrived
 var pending_say: Array = []          # lines to play at home after the market ([{speaker, text}]): heart lines and scenes
 
 
 func _ready() -> void:
 	E = JSON.parse_string(FileAccess.get_file_as_string("res://data/economy.json"))
+	var fixture := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--fixture="):
+			fixture = a.get_slice("=", 1)
+	if fixture != "":
+		SAVE_PATH = Fixtures.path_for(fixture)           # G-4: a fixture saves only to its own file, rebuilt each launch
+		if Fixtures.build(fixture):
+			return
 	if "--playtest-staff" in OS.get_cmdline_user_args():
 		SAVE_PATH = "user://playtest_staff.json"         # the owner's real save is never touched
 	if "--fresh-save" in OS.get_cmdline_user_args() or not load_game():
@@ -77,6 +86,7 @@ func reset() -> void:
 	kinship = {}
 	staff = []
 	fired = []
+	vessa = {}
 	pending_say = []
 	changed.emit()
 
@@ -88,6 +98,8 @@ func flag(name: String) -> bool:
 
 func set_flag(name: String, on := true) -> void:
 	if on:
+		if name == "met_ivette" and not flag(name):
+			Vessa.note_ivette()                  # D-077: Vessa's calendar anchor is the day Ivette arrives
 		flags[name] = true
 	else:
 		flags.erase(name)
@@ -398,12 +410,15 @@ func _save_changed() -> void:
 func save_game() -> void:
 	if not save_enabled:
 		return
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--fixture=") and not SAVE_PATH.begins_with("user://fixture_"):
+			return                                       # a fixture must never write the player's save
 	var d := {"v": 1, "day": day, "coins": coins, "reputation": reputation, "gear": gear, "recipes_known": recipes_known,
 		"mastery": mastery, "served": served, "pantry": pantry, "materials": materials, "seen": seen,
 		"stall_opened_today": stall_opened_today, "world_seed": world_seed, "flags": flags, "almanac": almanac,
 		"notes": notes, "said": said, "requests": requests, "studies_done": studies_done, "research": research,
 		"ivette_trust": ivette_trust, "requests_day": requests_day, "kinship": kinship,
-		"staff": staff, "fired": fired, "pending_say": pending_say}
+		"staff": staff, "fired": fired, "pending_say": pending_say, "vessa": vessa}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(d))
@@ -450,5 +465,11 @@ func load_game() -> bool:
 		h["nights"] = int(h.get("nights", 0))
 	fired = d.get("fired", [])
 	pending_say = d.get("pending_say", [])
+	vessa = d.get("vessa", {})
+	for k in ["anchor", "arrived_day", "next_contest", "rep_weeks", "trust", "wins", "losses", "contests"]:
+		if vessa.has(k):
+			vessa[k] = int(vessa[k])                   # JSON numbers come back as floats
+	if vessa.has("resolved"):
+		vessa["resolved"] = vessa["resolved"].map(func(x): return int(x))
 	changed.emit()
 	return true

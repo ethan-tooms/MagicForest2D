@@ -80,6 +80,14 @@ var made := {}                        # dishes finished tonight by recipe (stove
 var bot_actions := 0                  # the bot's station actions and distance walked (solo vs helper comparison)
 var bot_walk := 0.0
 var _bot_last := Vector2.INF
+var diverted := 0                     # G-4 §7: walk-ins Vessa's stall took tonight (not walk-outs)
+var traffic_rng := RandomNumberGenerator.new()    # her share of walk-ins rolls on its own seeded stream
+var contest := {}                     # cook-off night: {t, judges, targets, resolved, warned, result}; {} = a normal evening
+var service_log: Array = []           # [svc_t, event, data] for the probes and Codex's timing handoff
+var player_log: Array = []            # [svc_t, kind] the player's own actions (the helper idle study)
+signal service_event(name: String, data: Dictionary)
+signal contest_event(name: String, data: Dictionary)
+var _say_panel: Control
 var _smoke: CPUParticles2D
 var _steam: CPUParticles2D
 var _pot_steam: CPUParticles2D
@@ -128,7 +136,16 @@ func _ready() -> void:
 	_toast.size = Vector2(1920, 40)
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ui.add_child(_toast)
-	_show_menu()
+	traffic_rng.seed = hash("traffic:%d:%d" % [Progress.world_seed, Progress.day])
+	if Vessa.arrived() or Vessa.should_arrive_tonight():
+		_add_vessa_stall()
+	if Vessa.contest_due() and not Progress.stall_opened_today:
+		contest = {"t": 0.0, "judges": [], "targets": Vessa.targets(), "resolved": false, "warned": false, "result": {}}
+	if Vessa.should_arrive_tonight():
+		Vessa.arrive()                          # her lane introduction plays once, then an ordinary evening
+		_say_lines(Dialogue.scene("vessa_arrival"), _show_menu)
+	else:
+		_show_menu()
 
 
 # ------------------------------------------------------------------ the place
@@ -303,6 +320,9 @@ func _rebuild_menu(swap := false) -> void:
 	v.add_theme_constant_override("separation", 8)
 	p.add_child(v)
 	v.add_child(UIKit.label(("Swap a dish (%d slots; the evening carries on)" if swap else "Tonight's menu (up to %d)") % max_menu(), 30, UIKit.EDGE))
+	if not contest.is_empty() and not swap:
+		v.add_child(UIKit.label("Cook-off night: three judges, three cravings, %d seconds. Vessa's bowls: %s" % [
+			int(Vessa.V()["contest_s"]), "  ".join(contest["targets"].map(func(x): return "%.1f" % x))], 21, UIKit.EDGE))
 	v.add_child(UIKit.label("Tonight: %s.   Brannoch: \"%s\"" % [Conditions.label(), Conditions.brannoch_hint()], 19, UIKit.DIM))
 	var first: Button = null
 	for r in Progress.E["recipe_order"]:
@@ -389,6 +409,9 @@ func _open() -> void:
 	burners.clear()
 	for i in int(Progress.gear_value("burners")):
 		burners.append({"recipe": "", "ticket": null, "t": 0.0})
+	if not contest.is_empty():
+		_open_contest()
+		return
 	_spawn_staff()
 	_hint.text = "Walk to a seat and E to take an order · the stove: E plays a burner · the pass: E picks up / puts down · the board: swap a dish · Esc close early"
 	_say_toast("Quiet for a moment: E at the stove puts a dish on the pass (W/S there to choose)")
@@ -504,6 +527,8 @@ func _spawn_customer() -> void:
 			return
 	if type == "villager" and randf() < float(M["owl_share"][awn]) * Conditions.owl_k():
 		type = "owl"
+	if type in ["villager", "owl"] and divert_roll():
+		return
 	var craving := {}
 	if (type == "ivette" or (type != "pim" and randf() < _craving_share())) and not known.is_empty():
 		craving = _make_craving(known)
@@ -691,7 +716,7 @@ func _act_seat(c: Dictionary) -> void:
 				return
 			_end_choosing()
 			var r := String(c["recipe"]) if c["craving"].is_empty() else String(c.get("choice", ""))
-			if not c["craving"].is_empty() and (r == "" or not fits(c["craving"], r)):
+			if not c["craving"].is_empty() and (r == "" or not fits(c["craving"], r)) and c["type"] != "judge":
 				_say_toast("Nothing on the menu fits: swap a dish at the board")
 				return
 			if not place_order(c, r):
@@ -1021,12 +1046,210 @@ func _pim_steals() -> void:
 		if float(d["t"]) > float(M["pim_steal_s"]) and "glowing" in Progress.recipe_tags(String(d["recipe"])):
 			pass_dishes.erase(d)
 			_draw_pass()
+			log_event("pim_steal", {"recipe": String(d["recipe"]), "age": float(d["t"])})
 			_say_toast("Pim pockets the %s from the pass!" % String(Progress.recipe(d["recipe"])["name"]).to_lower())
 			return
 
 
 func _warden_seated() -> bool:
 	return customers.any(func(c): return c["type"] == "warden" and c["state"] in ["order", "wait", "eat"])
+
+
+# ------------------------------------------------------------------ G-4 §7: Vessa across the lane
+const VESSA_STALL := Vector2(560, -250)
+
+
+func _add_vessa_stall() -> void:
+	"""Placeholder greybox: her stall across the lane (art waits for her redesign, prompt 46)."""
+	var n := Node2D.new()
+	n.position = VESSA_STALL
+	n.z_index = -2
+	stall.world.add_child(n)
+	stall._poly(n, PackedVector2Array([Vector2(-130, 0), Vector2(130, 0), Vector2(120, -110), Vector2(-120, -110)]), Color("#4a3a5a"))
+	stall._poly(n, PackedVector2Array([Vector2(-150, -110), Vector2(150, -110), Vector2(110, -170), Vector2(-110, -170)]), Color("#c8a060"))
+	stall._poly(n, GreyboxClearing.ellipse(Vector2(60, -30), 26, 56, 14), Color("#e0c890"))     # Vessa (placeholder)
+	var l := UIKit.label("Vessa's noodles", 18, UIKit.EDGE, false)
+	l.position = Vector2(-90, -205)
+	l.size = Vector2(180, 24)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	n.add_child(l)
+
+
+func divert_check() -> bool:
+	"""The decision alone, on the seeded traffic stream (the probes count it over many walk-ins)."""
+	if not Vessa.arrived() or not contest.is_empty():
+		return false
+	return traffic_rng.randf() < Vessa.share(Progress.reputation)
+
+
+func divert_roll() -> bool:
+	"""An ordinary walk-in heads to Vessa's stall instead (0-25% by relative reputation). Counted apart from walk-outs."""
+	if not divert_check():
+		return false
+	diverted += 1
+	log_event("walkin_diverted", {"share": Vessa.share(Progress.reputation)})
+	var w := Node2D.new()                         # they cross the lane to her stall and are gone
+	w.position = DOOR
+	stall.world.add_child(w)
+	stall._poly(w, PackedVector2Array([Vector2(-22, 0), Vector2(22, 0), Vector2(16, -70), Vector2(0, -84), Vector2(-16, -70)]), Color("#7a6a7a"))
+	var tw := create_tween()
+	tw.tween_property(w, "position", VESSA_STALL + Vector2(-60, 40), 3.0)
+	tw.tween_property(w, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(w.queue_free)
+	return true
+
+
+func _say_lines(lines: Array, then: Callable) -> void:
+	"""A small say box at the stall (placeholder UI): E, Enter or the button for the next line."""
+	if lines.is_empty():
+		then.call()
+		return
+	stall.player.input_enabled = false
+	if is_instance_valid(_say_panel):
+		_say_panel.queue_free()
+	var ln: Dictionary = lines[0]
+	_say_panel = UIKit.panel(Vector2(360, 760), Vector2(1200, 0))
+	ui.add_child(_say_panel)
+	var v := VBoxContainer.new()
+	_say_panel.add_child(v)
+	v.add_child(UIKit.label(String(Dialogue.speaker(String(ln["speaker"]))["name"]), 22, UIKit.EDGE))
+	var t := UIKit.label(String(ln["text"]), 21)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size = Vector2(1140, 0)
+	v.add_child(t)
+	var rest := lines.slice(1)
+	var b := UIKit.button("Next" if not rest.is_empty() else "Go on", func():
+		_say_panel.queue_free()
+		_say_panel = null
+		_say_lines(rest, then))
+	v.add_child(b)
+	await get_tree().process_frame
+	if is_instance_valid(b):
+		b.grab_focus()
+
+
+func log_event(name: String, data := {}) -> void:
+	service_log.append([svc_t, name, data])
+	service_event.emit(name, data)
+
+
+# ------------------------------------------------------------------ G-4 §7: the weekly cook-off
+func _open_contest() -> void:
+	"""Three judges at the centre tables, one craving each, from what tonight's menu can make. No ordinary walk-ins,
+	no helpers (it's your cook-off; no wages either), the same ordering, cooking and serving rules as any evening."""
+	to_come = 0
+	var opts := _makeable()
+	var kinds := ["villager", _judge_spirit(), "brannoch"]
+	for i in 3:
+		var craving := _make_craving(opts) if not opts.is_empty() else {}
+		var c := {"type": "judge", "judge": kinds[i], "state": "order", "seat": -1, "recipe": "", "craving": craving,
+			"items": [], "cooked": false, "patience": 9999.0, "max": 9999.0, "t": 0.0, "eat": 0.0, "walk": 0.0}
+		if not craving.is_empty():
+			c["choice"] = _best_choice(c)
+		_make_customer_node(c)
+		_dress_judge(c)
+		customers.append(c)
+		c["seat"] = i
+		seat_taken[i] = c
+		(c["node"] as Node2D).position = seats[i]
+		(c["bar"] as Polygon2D).visible = false
+		_update_bubble(c)
+		contest["judges"].append(c)
+	_hint.text = "Cook-off! Take each judge's order (E at the seat, W/S to choose), cook it and serve it before the clock runs out"
+	var said := Dialogue.pick("contest_start")
+	_say_toast("Vessa: \"%s\"" % String(said[0]["text"]) if not said.is_empty() else "The cook-off begins!")
+	_contest_emit("contest_start", {"duration": float(Vessa.V()["contest_s"]), "targets": contest["targets"]})
+
+
+func _judge_spirit() -> String:
+	var best := "pim"
+	for w in REGULARS:
+		if Progress.hearts(w) > Progress.hearts(best):
+			best = w
+	return best
+
+
+func _dress_judge(c: Dictionary) -> void:
+	"""Placeholder looks: the spirit judge in its still pose, Brannoch as a stout greybox with his name."""
+	var body: Node2D = c["body"]
+	match String(c["judge"]):
+		"pim", "toad", "warden":
+			for ch in body.get_children():
+				ch.queue_free()
+			var pose := {"pim": "pim/sit.png", "toad": "toad/side.png", "warden": "warden/rest.png"}[c["judge"]] as String
+			c["sprite"] = stall._kit_sprite(body, SPIRITS + pose, 120.0 if c["judge"] != "warden" else 260.0)
+		"brannoch":
+			stall._poly(body, GreyboxClearing.ellipse(Vector2(0, -60), 40, 50, 14), Color("#7a5a3a"))
+	var tag := UIKit.label({"villager": "Judge", "brannoch": "Brannoch"}.get(String(c["judge"]), String(REG_NAMES.get(c["judge"], "Judge")).capitalize()), 16, UIKit.EDGE, false)
+	tag.position = Vector2(-60, -150)
+	tag.size = Vector2(120, 22)
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	(c["node"] as Node2D).add_child(tag)
+
+
+func contest_left() -> float:
+	return maxf(0.0, float(Vessa.V()["contest_s"]) - float(contest["t"]))
+
+
+func _tick_contest(delta: float) -> void:
+	if contest["resolved"]:
+		return
+	contest["t"] = float(contest["t"]) + delta
+	_clock.text = "Cook-off  %d s" % int(ceil(contest_left()))
+	if not contest["warned"] and contest_left() <= float(Vessa.V()["warning_s"]):
+		contest["warned"] = true
+		_say_toast("%d seconds!" % int(Vessa.V()["warning_s"]))
+		_contest_emit("contest_warning", {"left": contest_left()})
+	for c in customers.duplicate():
+		if c["state"] in ["eat", "leave"]:
+			_tick_customer(c, delta)              # judges taste, then step away (no patience during a cook-off)
+	for b in burners:
+		_tick_burner(b, delta)
+	for d in pass_dishes:
+		d["t"] = float(d["t"]) + delta
+	_tick_pot(delta)
+	_draw_rail()
+	if autoplay:
+		_autoplay(delta)
+	if contest_left() <= 0.0 or contest["judges"].all(func(j): return j.has("score")):
+		_resolve_contest()
+
+
+func _judge_served(c: Dictionary, q: float) -> void:
+	"""A plate reaches a judge: scored on fit, quality and speed. Only plates served before the clock runs out count
+	(the clock is checked before this frame's tick, so a delivery in the last frame counts)."""
+	if contest.is_empty() or contest["resolved"] or c.has("score"):
+		return
+	var fit: bool = c["craving"].is_empty() or fits(c["craving"], String(c["recipe"]))
+	c["score"] = Vessa.judge_score(true, fit, q, float(contest["t"]))
+	c["fit"] = fit
+	_contest_emit("contest_judge_served", {"judge": String(c["judge"]), "score": c["score"], "fit": fit, "t": float(contest["t"])})
+
+
+func _resolve_contest() -> void:
+	"""Exactly once: missing plates score 0, the totals are compared, the result is applied, the stall closes."""
+	if contest["resolved"]:
+		return
+	contest["resolved"] = true
+	var mine := 0.0
+	var rows: Array = []
+	for j in contest["judges"]:
+		var sc := float(j.get("score", 0.0))
+		mine += sc
+		rows.append({"judge": String(j["judge"]), "score": sc, "served": j.has("score"), "fit": j.get("fit", false)})
+	var hers := 0.0
+	for t in contest["targets"]:
+		hers += float(t)
+	var res := Vessa.resolve(snappedf(mine, 0.1), snappedf(hers, 0.1))
+	contest["result"] = {"mine": snappedf(mine, 0.1), "hers": snappedf(hers, 0.1), "rows": rows, "won": res.get("won", false),
+		"coins": int(res.get("coins", 0)), "lines": res.get("lines", [])}
+	_contest_emit("contest_finish", contest["result"])
+	_close()
+
+
+func _contest_emit(name: String, data: Dictionary) -> void:
+	log_event(name, data)
+	contest_event.emit(name, data)
 
 
 # ------------------------------------------------------------------ G-4 §6: staff (rules in Staff, AI in MarketStaff)
@@ -1242,6 +1465,8 @@ func _serve(c: Dictionary, q: float) -> void:
 	c["cooked"] = true
 	c["q"] = q
 	c["state"] = "eat"
+	if c["type"] == "judge":
+		_judge_served(c, q)
 	c["eat"] = float(M["eat_s"]) * (float(M["warden_eat_k"]) if c["type"] == "warden" else 1.0)
 	if c.has("mate"):
 		c["served_at"] = svc_t
@@ -1252,6 +1477,9 @@ func _pay(c: Dictionary) -> void:
 	if c.get("paid", false):
 		return                                   # paid once only
 	c["paid"] = true
+	if c["type"] == "judge":
+		_leave(c, false)                         # judges score, they don't pay
+		return
 	var r := String(c["recipe"])
 	var q := float(c["q"])
 	var price := Progress.dish_price(r) * q
@@ -1354,6 +1582,9 @@ func _process(delta: float) -> void:
 	if phase != "service":
 		return
 	svc_t += delta
+	if not contest.is_empty():
+		_tick_contest(delta)
+		return
 	if not last_orders and svc_t >= float(M["service_s"]) - float(M["last_orders_s"]):
 		last_orders = true
 		to_come = 0
@@ -1595,7 +1826,8 @@ func _bot_goal() -> String:
 				var known: Array = Progress.recipes_known.filter(func(r): return Progress.servings(r) > 0 and fits(c["craving"], r))
 				if not known.is_empty() and menu.any(func(r): return not _locked(r)):
 					return "board"
-				continue
+				if c["type"] != "judge":
+					continue
 			return "seat_%d" % int(c["seat"])
 	if hands.size() < carry_max():                        # pick up from the pass what someone's waiting for
 		for d in pass_dishes:
@@ -1657,6 +1889,8 @@ func _autoplay(delta: float) -> void:
 		if c != null and c["state"] == "order" and not c["craving"].is_empty():
 			c["choosing"] = true
 			c["choice"] = _best_fit(c)
+			if c["choice"] == "" and c["type"] == "judge" and not _makeable().is_empty():
+				c["choice"] = _makeable()[0]          # a judge gets something rather than nothing
 		if c != null:
 			_act_seat(c)
 		return
@@ -1704,9 +1938,10 @@ func _close() -> void:
 		pass_dishes.append(d)
 	for s in staff_nodes:
 		s.dish = null
-	wages_paid = Staff.wages_tonight()         # D-076: wages only on nights the stall opens (it did)
-	Progress.coins -= wages_paid
-	Staff.end_evening()
+	if contest.is_empty():                     # D-076: wages only on nights the staff work (not cook-off night)
+		wages_paid = Staff.wages_tonight()
+		Progress.coins -= wages_paid
+		Staff.end_evening()
 	for d in hands + pass_dishes:              # unsold dishes: Brannoch buys them cheap at close
 		Progress.coins += int(round(Progress.dish_price(String(d["recipe"])) * 0.3))
 	var before := Progress.reputation
@@ -1720,7 +1955,23 @@ func _close() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	p.add_child(v)
-	v.add_child(UIKit.label("The stall closes", 30, UIKit.EDGE))
+	v.add_child(UIKit.label("The stall closes" if contest.is_empty() else "The cook-off", 30, UIKit.EDGE))
+	if not contest.is_empty():
+		var r: Dictionary = contest["result"]
+		var parts: Array = []
+		for row in r.get("rows", []):
+			parts.append("%s %s" % [{"villager": "Judge", "brannoch": "Brannoch"}.get(String(row["judge"]), String(REG_NAMES.get(row["judge"], "?")).capitalize()),
+				("%.1f%s" % [float(row["score"]), "" if row["fit"] else " (not what they craved)"]) if row["served"] else "no plate"])
+		v.add_child(UIKit.label("You %.1f · Vessa %.1f   (%s)" % [float(r.get("mine", 0.0)), float(r.get("hers", 0.0)), " · ".join(parts)], 22))
+		var won := bool(r.get("won", false))
+		v.add_child(UIKit.label(("You win! +%d coins, reputation up, Vessa's trust +1" % int(r.get("coins", 0))) if won
+			else "Vessa wins this week. Nothing lost but pride.", 22, UIKit.GOOD if won else UIKit.EDGE))
+		var lines: Array = r.get("lines", [])
+		if not lines.is_empty():
+			var l := UIKit.label("Vessa: \"%s\"" % String(lines[0]["text"]), 20, UIKit.DIM)
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.custom_minimum_size = Vector2(740, 0)
+			v.add_child(l)
 	v.add_child(UIKit.label("Served %d · walk-outs %d · cravings %d/%d · menu swaps %d\nTakings %d + tips %d = %d coins\nReputation %d%% → %d%%" % [
 		served_now.size(), walkouts, cravings_served, cravings_seen, swaps, takings, tips, takings + tips,
 		int(before * 100.0), int(Progress.reputation * 100.0)], 22))
